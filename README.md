@@ -54,3 +54,10 @@ y la pestaña Liga muestra las dos clasificaciones. Las dos ligas comparten jorn
 
 Primera ejecución: el script se probó con actas simuladas, no con el HTML real de la RFETM. Si el informe dice que
 no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar el lector.
+
+## Plantilla, titulares, reserva y banquillo
+
+- Cada usuario tiene una **plantilla de hasta 10 jugadores** (máximo 2 del mismo equipo real).
+- Cada jornada coloca **4 titulares (2 chicos y 2 chicas) y 1 reserva**. Los demás jugadores son el **banquillo** y no puntúan nunca.
+- El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en una jornada cuyo encuentro ya se ha disputado. Sustituye a uno solo.
+- Para activarlo, ejecuta `supabase/9_plantilla.sql` (borra las alineaciones actuales) y publica la web.

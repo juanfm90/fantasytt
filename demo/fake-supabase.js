@@ -3,10 +3,10 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v1";
+const D = window.DATOS, KEY = "fantasy-demo-db-v2";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10 };
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M" }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo }));
@@ -16,15 +16,20 @@ const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], loca
 const resultados = [];
 for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1] });
 
+const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
   const top = jugadores.slice().sort((a, b) => (resultados.filter(r => r.jugador_id === b.id).reduce((s, r) => s + r.ganados, 0)) - (resultados.filter(r => r.jugador_id === a.id).reduce((s, r) => s + r.ganados, 0)));
-  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [] };
+  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [] };
   db.usuarios["admin@demo.es"] = { id: "u-admin", pw: "admin123" };
   db.perfiles.push({ id: "u-admin", nombre: "Admin", sala_id: null, es_admin: true });
   db.salas.push({ id: "s-demo", nombre: "Peña de prueba", codigo: "demo12345678", creado: new Date().toISOString() });
   db.usuarios["pedro@demo.es"] = { id: "u-pedro", pw: "demo1234" };
   db.perfiles.push({ id: "u-pedro", nombre: "Pedro (demo)", sala_id: "s-demo", es_admin: false });
-  top.slice(10, 15).forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id }));
+  const H = top.filter(p => liga(p.id) === "M").slice(10, 16), M = top.filter(p => liga(p.id) === "F").slice(0, 4);
+  [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id }));
+  [H[0], H[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
+  [M[0], M[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
+  db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
   return db;
 }
 let db;
@@ -64,16 +69,22 @@ const auth = {
 };
 
 /* ---------- Consultas ---------- */
+const equipoJugo = (n, eqId) => partidos.some(m => m.jornada === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
 function puntos() {
   if (!miSala()) return [];
-  const o = {};
+  const o = {}, grupos = {};
   for (const a of db.ali) {
     const pf = db.perfiles.find(x => x.id === a.user_id);
     if (!pf || pf.sala_id !== miSala() || a.jornada < AJ.jornada_inicio) continue;
-    const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id); if (!r) continue;
-    const k = a.user_id + "|" + a.jornada;
-    o[k] = o[k] || { user_id: a.user_id, nombre: pf.nombre, jornada: a.jornada, puntos: 0 };
-    o[k].puntos += r.ganados * AJ.puntos_victoria;
+    (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a);
+  }
+  for (const [k, rows] of Object.entries(grupos)) {
+    const pf = db.perfiles.find(x => x.id === rows[0].user_id);
+    const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
+      const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id) }; });
+    const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
+    const pts = info.filter(x => x.rol === "titular" || aus.has(x.liga)).reduce((s, x) => s + x.gan, 0) * AJ.puntos_victoria;
+    o[k] = { user_id: rows[0].user_id, nombre: pf.nombre, jornada: rows[0].jornada, puntos: pts };
   }
   return Object.values(o);
 }
@@ -86,6 +97,7 @@ function leer(t) {
     case "perfiles": return db.perfiles.filter(p => yo() && (p.id === yoId() || mismaSala(p.id) || esAdmin()));
     case "salas": return db.salas.filter(s => yo() && (s.id === miSala() || esAdmin())).map(s => ({ id: s.id, nombre: s.nombre }));
     case "alineaciones": return db.ali.filter(a => a.user_id === yoId());
+    case "plantilla": return db.plant.filter(a => a.user_id === yoId());
     case "puntos_usuario": return puntos();
   }
   return null;
@@ -118,24 +130,46 @@ class Q {
         if (db.perfiles.some(p => p.id === r.id)) return E("duplicate key value violates unique constraint");
         db.perfiles.push({ id: r.id, nombre: r.nombre, sala_id: null, es_admin: false }); guardar(); return OK(null);
       }
+      if (t === "plantilla") {
+        for (const r of rows) {
+          if (r.user_id !== yoId()) return E("new row violates row-level security policy for table \"plantilla\"");
+          if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
+          if (db.plant.filter(a => a.user_id === r.user_id).length >= AJ.max_plantilla) return E("La plantilla admite como máximo " + AJ.max_plantilla + " jugadores");
+          if (db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
+          const eqN = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
+          if (db.plant.filter(a => a.user_id === r.user_id && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqN).length >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo en tu plantilla");
+          db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id });
+        }
+        guardar(); return OK(null);
+      }
       if (t === "alineaciones") {
         for (const r of rows) {
           if (r.user_id !== yoId()) return E("new row violates row-level security policy for table \"alineaciones\"");
           if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
           if (r.jornada < AJ.jornada_inicio) return E("El juego empieza en la jornada " + AJ.jornada_inicio);
           if (cerrada(r.jornada)) return E("La jornada " + r.jornada + " está cerrada");
-          if (db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada).length >= AJ.max_jugadores) return E("Máximo " + AJ.max_jugadores + " jugadores por jornada");
+          if (!db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("Ese jugador no está en tu plantilla");
           if (db.ali.some(a => a.user_id === r.user_id && a.jornada === r.jornada && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
-          const eqNuevo = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
-          const mismoEq = db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqNuevo).length;
-          if (mismoEq >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo");
-          db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id });
+          const rol = r.rol || "titular", mias = db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada);
+          if (rol === "reserva") { if (mias.some(a => a.rol === "reserva")) return E("Ya tienes un reserva en esta jornada"); }
+          else {
+            const tit = mias.filter(a => a.rol === "titular");
+            if (tit.length >= 4) return E("Máximo 4 titulares por jornada");
+            if (tit.filter(a => liga(a.jugador_id) === liga(r.jugador_id)).length >= 2) return E("Máximo 2 titulares " + (liga(r.jugador_id) === "F" ? "femeninas" : "masculinos"));
+          }
+          db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id, rol });
         }
         guardar(); return OK(null);
       }
       return E("permission denied for table " + t);
     }
     if (this.op === "delete") {
+      if (t === "plantilla") {
+        const q = this.filtrar(db.plant.filter(a => a.user_id === yoId()));
+        db.plant = db.plant.filter(a => !q.includes(a));
+        db.ali = db.ali.filter(a => !(q.some(x => x.jugador_id === a.jugador_id) && a.user_id === yoId() && !cerrada(a.jornada)));
+        guardar(); return OK(null);
+      }
       if (t !== "alineaciones") return E("permission denied for table " + t);
       const quitar = this.filtrar(db.ali.filter(a => a.user_id === yoId() && !cerrada(a.jornada)));
       db.ali = db.ali.filter(a => !quitar.includes(a)); guardar(); return OK(null);

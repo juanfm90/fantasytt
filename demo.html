@@ -101,6 +101,52 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .tr{text-align:right}
 .total{display:inline-block;min-width:78px;text-align:center;background:var(--table);color:#fff;border-radius:12px;padding:6px 16px;font:900 2.2rem/1.1 var(--font);font-stretch:118%;font-variant-numeric:tabular-nums}
 .tr .muted{font-size:.82rem;margin-top:4px}
+.cancha{background:linear-gradient(#16263d,#0e1a2c);border-radius:16px;padding:14px 12px 16px;color:#fff}
+.cancha .rotulo{display:flex;justify-content:space-between;gap:8px;margin:0 2px 10px;font:700 .8rem var(--font);letter-spacing:.04em;color:#b9c8de}
+.mesa{position:relative;background:linear-gradient(#1f66b8,#184f94);border:4px solid #e9f0fa;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);box-shadow:0 10px 0 -4px #0a1424,0 14px 24px rgba(0,0,0,.35)}
+.mesa::before{content:"";position:absolute;left:50%;top:-10px;bottom:-10px;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 3px,#9fb3cf 3px 6px);z-index:2;pointer-events:none;border-radius:2px}
+.mesa::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.45);z-index:0;pointer-events:none}
+.lado{position:relative;z-index:1;display:grid;gap:10px;padding:12px 12px 14px;align-content:start;min-width:0}
+.lado h3{margin:0;font:800 .78rem var(--font);letter-spacing:.06em;text-transform:uppercase;display:flex;gap:6px;align-items:center;color:#fff}
+.lado.M h3::before,.lado.F h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--cat)}
+.lado.M{--cat:hsl(215 90% 68%);padding-right:18px}.lado.F{--cat:hsl(330 90% 72%);padding-left:18px}
+.jug{--cat:hsl(215 80% 52%);position:relative;background:rgba(255,255,255,.96);color:#0B1B33;border-radius:10px;border-left:5px solid var(--cat);padding:9px 10px;display:grid;gap:5px;min-width:0;align-content:start}
+.jug.F{--cat:hsl(330 75% 52%)}
+.jug.vacio{background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.55);border-left:5px dashed var(--cat);color:#fff;min-height:74px;align-content:center;font-size:.85rem}
+.jug .top{display:flex;gap:8px;align-items:center;min-width:0}
+.jug .n{font-weight:700;line-height:1.2;overflow-wrap:anywhere;font-size:.92rem}
+.jug .t{font-size:.76rem;color:#566782}
+.jug .pts{font:900 1.2rem/1 var(--font);font-variant-numeric:tabular-nums}
+.jug .pts.win{color:#0e7a4f}.jug .pts.zero{color:#566782}
+.jug .acc{display:flex;gap:6px;flex-wrap:wrap}
+.jug .acc button{background:#eef3fa;border:1px solid #cdd8e8;color:#0B1B33;border-radius:7px;padding:5px 8px;font:600 .76rem var(--font);min-height:32px}
+.jug .acc button:hover:not([disabled]){border-color:#1f66b8}
+.jug .acc button[disabled]{opacity:.45}
+.jug .acc .peligro{color:#a02020}
+.sillabox{margin-top:16px;display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+.silla{flex:1 1 220px;max-width:340px;position:relative;padding-top:10px}
+.silla::before{content:"Silla de reserva";position:absolute;top:-8px;left:12px;z-index:2;background:#0e1a2c;border:1px solid #2c4366;border-radius:999px;padding:1px 10px;font:700 .7rem var(--font);color:#b9c8de}
+.silla .jug{border-radius:10px 10px 4px 4px;box-shadow:0 6px 0 -2px #5b6f8c}
+.sillabox .nota{flex:2 1 200px;font-size:.82rem;color:#b9c8de;align-self:center;margin:0}
+.banco{margin-top:6px}
+.banco .rot{display:inline-block;background:#6b4423;color:#fff;font:800 .74rem var(--font);letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:6px 6px 0 0}
+.banco .asientos{background:linear-gradient(#e9eef6,#dce4f0);border:1px solid var(--line);border-radius:0 12px 0 0;padding:12px 12px 22px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));position:relative}
+.banco .asientos .jug{background:#fff;border:1px solid #cdd8e8;border-left:5px solid var(--cat)}
+.banco .asientos .jug.vacio{background:transparent;border:1.5px dashed #9fb0c9;border-left:5px dashed var(--cat);color:#566782}
+.banco .tablon{height:16px;background:linear-gradient(#b27a43,#8d5a2b);border-radius:4px;margin:-14px 8px 0;position:relative;z-index:1;box-shadow:0 3px 0 #5a3a1c}
+.banco .patas{display:flex;justify-content:space-between;padding:0 28px;margin-top:-1px}
+.banco .patas i{display:block;width:10px;height:18px;background:#5a3a1c;border-radius:0 0 3px 3px}
+@media (max-width:640px){
+ .mesa{grid-template-columns:minmax(0,1fr)}
+ .mesa::before{left:-10px;right:-10px;top:50%;bottom:auto;width:auto;height:4px;transform:translateY(-50%);background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px)}
+ .mesa::after{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto}
+ .lado{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 10px 12px}
+ .lado h3{grid-column:1/-1}
+ .lado.M{padding-right:10px;padding-bottom:16px}.lado.F{padding-left:10px;padding-top:16px}
+ .mesa .jug{padding:8px}.mesa .jug .esc{width:30px;height:30px;font-size:.7rem}
+ .mesa .jug .n{font-size:.85rem}
+}
+.reglita{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 .slots{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .slot{border:1.5px dashed var(--line);border-radius:12px;padding:12px;min-height:128px;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
 .slot:not(.full)::before{content:"+";font:300 2rem/1 var(--font);color:var(--line)}
@@ -206,7 +252,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <nav class="navbar" aria-label="Secciones">
   <div class="wrap">
     <div class="tabs" role="tablist" id="tabs">
-      <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi alineación</button>
+      <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi equipo</button>
       <button class="tab" role="tab" data-v="cla" aria-selected="false">Clasificación</button>
       <button class="tab" role="tab" data-v="lig" aria-selected="false">Liga</button>
       <button class="tab" role="tab" data-v="jug" aria-selected="false">Jugadores</button>
@@ -264,23 +310,35 @@ if (!window.supabase || !window.CONFIG) {
 const sb = window.supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_KEY);
 
 /* ---------- Estado ---------- */
-const D = { equipos: [], jugadores: [], jornadas: [], partidos: [], res: {}, aj: { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2 } };
+const D = { equipos: [], jugadores: [], jornadas: [], partidos: [], res: {}, aj: { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10 } };
 let pj = new Map(), eq = new Map();
 const eqMap = { get: id => eq.get(id) };
 let sesion = null, perfil = null, perfilCargado = false, sala = null, salaInvitada = null;
 let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
-let mis = {};          // mis[jornada] = [jugador_id,...]
+let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
+let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
-let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", orden = "pts", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
-const INI = () => D.aj.jornada_inicio, MAX = () => D.aj.max_jugadores, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
+const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
 const tieneRes = n => !!D.res[n];
 const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
 const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV() } : null; };
 const ptsDesdeInicio = pid => { let t = 0; for (const j of jornadasJuego()) { const s = stats(j.n, pid); if (s) t += s.pts; } return t; };
 const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug; gan += s.gan; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
-const ptsMiJornada = n => (mis[n] || []).reduce((s, p) => s + (stats(n, p) ? stats(n, p).pts : 0), 0);
+const sexoDe = pid => { const p = pj.get(pid); return p ? ligaDe(p.equipo_id) : "M"; };
+const equipoJugo = (n, eqId) => D.partidos.some(m => m.jornada === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
+const enRol = (n, rol) => (mis[n] || []).filter(x => x.rol === rol).map(x => x.id);
+/* Titular ausente: su equipo ya jugó la jornada y él no disputó ningún individual. El reserva entra por uno de su mismo sexo. */
+function efectivo(n) {
+  const tit = enRol(n, "titular"), res = enRol(n, "reserva")[0] || null;
+  const ausentes = tit.filter(id => { const p = pj.get(id); const s = stats(n, id); return p && equipoJugo(n, p.equipo_id) && !(s && s.jug > 0); });
+  const entra = res && ausentes.find(a => sexoDe(a) === sexoDe(res)) ? res : null;
+  const por = entra ? ausentes.find(a => sexoDe(a) === sexoDe(res)) : null;
+  return { tit, res, ausentes, entra, por };
+}
+const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...(e.entra ? [e.entra] : [])].reduce((s, id) => s + (stats(n, id) ? stats(n, id).pts : 0), 0); };
 
 /* ---------- Invitación por enlace (#sala=codigo) ---------- */
 const PEND = "fantasy-sala-pendiente";
@@ -316,21 +374,23 @@ async function cargarPublico() {
   }
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; clasif = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; clasif = []; adminCargado = false; return; }
   const uid = sesion.user.id;
-  const [p, a, c] = await Promise.all([
+  const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
-    sb.from("alineaciones").select("jornada,jugador_id").eq("user_id", uid),
-    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos")
+    sb.from("alineaciones").select("jornada,jugador_id,rol").eq("user_id", uid),
+    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos"),
+    sb.from("plantilla").select("jugador_id").eq("user_id", uid)
   ]);
-  for (const r of [p, a, c]) if (r.error) throw r.error;
+  for (const r of [p, a, c, pl]) if (r.error) throw r.error;
+  plant = pl.data.map(r => r.jugador_id);
   perfil = p.data; perfilCargado = true; sala = null;
   if (perfil && perfil.sala_id) {
     const sr = await sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle();
     if (!sr.error) sala = sr.data;
   }
   mis = {};
-  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push(r.jugador_id);
+  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular" });
   clasif = c.data;
 }
 async function refrescarClasif() {
@@ -429,104 +489,148 @@ function panelSinSala() {
 }
 const necesitaLogin = () => !sesion ? panelAuth() : (!perfilCargado ? h("div", { class: "panel empty" }, "Cargando…") : !perfil ? panelPerfil() : null);
 
-/* ---------- Alineación ---------- */
-async function anadir(n, pid) {
-  if (busy) return;
-  const pl = pj.get(pid), mismo = (mis[n] || []).filter(x => pj.get(x) && pl && pj.get(x).equipo_id === pl.equipo_id).length;
-  if (pl && mismo >= MAXEQ()) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo."); return; }
-  busy = true;
-  const { error } = await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid });
+/* ---------- Plantilla y alineación ---------- */
+const topeEquipo = pid => { const p = pj.get(pid); return !!p && plant.filter(x => pj.get(x) && pj.get(x).equipo_id === p.equipo_id).length >= MAXEQ(); };
+async function op(fn) {
+  if (busy) return false; busy = true;
+  let error = null; try { error = await fn(); } catch (e) { error = e; }
   busy = false;
-  if (error) { toast(msg(error)); return; }
-  (mis[n] = mis[n] || []).push(pid); render();
+  if (error) { toast(msg(error)); return false; }
+  return true;
 }
-async function quitar(n, pid) {
-  if (busy) return; busy = true;
-  const { error } = await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid);
-  busy = false;
-  if (error) { toast(msg(error)); return; }
-  mis[n] = (mis[n] || []).filter(x => x !== pid); render();
+async function fichar(pid) {
+  if (plant.length >= MAXP()) { toast("Tu plantilla ya tiene " + MAXP() + " jugadores."); return; }
+  if (topeEquipo(pid)) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo en tu plantilla."); return; }
+  if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) { plant.push(pid); render(); }
+}
+async function despedir(pid) {
+  if (await op(async () => (await sb.from("plantilla").delete().eq("user_id", sesion.user.id).eq("jugador_id", pid)).error)) {
+    plant = plant.filter(x => x !== pid);
+    for (const j of D.jornadas) if (!cerrada(j) && mis[j.n]) mis[j.n] = mis[j.n].filter(x => x.id !== pid);
+    render();
+  }
+}
+async function poner(n, pid, rol) {
+  const tit = enRol(n, "titular");
+  if (rol === "reserva" && enRol(n, "reserva").length) { toast("Ya tienes un reserva."); return; }
+  if (rol === "titular") {
+    if (tit.length >= 4) { toast("Ya tienes 4 titulares."); return; }
+    if (tit.filter(x => sexoDe(x) === sexoDe(pid)).length >= 2) { toast("Ya tienes 2 titulares " + (sexoDe(pid) === "F" ? "femeninas" : "masculinos") + "."); return; }
+  }
+  if (await op(async () => (await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid, rol })).error)) { (mis[n] = mis[n] || []).push({ id: pid, rol }); render(); }
+}
+async function sacar(n, pid) {
+  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid)).error)) { mis[n] = (mis[n] || []).filter(x => x.id !== pid); render(); }
 }
 async function vaciar(n) {
-  if (busy) return; busy = true;
-  const { error } = await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n);
-  busy = false;
-  if (error) { toast(msg(error)); return; }
-  mis[n] = []; render();
+  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n)).error)) { mis[n] = []; render(); }
 }
 async function copiar(n) {
-  const prev = mis[n - 1] || [];
-  if (busy || !prev.length) return; busy = true;
-  const { error } = await sb.from("alineaciones").insert(prev.map(pid => ({ user_id: sesion.user.id, jornada: n, jugador_id: pid })));
-  busy = false;
-  if (error) { toast(msg(error)); return; }
-  mis[n] = prev.slice(); render(); toast("Alineación copiada de la jornada " + (n - 1));
+  const prev = (mis[n - 1] || []).filter(x => plant.includes(x.id));
+  if (!prev.length) return;
+  if (await op(async () => (await sb.from("alineaciones").insert(prev.map(x => ({ user_id: sesion.user.id, jornada: n, jugador_id: x.id, rol: x.rol })))).error)) { mis[n] = prev.map(x => ({ ...x })); render(); toast("Alineación copiada de la jornada " + (n - 1)); }
 }
 
 function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
   const j = D.jornadas.find(x => x.n === jSel) || D.jornadas[0];
-  const sel = mis[j.n] || [];
-  const done = tieneRes(j.n), cierr = cerrada(j);
+  const n = j.n, done = tieneRes(n), cierr = cerrada(j);
+  const ef = efectivo(n), usados = new Set((mis[n] || []).map(x => x.id));
+  const tit = ef.tit, banquillo = plant.filter(id => !usados.has(id));
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
-    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === j.n), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
+    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
 
-  const slots = h("div", { class: "slots" });
-  for (let i = 0; i < MAX(); i++) {
-    const pid = sel[i];
-    if (!pid) { slots.append(h("div", { class: "slot" }, h("span", { class: "t" }, "Hueco " + (i + 1) + " libre"))); continue; }
-    const p = pj.get(pid), s = stats(j.n, pid);
-    slots.append(h("div", { class: "slot full" },
-      h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null, h("div", {}, h("div", { class: "n" }, p ? p.nombre : pid), h("div", { class: "t" }, p && eq.get(p.equipo_id) ? nomEq(p.equipo_id) : ""))),
-      done ? h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts") : null,
-      done ? h("span", { class: "t" }, s ? s.gan + " ganados de " + s.jug : "No jugó") : null,
-      cierr ? null : h("button", { class: "x", type: "button", onclick: () => quitar(j.n, pid) }, "Quitar")));
-  }
-  const prev = mis[j.n - 1] || [];
+  const nota = (id, rol) => {
+    if (!done) return null;
+    const s = stats(n, id), p = pj.get(id);
+    const jugoEq = p && equipoJugo(n, p.equipo_id);
+    if (rol === "reserva") return ef.entra === id ? h("span", { class: "pts win" }, (s ? s.pts : 0) + " pts · entra por " + (pj.get(ef.por) || { nombre: "un titular" }).nombre)
+      : h("span", { class: "t" }, "No puntúa: ningún titular " + (sexoDe(id) === "F" ? "femenino" : "masculino") + " faltó");
+    if (ef.ausentes.includes(id)) return h("span", { class: "t" }, "No jugó" + (ef.entra && ef.por === id ? " (lo sustituye el reserva)" : ""));
+    return h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts" + (s ? " · " + s.gan + " de " + s.jug : (jugoEq ? "" : "")));
+  };
+  const tarjeta = (id, modo) => {
+    const p = pj.get(id), sx = sexoDe(id);
+    const acc = [];
+    if (!cierr) {
+      if (modo === "banco") {
+        const lleno = sx === "F" ? tit.filter(x => sexoDe(x) === "F").length >= 2 : tit.filter(x => sexoDe(x) === "M").length >= 2;
+        acc.push(h("button", { type: "button", disabled: busy || lleno || tit.length >= 4, onclick: () => poner(n, id, "titular") }, "Titular"));
+        acc.push(h("button", { type: "button", disabled: busy || !!ef.res, onclick: () => poner(n, id, "reserva") }, "Reserva"));
+        acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => despedir(id) }, "Quitar"));
+      } else acc.push(h("button", { type: "button", disabled: busy, onclick: () => sacar(n, id) }, "Al banquillo"));
+    }
+    return h("div", { class: "jug " + sx },
+      h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null,
+        h("div", { style: "min-width:0" }, h("div", { class: "n" }, p ? p.nombre : id), h("div", { class: "t" }, p ? nomEq(p.equipo_id) : "", p ? etqLiga(p.equipo_id) : null))),
+      modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular"),
+      acc.length ? h("div", { class: "acc" }, acc) : null);
+  };
+  const vacio = txt => h("div", { class: "jug vacio" }, txt);
+  const lado = sx => {
+    const ids = tit.filter(x => sexoDe(x) === sx), cel = [];
+    for (let i = 0; i < 2; i++) cel.push(ids[i] ? tarjeta(ids[i], "campo") : vacio(sx === "F" ? "Chica libre" : "Chico libre"));
+    return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Chicas" : "Chicos"), cel);
+  };
+  const cancha = h("div", { class: "cancha" },
+    h("div", { class: "rotulo" }, h("span", {}, "Titulares: 2 chicos y 2 chicas"), h("span", {}, tit.length + " de 4")),
+    h("div", { class: "mesa" }, lado("M"), lado("F")),
+    h("div", { class: "sillabox" },
+      h("div", { class: "silla" }, ef.res ? tarjeta(ef.res, "silla") : vacio("Reserva libre")),
+      h("p", { class: "nota" }, "El reserva solo puntúa si un titular de su mismo sexo no juega ningún individual esa jornada. Sustituye a uno.")));
+
+  const nAsientos = Math.max(MAXP() - 5, banquillo.length);
+  const asientos = [];
+  for (let i = 0; i < nAsientos; i++) asientos.push(banquillo[i] ? tarjeta(banquillo[i], "banco") : vacio(plant.length >= MAXP() ? "Asiento libre" : "Ficha a alguien abajo"));
+  const banco = h("div", { class: "banco" }, h("span", { class: "rot" }, "Banquillo"),
+    h("div", { class: "asientos" }, asientos), h("div", { class: "tablon" }), h("div", { class: "patas" }, h("i"), h("i")));
+
+  const prev = (mis[n - 1] || []).filter(x => plant.includes(x.id));
   const estado = cierr ? (done ? "Jugada" : "Cerrada") : "Abierta";
   const head = h("div", { class: "panel" },
     h("div", { class: "cab" },
-      h("div", {}, h("h2", {}, "Jornada " + j.n),
-        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado),
-          h("span", { class: "muted" }, fmtF(j.fecha)))),
-      h("div", { class: "tr" }, h("div", { class: "total" }, done ? ptsMiJornada(j.n) : "–"),
-        h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
+      h("div", {}, h("h2", {}, "Jornada " + n),
+        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, fmtF(j.fecha)))),
+      h("div", { class: "tr" }, h("div", { class: "total" }, done ? ptsMiJornada(n) : "–"), h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
     h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
-    h("div", { style: "margin:12px 0" }, chips), slots,
+    h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
-      h("span", { class: "muted" }, sel.length + " de " + MAX() + " jugadores"),
-      cierr ? null : h("button", { class: "btn small", type: "button", disabled: !prev.length || sel.length > 0 || busy, onclick: () => copiar(j.n) }, "Copiar la de la jornada anterior"),
-      cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !sel.length || busy, onclick: () => vaciar(j.n) }, "Vaciar")));
-  return h("div", {}, head, cierr ? null : picker(j, sel));
+      h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
+      cierr ? null : h("button", { class: "btn small", type: "button", disabled: !prev.length || (mis[n] || []).length > 0 || busy, onclick: () => copiar(n) }, "Copiar la de la jornada anterior"),
+      cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
+  const bancoPanel = h("div", { class: "panel" }, h("h2", {}, "Banquillo"),
+    h("p", { class: "reglita", style: "margin:0 0 10px" }, "Los jugadores del banquillo son tuyos pero no puntúan, ni aunque falte un titular. Úsalos para elegir tu once de cada jornada."), banco);
+  return h("div", {}, head, bancoPanel, picker());
 }
 
-function picker(j, sel) {
-  const full = sel.length >= MAX();
+function picker() {
+  const lleno = plant.length >= MAXP();
   const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
   const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), ["M", "F"].map(l => h("optgroup", { label: LIGAS[l] }, D.equipos.filter(t => (t.liga || "M") === l).map(t => h("option", { value: t.id }, t.corto)))));
   fs.value = fEq;
+  const sx = h("select", { id: "fsx", "aria-label": "Categoría" }, h("option", { value: "" }, "Chicos y chicas"), h("option", { value: "M" }, "Solo chicos"), h("option", { value: "F" }, "Solo chicas"));
+  sx.value = fSx;
   const lst = h("div", { class: "list" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => (!fEq || p.equipo_id === fEq) && (!nq || p.nombre.toLowerCase().includes(nq)))
+    const rows = D.jugadores.filter(p => (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, s: ptsTemporada(p.id) })).sort((a, b) => b.s.pts - a.s.pts || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    lst.replaceChildren(...(rows.length ? rows.map(({ p, s }) => {
-      const on = sel.includes(p.id);
-      const delEq = sel.filter(x => pj.get(x) && pj.get(x).equipo_id === p.equipo_id).length;
-      const topeEq = !on && delEq >= MAXEQ();
+    lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p, s }) => {
+      const on = plant.includes(p.id), tope = !on && topeEquipo(p.id);
       return h("div", { class: "prow" }, escudo(p.equipo_id, true),
-        h("div", { class: "nm" }, h("strong", {}, p.nombre), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), topeEq ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
-        on ? h("button", { class: "btn small", type: "button", disabled: busy, onclick: () => quitar(j.n, p.id) }, "Quitar")
-           : h("button", { class: "btn small primary", type: "button", disabled: full || busy || topeEq, onclick: () => anadir(j.n, p.id) }, "Añadir"));
+        h("div", { class: "nm" }, h("strong", {}, p.nombre, etqLiga(p.equipo_id)), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), tope ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
+        on ? h("span", { class: "muted" }, "En tu plantilla")
+           : h("button", { class: "btn small primary", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Añadir"));
     }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
   };
   inp.oninput = e => { q = e.target.value; fill(); };
   fs.onchange = e => { fEq = e.target.value; fill(); };
+  sx.onchange = e => { fSx = e.target.value; fill(); };
   fill();
-  return h("div", { class: "panel" }, h("h2", {}, "Elegir jugadores"),
-    h("p", { class: "muted", style: "margin:0 0 10px" }, full ? "Tienes los " + MAX() + " huecos ocupados. Quita a alguien para añadir otro." : "El juego empieza en la jornada " + INI() + ". Máximo " + MAXEQ() + " jugadores del mismo equipo."),
-    h("div", { class: "row" }, inp, fs), lst);
+  return h("div", { class: "panel" }, h("h2", {}, "Elegir jugadores para tu plantilla"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para añadir otro." : plant.length + " de " + MAXP() + " jugadores. Máximo " + MAXEQ() + " del mismo equipo. Los nuevos empiezan en el banquillo."),
+    h("div", { class: "row" }, inp, sx, fs), lst);
 }
 
 /* ---------- Clasificación ---------- */
@@ -685,14 +789,17 @@ function vistaReg() {
   return h("div", {},
     h("div", { class: "panel" }, h("h2", {}, "Reglas"),
       h("ul", { class: "rules" },
-        h("li", {}, "Cada usuario elige hasta " + MAX() + " jugadores para cada jornada, con un máximo de " + MAXEQ() + " del mismo equipo."),
-        h("li", {}, "Cada partido individual ganado da " + PV() + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
+        h("li", {}, "Cada jornada eliges 4 titulares (2 chicos y 2 chicas) y 1 reserva de tu plantilla. Los demás son el banquillo."),
+        h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
+        h("li", {}, "El banquillo no puntúa nunca. Más adelante servirá para los fichajes."),
         h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
         h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
         h("li", {}, "Varios usuarios pueden tener a los mismos jugadores."),
-        h("li", {}, "No hay presupuesto, mercado ni fichajes."))),
+        h("li", {}, "De momento no hay presupuesto, mercado ni fichajes."))),
     h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),
       h("p", { style: "margin:0" }, "Resultados individuales de las actas oficiales de la RFETM. Proyecto de aficionados, sin relación con la federación y sin premios.")));
 }
