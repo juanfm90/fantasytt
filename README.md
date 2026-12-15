@@ -3,7 +3,7 @@
 Juego tipo Comunio con los jugadores de la Superdivisión masculina de tenis de mesa 2026-27.
 
 ## Reglas
-- Hasta 5 jugadores por usuario y jornada. Se puede cambiar de una jornada a otra.
+- Hasta 5 jugadores por usuario y jornada, con un máximo de 2 del mismo equipo. Se puede cambiar de una jornada a otra.
 - Partido individual ganado = 3 puntos. Perdido o no jugado = 0.
 - El juego arranca en la jornada 8: sus puntos son el punto de partida y se acumulan desde ahí.
 - Varios usuarios pueden tener a los mismos jugadores. Sin presupuesto, mercado ni fichajes.
@@ -13,7 +13,7 @@ Juego tipo Comunio con los jugadores de la Superdivisión masculina de tenis de 
 ## Archivos
 - `index.html`: la web conectada a Supabase (registro, alineaciones compartidas, clasificación).
 - `config.js`: URL y clave pública (publishable) de Supabase. Es seguro publicarla; la protección la dan las reglas RLS.
-- `supabase/`: scripts SQL que se ejecutan en orden en el SQL Editor: `1_esquema`, `2_datos`, `3_borrar_pruebas` (opcional), `4_salas` y `5_hacerme_admin` (poniendo tu correo).
+- `supabase/`: scripts SQL que se ejecutan en orden en el SQL Editor: `1_esquema`, `2_datos`, `3_borrar_pruebas` (opcional), `4_salas`, `5_hacerme_admin` (poniendo tu correo) y `6_liga_y_limite`.
 - `local.html` + `datos/`: prototipo sin servidor, guarda en el navegador. Solo para probar reglas.
 
 ## Modo demo (sin conexión)
@@ -27,7 +27,8 @@ desactiva "Confirm email" para que los registros no necesiten enviar correos.
 El administrador crea salas en la pestaña Admin, copia el enlace y se lo manda a sus amigos. Pueden regenerar el enlace, renombrar, quitar miembros o borrar la sala.
 
 ## Cargar una jornada nueva
-En Supabase > Table Editor > `resultados`: una fila por jugador con `jornada`, `jugador_id`, `jugados`, `ganados`.
+1. Tabla `partidos`: rellena `goles_local` y `goles_visitante` de cada encuentro (alimenta la pestaña Liga).
+2. Tabla `resultados`: una fila por jugador con `jornada`, `jugador_id`, `jugados`, `ganados` (alimenta los puntos del juego).
 Los puntos de la clasificación se calculan solos.
 
 ## Publicar en GitHub Pages

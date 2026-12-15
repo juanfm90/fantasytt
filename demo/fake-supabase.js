@@ -6,12 +6,13 @@
 const D = window.DATOS, KEY = "fantasy-demo-db-v1";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2 };
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo }));
 const jornadas = D.jornadas.map(j => ({ n: j.n, fecha: j.fecha,
   cierre: new Date((j.n === 8 ? D.jornadas.find(x => x.n === 9).fecha : j.fecha) + "T00:00:00+01:00").toISOString() }));
+const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5] }));
 const resultados = [];
 for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1] });
 
@@ -80,6 +81,7 @@ function leer(t) {
   switch (t) {
     case "equipos": return equipos; case "jugadores": return jugadores; case "jornadas": return jornadas;
     case "resultados": return resultados;
+    case "partidos": return partidos;
     case "ajustes": return Object.entries(AJ).map(([clave, valor]) => ({ clave, valor }));
     case "perfiles": return db.perfiles.filter(p => yo() && (p.id === yoId() || mismaSala(p.id) || esAdmin()));
     case "salas": return db.salas.filter(s => yo() && (s.id === miSala() || esAdmin())).map(s => ({ id: s.id, nombre: s.nombre }));
@@ -124,6 +126,9 @@ class Q {
           if (cerrada(r.jornada)) return E("La jornada " + r.jornada + " está cerrada");
           if (db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada).length >= AJ.max_jugadores) return E("Máximo " + AJ.max_jugadores + " jugadores por jornada");
           if (db.ali.some(a => a.user_id === r.user_id && a.jornada === r.jornada && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
+          const eqNuevo = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
+          const mismoEq = db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqNuevo).length;
+          if (mismoEq >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo");
           db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id });
         }
         guardar(); return OK(null);
