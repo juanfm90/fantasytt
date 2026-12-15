@@ -1,0 +1,310 @@
+-- Capitán (puntos x2) y racha de los jugadores. Ejecuta DESPUÉS de 9_plantilla.sql. Se puede repetir.
+
+-- ============ RACHA ============
+-- Resultado de cada partido individual de un jugador en una jornada, en orden: G = ganado, P = perdido.
+alter table public.resultados add column if not exists racha text not null default '';
+
+-- ============ CAPITÁN ============
+alter table public.alineaciones add column if not exists capitan boolean not null default false;
+create unique index if not exists un_capitan_por_jornada on public.alineaciones (user_id, jornada) where capitan;
+alter table public.alineaciones drop constraint if exists capitan_solo_titular;
+alter table public.alineaciones add constraint capitan_solo_titular check (not capitan or rol = 'titular');
+
+-- Marca (o desmarca, con null) al capitán de una jornada abierta entre tus titulares.
+create or replace function public.poner_capitan(p_jornada int, p_jugador text) returns void
+language plpgsql security definer set search_path = public as $$
+declare cierre_j timestamptz;
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  select cierre into cierre_j from jornadas where n = p_jornada;
+  if cierre_j is null or now() >= cierre_j then raise exception 'La jornada % está cerrada', p_jornada; end if;
+  if p_jugador is not null and not exists (
+       select 1 from alineaciones where user_id = auth.uid() and jornada = p_jornada and jugador_id = p_jugador and rol = 'titular') then
+    raise exception 'El capitán debe ser uno de tus 4 titulares';
+  end if;
+  update alineaciones set capitan = false where user_id = auth.uid() and jornada = p_jornada and capitan;
+  if p_jugador is not null then
+    update alineaciones set capitan = true where user_id = auth.uid() and jornada = p_jornada and jugador_id = p_jugador;
+  end if;
+end $$;
+revoke execute on function public.poner_capitan(int, text) from public, anon;
+grant execute on function public.poner_capitan(int, text) to authenticated;
+
+-- ============ PUNTOS (el capitán vale el doble) ============
+create or replace view public.puntos_usuario as
+with l as (
+  select a.user_id, a.jornada, a.jugador_id, a.rol, a.capitan, e.liga,
+         coalesce(r.jugados, 0) as jug, coalesce(r.ganados, 0) as gan,
+         exists (select 1 from partidos m
+                  where m.jornada = a.jornada and j.equipo_id in (m.local, m.visitante)
+                    and m.goles_local is not null) as equipo_jugo
+    from alineaciones a
+    join jugadores j on j.id = a.jugador_id
+    join equipos e on e.id = j.equipo_id
+    left join resultados r on r.jornada = a.jornada and r.jugador_id = a.jugador_id
+   where a.jornada >= (select valor from ajustes where clave = 'jornada_inicio')
+),
+ausencias as (
+  select distinct user_id, jornada, liga from l where rol = 'titular' and equipo_jugo and jug = 0
+)
+select p.id as user_id, p.nombre, l.jornada,
+       sum(l.gan * case when l.capitan then 2 else 1 end) filter (where l.rol = 'titular'
+                          or exists (select 1 from ausencias x
+                                      where x.user_id = l.user_id and x.jornada = l.jornada and x.liga = l.liga))
+         * (select valor from ajustes where clave = 'puntos_victoria') as puntos
+  from l
+  join perfiles p on p.id = l.user_id
+ where p.sala_id is not null and p.sala_id = public.mi_sala()
+ group by p.id, p.nombre, l.jornada;
+
+-- ============ RACHAS YA CONOCIDAS (jornadas 1 a 8 que ya tenemos) ============
+update public.resultados r set racha = v.racha
+  from (values
+(1, 'alberto-lillo-bordajandi', 'PG'),
+(1, 'ander-cepas-zapico', 'PP'),
+(1, 'andre-filipe-coelho-da-silva', 'G'),
+(1, 'carlos-caballero-cuellar', 'PG'),
+(1, 'carlos-david-machado-sobrados', 'G'),
+(1, 'damien-roland-provost', 'GP'),
+(1, 'daniel-palacios-ruiz-de-egino', 'P'),
+(1, 'diogo-miguel-ferreira-de-carvalho', 'GG'),
+(1, 'hampus-nordberg', 'GG'),
+(1, 'hampus-soderlund', 'G'),
+(1, 'horacio-cifuentes-avalos', 'GG'),
+(1, 'humberto-manhani-junior', 'PP'),
+(1, 'jeet-chandra', 'PG'),
+(1, 'joan-masip-navarro', 'PP'),
+(1, 'jon-ander-guerricabeitia-echeverria', 'PP'),
+(1, 'jose-enio-mendes-da-encarncao', 'PG'),
+(1, 'jules-cavaille', 'GP'),
+(1, 'kim-taehyun', 'GP'),
+(1, 'landrieu', 'PG'),
+(1, 'luca-khidasheli', 'PP'),
+(1, 'marc-duran-giralt', 'G'),
+(1, 'marc-miro-llorente', 'PP'),
+(1, 'miguel-angel-pantoja-andrade', 'GG'),
+(1, 'miguel-angel-vilchez-iglesias', 'PG'),
+(1, 'norbert-tauler-alsina', 'GP'),
+(1, 'piotr-chodorski', 'GG'),
+(1, 'rafael-de-las-heras-plaza', 'GP'),
+(1, 'simon-belik', 'GP'),
+(1, 'tobias-kamph-rasmussen', 'PG'),
+(1, 'tommaso-maria-giovannetti', 'P'),
+(2, 'aimar-insausti-echaluce', 'P'),
+(2, 'alberto-lillo-bordajandi', 'GP'),
+(2, 'ander-cepas-zapico', 'P'),
+(2, 'andre-filipe-coelho-da-silva', 'GP'),
+(2, 'angel-rodriguez-san-emeterio', 'P'),
+(2, 'carlos-caballero-cuellar', 'PP'),
+(2, 'carlos-david-machado-sobrados', 'PP'),
+(2, 'damien-roland-provost', 'GG'),
+(2, 'emmanuel-yann-lebesson', 'PG'),
+(2, 'endika-diez-aladro', 'G'),
+(2, 'federico-vallino-costassa', 'PG'),
+(2, 'francesc-carrera-ruiz', 'PG'),
+(2, 'hampus-soderlund', 'GG'),
+(2, 'humberto-manhani-junior', 'GG'),
+(2, 'ivan-martin-sancho', 'PP'),
+(2, 'jon-ander-guerricabeitia-echeverria', 'G'),
+(2, 'jose-enio-mendes-da-encarncao', 'GP'),
+(2, 'konstantin-chernov', 'PP'),
+(2, 'landrieu', 'P'),
+(2, 'marc-duran-giralt', 'PG'),
+(2, 'marc-gutierrez-mazon', 'PP'),
+(2, 'miguel-angel-pantoja-andrade', 'G'),
+(2, 'miguel-angel-vilchez-iglesias', 'P'),
+(2, 'minha-hwang', 'GG'),
+(2, 'mutti', 'GG'),
+(2, 'nandor-istvan-ecseki', 'GP'),
+(2, 'norbert-tauler-alsina', 'GP'),
+(2, 'rafael-de-las-heras-plaza', 'G'),
+(2, 'shoma-nishihara', 'G'),
+(2, 'simon-belik', 'PG'),
+(3, 'alberto-lillo-bordajandi', 'GG'),
+(3, 'amirmahdi-keshavarzi', 'PP'),
+(3, 'ander-cepas-zapico', 'PP'),
+(3, 'andre-filipe-coelho-da-silva', 'PG'),
+(3, 'benedek-marton-olah', 'GG'),
+(3, 'carlos-caballero-cuellar', 'P'),
+(3, 'carlos-david-machado-sobrados', 'PP'),
+(3, 'chaperon', 'PP'),
+(3, 'damien-roland-provost', 'GP'),
+(3, 'daniel-palacios-ruiz-de-egino', 'PG'),
+(3, 'diogo-miguel-ferreira-de-carvalho', 'GG'),
+(3, 'francesc-carrera-ruiz', 'GG'),
+(3, 'hampus-nordberg', 'PP'),
+(3, 'horacio-cifuentes-avalos', 'GG'),
+(3, 'humberto-manhani-junior', 'GP'),
+(3, 'jakub-jozef-stecyszyn', 'PP'),
+(3, 'jeet-chandra', 'GG'),
+(3, 'joan-masip-navarro', 'GP'),
+(3, 'jules-cavaille', 'G'),
+(3, 'luca-khidasheli', 'PP'),
+(3, 'machi-asuka', 'PG'),
+(3, 'martin-sebastian-bentancor-fernandez', 'PP'),
+(3, 'miguel-angel-pantoja-andrade', 'GG'),
+(3, 'miguel-angel-vilchez-iglesias', 'G'),
+(3, 'minha-hwang', 'GP'),
+(3, 'nandor-istvan-ecseki', 'PG'),
+(3, 'norbert-tauler-alsina', 'GG'),
+(3, 'piotr-chodorski', 'P'),
+(3, 'stephane-ouaiche', 'GG'),
+(3, 'tobias-kamph-rasmussen', 'PP'),
+(4, 'alberto-lillo-bordajandi', 'PP'),
+(4, 'andre-filipe-coelho-da-silva', 'G'),
+(4, 'antonio-ruiz-lobelles', 'PP'),
+(4, 'benedek-marton-olah', 'GG'),
+(4, 'carlos-caballero-cuellar', 'PG'),
+(4, 'carlos-david-machado-sobrados', 'P'),
+(4, 'damien-roland-provost', 'P'),
+(4, 'diogo-miguel-ferreira-de-carvalho', 'GG'),
+(4, 'francesc-carrera-ruiz', 'GG'),
+(4, 'hampus-nordberg', 'GG'),
+(4, 'horacio-cifuentes-avalos', 'GG'),
+(4, 'humberto-manhani-junior', 'P'),
+(4, 'jakub-jozef-stecyszyn', 'GG'),
+(4, 'jeet-chandra', 'GP'),
+(4, 'joan-masip-navarro', 'G'),
+(4, 'jon-ander-guerricabeitia-echeverria', 'G'),
+(4, 'jose-enio-mendes-da-encarncao', 'PG'),
+(4, 'juan-pedro-sanchez-terrones', 'PP'),
+(4, 'jules-cavaille', 'PP'),
+(4, 'kim-taehyun', 'PP'),
+(4, 'machi-asuka', 'GG'),
+(4, 'marc-duran-giralt', 'G'),
+(4, 'marc-gutierrez-mazon', 'PP'),
+(4, 'miguel-angel-pantoja-andrade', 'GP'),
+(4, 'miguel-angel-vilchez-iglesias', 'PP'),
+(4, 'minha-hwang', 'PG'),
+(4, 'nandor-istvan-ecseki', 'PP'),
+(4, 'norbert-tauler-alsina', 'G'),
+(4, 'stephane-ouaiche', 'G'),
+(4, 'tobias-kamph-rasmussen', 'P'),
+(5, 'alberto-lillo-bordajandi', 'P'),
+(5, 'ander-cepas-zapico', 'G'),
+(5, 'andre-filipe-coelho-da-silva', 'GG'),
+(5, 'carlos-caballero-cuellar', 'GP'),
+(5, 'cassin', 'PG'),
+(5, 'edward-xiao-ly', 'G'),
+(5, 'emmanuel-yann-lebesson', 'GG'),
+(5, 'federico-vallino-costassa', 'PG'),
+(5, 'francesc-carrera-ruiz', 'PP'),
+(5, 'hampus-nordberg', 'G'),
+(5, 'hector-saavedra-garcia', 'P'),
+(5, 'humberto-manhani-junior', 'P'),
+(5, 'jan-michal-zandecki', 'GG'),
+(5, 'jeet-chandra', 'GG'),
+(5, 'jon-ander-guerricabeitia-echeverria', 'G'),
+(5, 'jose-carlos-guillot-ruiz', 'G'),
+(5, 'jose-enio-mendes-da-encarncao', 'G'),
+(5, 'kim-taehyun', 'PP'),
+(5, 'landrieu', 'GP'),
+(5, 'luca-khidasheli', 'P'),
+(5, 'machi-asuka', 'G'),
+(5, 'marc-duran-giralt', 'P'),
+(5, 'marc-miro-llorente', 'PP'),
+(5, 'miguel-angel-pantoja-andrade', 'PP'),
+(5, 'miguel-angel-vilchez-iglesias', 'P'),
+(5, 'norbert-tauler-alsina', 'G'),
+(5, 'rafael-de-las-heras-plaza', 'GG'),
+(5, 'shodai-sakane', 'PG'),
+(5, 'simon-belik', 'PP'),
+(5, 'tamas-gyula-lakatos', 'PP'),
+(6, 'alberto-lillo-bordajandi', 'PG'),
+(6, 'amirmahdi-keshavarzi', 'GP'),
+(6, 'ander-cepas-zapico', 'PP'),
+(6, 'andre-filipe-coelho-da-silva', 'GG'),
+(6, 'carlo-rossi', 'GG'),
+(6, 'carlos-caballero-cuellar', 'PP'),
+(6, 'cassin', 'GP'),
+(6, 'chih-wei-yeh', 'GP'),
+(6, 'damien-roland-provost', 'P'),
+(6, 'edward-xiao-ly', 'GP'),
+(6, 'hampus-soderlund', 'GG'),
+(6, 'hector-saavedra-garcia', 'PP'),
+(6, 'humberto-manhani-junior', 'PP'),
+(6, 'ivan-martin-sancho', 'PP'),
+(6, 'joan-masip-navarro', 'PG'),
+(6, 'jon-ander-guerricabeitia-echeverria', 'P'),
+(6, 'jose-carlos-guillot-ruiz', 'PG'),
+(6, 'jose-enio-mendes-da-encarncao', 'PP'),
+(6, 'keishi-hagihara', 'GG'),
+(6, 'landrieu', 'GP'),
+(6, 'machi-asuka', 'GP'),
+(6, 'marc-duran-giralt', 'GG'),
+(6, 'marc-gutierrez-mazon', 'PG'),
+(6, 'mehdi-bouloussa', 'PG'),
+(6, 'miguel-angel-vilchez-iglesias', 'GG'),
+(6, 'mutti', 'PG'),
+(6, 'norbert-tauler-alsina', 'GP'),
+(6, 'rafael-de-las-heras-plaza', 'GG'),
+(6, 'shodai-sakane', 'GG'),
+(6, 'tommaso-maria-giovannetti', 'PP'),
+(7, 'alberto-lillo-bordajandi', 'GG'),
+(7, 'amirmahdi-keshavarzi', 'PG'),
+(7, 'andre-filipe-coelho-da-silva', 'GG'),
+(7, 'carlos-caballero-cuellar', 'GP'),
+(7, 'carlos-david-machado-sobrados', 'PP'),
+(7, 'cassin', 'PP'),
+(7, 'chih-wei-yeh', 'GG'),
+(7, 'damien-roland-provost', 'PG'),
+(7, 'diogo-jiahong-chen', 'GP'),
+(7, 'diogo-miguel-ferreira-de-carvalho', 'GG'),
+(7, 'endika-diez-aladro', 'G'),
+(7, 'francesc-carrera-ruiz', 'P'),
+(7, 'humberto-manhani-junior', 'PG'),
+(7, 'joan-masip-navarro', 'P'),
+(7, 'jon-ander-guerricabeitia-echeverria', 'GG'),
+(7, 'jose-enio-mendes-da-encarncao', 'P'),
+(7, 'jules-cavaille', 'PP'),
+(7, 'keishi-hagihara', 'GP'),
+(7, 'marc-duran-giralt', 'PP'),
+(7, 'marc-gutierrez-mazon', 'PP'),
+(7, 'marc-miro-llorente', 'PP'),
+(7, 'miguel-angel-pantoja-andrade', 'GG'),
+(7, 'miguel-angel-vilchez-iglesias', 'G'),
+(7, 'norbert-tauler-alsina', 'GG'),
+(7, 'persson', 'GP'),
+(7, 'piotr-chodorski', 'P'),
+(7, 'raegan-reuel-alburquerque', 'G'),
+(7, 'rafael-de-las-heras-plaza', 'G'),
+(7, 'stephane-ouaiche', 'PP'),
+(7, 'tamas-gyula-lakatos', 'PG'),
+(8, 'aitana-matellanes-garcia', 'P'),
+(8, 'alberto-lillo-bordajandi', 'GP'),
+(8, 'amirmahdi-keshavarzi', 'PP'),
+(8, 'ander-cepas-zapico', 'GP'),
+(8, 'andre-filipe-coelho-da-silva', 'PP'),
+(8, 'annamaria-erdelyi', 'G'),
+(8, 'benedek-marton-olah', 'GP'),
+(8, 'carlos-caballero-cuellar', 'PP'),
+(8, 'chih-wei-yeh', 'PP'),
+(8, 'damien-roland-provost', 'GG'),
+(8, 'daniel-palacios-ruiz-de-egino', 'GG'),
+(8, 'diogo-jiahong-chen', 'PG'),
+(8, 'diogo-miguel-ferreira-de-carvalho', 'GG'),
+(8, 'francesc-carrera-ruiz', 'PP'),
+(8, 'hector-saavedra-garcia', 'PG'),
+(8, 'jakub-jozef-stecyszyn', 'GG'),
+(8, 'joan-masip-navarro', 'P'),
+(8, 'jon-ander-guerricabeitia-echeverria', 'PG'),
+(8, 'jose-carlos-guillot-ruiz', 'PP'),
+(8, 'jose-enio-mendes-da-encarncao', 'GG'),
+(8, 'keishi-hagihara', 'GG'),
+(8, 'konstantin-chernov', 'P'),
+(8, 'luca-khidasheli', 'GP'),
+(8, 'marc-gutierrez-mazon', 'PP'),
+(8, 'maria-berzosa-casas', 'GG'),
+(8, 'mariana-pineu-santa-comba', 'G'),
+(8, 'miguel-angel-pantoja-andrade', 'G'),
+(8, 'miguel-angel-vilchez-iglesias', 'GG'),
+(8, 'noelia-pin-francisco', 'P'),
+(8, 'norbert-tauler-alsina', 'GP'),
+(8, 'piotr-chodorski', 'PP'),
+(8, 'rafael-de-las-heras-plaza', 'PG'),
+(8, 'shelly-machado-fernandez', 'PP'),
+(8, 'shoma-nishihara', 'GG'),
+(8, 'simon-belik', 'G'),
+(8, 'tamas-gyula-lakatos', 'PG')
+  ) as v(jornada, jugador_id, racha)
+ where r.jornada = v.jornada and r.jugador_id = v.jugador_id;

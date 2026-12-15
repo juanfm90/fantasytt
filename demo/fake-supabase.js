@@ -14,7 +14,7 @@ const jornadas = D.jornadas.map(j => ({ n: j.n, fecha: j.fecha,
   cierre: new Date((j.n === 8 ? D.jornadas.find(x => x.n === 9).fecha : j.fecha) + "T00:00:00+01:00").toISOString() }));
 const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5] }));
 const resultados = [];
-for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1] });
+for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] || "" });
 
 const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
@@ -83,7 +83,7 @@ function puntos() {
     const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
       const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id) }; });
     const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
-    const pts = info.filter(x => x.rol === "titular" || aus.has(x.liga)).reduce((s, x) => s + x.gan, 0) * AJ.puntos_victoria;
+    const pts = info.filter(x => x.rol === "titular" || aus.has(x.liga)).reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
     o[k] = { user_id: rows[0].user_id, nombre: pf.nombre, jornada: rows[0].jornada, puntos: pts };
   }
   return Object.values(o);
@@ -157,7 +157,8 @@ class Q {
             if (tit.length >= 4) return E("Máximo 4 titulares por jornada");
             if (tit.filter(a => liga(a.jugador_id) === liga(r.jugador_id)).length >= 2) return E("Máximo 2 titulares " + (liga(r.jugador_id) === "F" ? "femeninas" : "masculinos"));
           }
-          db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id, rol });
+          if (r.capitan && (rol !== "titular" || mias.some(a => a.capitan))) return E("El capitán debe ser uno de tus 4 titulares");
+          db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id, rol, capitan: !!r.capitan });
         }
         guardar(); return OK(null);
       }
@@ -182,6 +183,13 @@ const from = t => new Q(t);
 const solo = () => esAdmin() ? null : E("Solo el administrador");
 async function rpc(fn, a = {}) {
   const norm = c => String(c || "").trim().toLowerCase();
+  if (fn === "poner_capitan") {
+    if (!yoId()) return E("Inicia sesión");
+    if (cerrada(a.p_jornada)) return E("La jornada " + a.p_jornada + " está cerrada");
+    const mias = db.ali.filter(x => x.user_id === yoId() && x.jornada === a.p_jornada);
+    if (a.p_jugador && !mias.some(x => x.jugador_id === a.p_jugador && x.rol === "titular")) return E("El capitán debe ser uno de tus 4 titulares");
+    mias.forEach(x => { x.capitan = !!a.p_jugador && x.jugador_id === a.p_jugador; }); guardar(); return OK(null);
+  }
   if (fn === "info_sala") { const s = db.salas.find(x => x.codigo === norm(a.p_codigo)); return OK(s ? s.nombre : null); }
   if (fn === "unirse_sala") {
     if (!yoId()) return E("Inicia sesión primero");

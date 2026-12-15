@@ -61,3 +61,10 @@ no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar e
 - Cada jornada coloca **4 titulares (2 chicos y 2 chicas) y 1 reserva**. Los demás jugadores son el **banquillo** y no puntúan nunca.
 - El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en una jornada cuyo encuentro ya se ha disputado. Sustituye a uno solo.
 - Para activarlo, ejecuta `supabase/9_plantilla.sql` (borra las alineaciones actuales) y publica la web.
+
+## Capitán y racha
+
+- Entre sus 4 titulares, cada usuario puede marcar un **capitán** con el botón C de la tarjeta: sus puntos de esa jornada valen el doble.
+- Cada jugador muestra un icono de **racha** con sus últimos 4 partidos individuales: flecha verde si ganó los 4, roja si perdió los 4, gris en cualquier otro caso (también con menos de 4 partidos jugados).
+- Para activarlo, ejecuta `supabase/10_capitan_racha.sql` (después del 9). Rellena la racha de las jornadas 1 a 8 de los jugadores que ya existen.
+- Para que las jugadoras tengan su historial completo, lanza el workflow Actualizar resultados con las jornadas `1 2 3 4 5 6 7 8`, primero sin "aplicar" y revisando el informe.

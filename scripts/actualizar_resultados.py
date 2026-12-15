@@ -255,7 +255,7 @@ def main():
                 pid = buscar_conocido(nombre, eq_, eq_, jug) or slug(bonito(nombre))
                 if pid not in jug and pid not in jugadores_nuevos:
                     jugadores_nuevos[pid] = (bonito(nombre), eq_)
-                r = res[j].setdefault(pid, [0, 0]); r[0] += 1; r[1] += int(gana)
+                r = res[j].setdefault(pid, [0, 0, ""]); r[0] += 1; r[1] += int(gana); r[2] += "G" if gana else "P"
     # el marcador de actas de un mismo jugador/jornada repetido en varias actas se suma (no ocurre en la práctica)
     q = lambda s: "'" + s.replace("'", "''") + "'"
     sql = ["-- Generado por scripts/actualizar_resultados.py", "begin;"]
@@ -263,10 +263,10 @@ def main():
         sql.append("insert into public.jugadores (id, nombre, equipo_id) values\n" + ",\n".join(f"({q(k)}, {q(v[0])}, {q(v[1])})" for k, v in jugadores_nuevos.items()) + "\non conflict (id) do nothing;")
     for (j, loc), (vis, gl, gv) in sorted(partidos_ok.items()):
         sql.append(f"update public.partidos set goles_local = {gl}, goles_visitante = {gv} where jornada = {j} and local = {q(loc)};")
-    filas = [(j, p, v[0], v[1]) for j, d in res.items() for p, v in d.items()]
+    filas = [(j, p, v[0], v[1], v[2]) for j, d in res.items() for p, v in d.items()]
     if filas:
-        sql.append("insert into public.resultados (jornada, jugador_id, jugados, ganados) values\n" + ",\n".join(f"({j}, {q(p)}, {a_}, {b})" for j, p, a_, b in sorted(filas)) +
-                   "\non conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados;")
+        sql.append("insert into public.resultados (jornada, jugador_id, jugados, ganados, racha) values\n" + ",\n".join(f"({j}, {q(p)}, {a_}, {b}, {q(c)})" for j, p, a_, b, c in sorted(filas)) +
+                   "\non conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados, racha = excluded.racha;")
     sql.append("commit;")
     os.makedirs(a.salida, exist_ok=True)
     open(os.path.join(a.salida, "actualizar.sql"), "w", encoding="utf-8").write("\n".join(sql) + "\n")
@@ -286,7 +286,7 @@ def main():
             rq = urllib.request.Request(f"{url}/rest/v1/partidos?jornada=eq.{j}&local=eq.{loc}", data=json.dumps({"goles_local": gl, "goles_visitante": gv}).encode(), method="PATCH",
                 headers={"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Prefer": "return=minimal"})
             urllib.request.urlopen(rq, timeout=60)
-        post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b} for j, p, a_, b in filas], "jornada,jugador_id")
+        post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b, "racha": c} for j, p, a_, b, c in filas], "jornada,jugador_id")
         print("Aplicado en Supabase.")
     if informe and any("OMITIDO" in x or "no se pudo" in x for x in informe): sys.exit(2)
 

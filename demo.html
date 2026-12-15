@@ -145,7 +145,30 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  .lado.M{padding-right:10px;padding-bottom:16px}.lado.F{padding-left:10px;padding-top:16px}
  .mesa .jug{padding:8px}.mesa .jug .esc{width:30px;height:30px;font-size:.7rem}
  .mesa .jug .n{font-size:.85rem}
+ .mesa .jug .top{flex-direction:column;align-items:flex-start;gap:6px}
+ .mesa .jug.tienecap .top{padding-right:0}
+ .lado.F{padding-top:24px}
+ .lado.M{padding-bottom:22px}
 }
+.jug .pie{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;min-width:0}
+.jug .pie .acc{flex:1 1 auto;min-width:0}
+.racha{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#eef3fa;margin-left:auto}
+.racha svg{width:14px;height:14px;display:block}
+.cap{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:1.5px solid #b8c5da;background:#fff;color:#7a889f;font:800 .78rem/1 var(--font);padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cap:hover:not([disabled]):not(.on){border-color:#e0a100;color:#a77500}
+.cap.on{background:#f2b400;border-color:#c98f00;color:#3a2900}
+.cap[disabled]{cursor:default}
+.jug.capi{background:linear-gradient(135deg,#fff6d6,#ffffff 70%);box-shadow:0 0 0 2px #f2b400,0 6px 14px rgba(242,180,0,.35)}
+.jug.capi .cinta{font:800 .66rem var(--font);letter-spacing:.05em;text-transform:uppercase;color:#8a6200}
+.jug.tienecap .top{padding-right:30px}
+details.mercado>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px;padding:2px;border-radius:10px}
+details.mercado>summary::-webkit-details-marker{display:none}
+details.mercado>summary h2{margin:0}
+details.mercado>summary .sub{font-size:.85rem;color:var(--muted)}
+details.mercado>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s}
+details.mercado[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+details.mercado>summary:focus-visible{outline:2px solid var(--accent,#1f66b8);outline-offset:2px}
+details.mercado .cuerpo{margin-top:12px}
 .reglita{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 .slots{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .slot{border:1.5px dashed var(--line);border-radius:12px;padding:12px;min-height:128px;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
@@ -318,6 +341,7 @@ let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
 let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
+let mercadoAbierto = false;
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
@@ -338,7 +362,22 @@ function efectivo(n) {
   const por = entra ? ausentes.find(a => sexoDe(a) === sexoDe(res)) : null;
   return { tit, res, ausentes, entra, por };
 }
-const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...(e.entra ? [e.entra] : [])].reduce((s, id) => s + (stats(n, id) ? stats(n, id).pts : 0), 0); };
+const capitanDe = n => ((mis[n] || []).find(x => x.cap && x.rol === "titular") || {}).id || null;
+const ptsJug = (n, id) => { const s = stats(n, id); return s ? s.pts * (capitanDe(n) === id ? 2 : 1) : 0; };
+const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...(e.entra ? [e.entra] : [])].reduce((s, id) => s + ptsJug(n, id), 0); };
+/* Racha: resultado de sus últimos 4 partidos individuales (G ganado, P perdido), en orden cronológico. */
+const rachaDe = pid => { let t = ""; for (const j of D.jornadas) { const r = (D.res[j.n] || {})[pid]; if (r && r[2]) t += r[2]; } return t.slice(-4); };
+const SVG_RACHA = {
+  up: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5.5 6.2H9.6V14H6.4V8.2H2.5z" fill="#0e9f6e"/></svg>',
+  down: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14L2.5 7.8h3.9V2h3.2v5.8h3.9z" fill="#d33a3a"/></svg>',
+  neutro: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8h12M11 5l3 3-3 3M5 5L2 8l3 3" fill="none" stroke="#8a97ab" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const iconoRacha = pid => {
+  const r = rachaDe(pid);
+  const tipo = r.length === 4 && /^G+$/.test(r) ? "up" : r.length === 4 && /^P+$/.test(r) ? "down" : "neutro";
+  const txt = tipo === "up" ? "Racha: ganó sus últimos 4 partidos" : tipo === "down" ? "Racha: perdió sus últimos 4 partidos" : r.length < 4 ? "Racha neutra: menos de 4 partidos jugados" : "Racha neutra: ganó y perdió en sus últimos 4 partidos";
+  const e = h("span", { class: "racha", title: txt, role: "img", "aria-label": txt }); e.innerHTML = SVG_RACHA[tipo]; return e;
+};
 
 /* ---------- Invitación por enlace (#sala=codigo) ---------- */
 const PEND = "fantasy-sala-pendiente";
@@ -356,7 +395,7 @@ async function cargarPublico() {
     sb.from("equipos").select("id,corto,nombre,liga"),
     sb.from("jugadores").select("id,nombre,equipo_id").order("nombre"),
     sb.from("jornadas").select("n,fecha,cierre").order("n"),
-    sb.from("resultados").select("jornada,jugador_id,jugados,ganados").limit(5000),
+    sb.from("resultados").select("jornada,jugador_id,jugados,ganados,racha").limit(5000),
     sb.from("ajustes").select("clave,valor"),
     sb.from("partidos").select("jornada,fecha,local,visitante,goles_local,goles_visitante").limit(1000)
   ]);
@@ -364,7 +403,7 @@ async function cargarPublico() {
   D.partidos = f.data;
   D.equipos = a.data; D.jugadores = b.data; D.jornadas = c.data;
   D.res = {};
-  for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados];
+  for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados, r.racha || ""];
   for (const r of e.data) D.aj[r.clave] = r.valor;
   pj = new Map(D.jugadores.map(p => [p.id, p]));
   eq = new Map(D.equipos.map(t => [t.id, t]));
@@ -378,7 +417,7 @@ async function cargarPrivado() {
   const uid = sesion.user.id;
   const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
-    sb.from("alineaciones").select("jornada,jugador_id,rol").eq("user_id", uid),
+    sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos"),
     sb.from("plantilla").select("jugador_id").eq("user_id", uid)
   ]);
@@ -390,7 +429,7 @@ async function cargarPrivado() {
     if (!sr.error) sala = sr.data;
   }
   mis = {};
-  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular" });
+  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
   clasif = c.data;
 }
 async function refrescarClasif() {
@@ -519,6 +558,12 @@ async function poner(n, pid, rol) {
   }
   if (await op(async () => (await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid, rol })).error)) { (mis[n] = mis[n] || []).push({ id: pid, rol }); render(); }
 }
+async function ponerCapitan(n, pid) {
+  const quitar = capitanDe(n) === pid;
+  if (await op(async () => (await sb.rpc("poner_capitan", { p_jornada: n, p_jugador: quitar ? null : pid })).error)) {
+    for (const x of (mis[n] || [])) x.cap = !quitar && x.id === pid; render();
+  }
+}
 async function sacar(n, pid) {
   if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid)).error)) { mis[n] = (mis[n] || []).filter(x => x.id !== pid); render(); }
 }
@@ -528,7 +573,7 @@ async function vaciar(n) {
 async function copiar(n) {
   const prev = (mis[n - 1] || []).filter(x => plant.includes(x.id));
   if (!prev.length) return;
-  if (await op(async () => (await sb.from("alineaciones").insert(prev.map(x => ({ user_id: sesion.user.id, jornada: n, jugador_id: x.id, rol: x.rol })))).error)) { mis[n] = prev.map(x => ({ ...x })); render(); toast("Alineación copiada de la jornada " + (n - 1)); }
+  if (await op(async () => (await sb.from("alineaciones").insert(prev.map(x => ({ user_id: sesion.user.id, jornada: n, jugador_id: x.id, rol: x.rol, capitan: !!x.cap })))).error)) { mis[n] = prev.map(x => ({ ...x })); render(); toast("Alineación copiada de la jornada " + (n - 1)); }
 }
 
 function vistaAli() {
@@ -548,7 +593,8 @@ function vistaAli() {
     if (rol === "reserva") return ef.entra === id ? h("span", { class: "pts win" }, (s ? s.pts : 0) + " pts · entra por " + (pj.get(ef.por) || { nombre: "un titular" }).nombre)
       : h("span", { class: "t" }, "No puntúa: ningún titular " + (sexoDe(id) === "F" ? "femenino" : "masculino") + " faltó");
     if (ef.ausentes.includes(id)) return h("span", { class: "t" }, "No jugó" + (ef.entra && ef.por === id ? " (lo sustituye el reserva)" : ""));
-    return h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts" + (s ? " · " + s.gan + " de " + s.jug : (jugoEq ? "" : "")));
+    const doble = capitanDe(n) === id;
+    return h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, ptsJug(n, id) + " pts" + (doble ? " (×2)" : "") + (s ? " · " + s.gan + " de " + s.jug : ""));
   };
   const tarjeta = (id, modo) => {
     const p = pj.get(id), sx = sexoDe(id);
@@ -561,11 +607,18 @@ function vistaAli() {
         acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => despedir(id) }, "Quitar"));
       } else acc.push(h("button", { type: "button", disabled: busy, onclick: () => sacar(n, id) }, "Al banquillo"));
     }
-    return h("div", { class: "jug " + sx },
+    const esCap = modo === "campo" && capitanDe(n) === id;
+    const botonCap = modo !== "campo" ? null : (cierr && !esCap ? null : h("button", {
+      type: "button", class: "cap" + (esCap ? " on" : ""), "aria-pressed": String(esCap), disabled: cierr || busy,
+      title: esCap ? "Capitán: sus puntos valen el doble" : "Nombrar capitán: sus puntos valen el doble", "aria-label": esCap ? "Quitar capitanía" : "Nombrar capitán",
+      onclick: () => ponerCapitan(n, id) }, "C"));
+    return h("div", { class: "jug " + sx + (esCap ? " capi" : "") + (botonCap ? " tienecap" : "") },
+      botonCap,
       h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null,
         h("div", { style: "min-width:0" }, h("div", { class: "n" }, p ? p.nombre : id), h("div", { class: "t" }, p ? nomEq(p.equipo_id) : "", p ? etqLiga(p.equipo_id) : null))),
+      esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
       modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular"),
-      acc.length ? h("div", { class: "acc" }, acc) : null);
+      h("div", { class: "pie" }, acc.length ? h("div", { class: "acc" }, acc) : h("span"), iconoRacha(id)));
   };
   const vacio = txt => h("div", { class: "jug vacio" }, txt);
   const lado = sx => {
@@ -574,7 +627,7 @@ function vistaAli() {
     return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Chicas" : "Chicos"), cel);
   };
   const cancha = h("div", { class: "cancha" },
-    h("div", { class: "rotulo" }, h("span", {}, "Titulares: 2 chicos y 2 chicas"), h("span", {}, tit.length + " de 4")),
+    h("div", { class: "rotulo" }, h("span", {}, "2 chicos, 2 chicas y 1 capitán (×2)"), h("span", {}, tit.length + " de 4")),
     h("div", { class: "mesa" }, lado("M"), lado("F")),
     h("div", { class: "sillabox" },
       h("div", { class: "silla" }, ef.res ? tarjeta(ef.res, "silla") : vacio("Reserva libre")),
@@ -619,18 +672,23 @@ function picker() {
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p, s }) => {
       const on = plant.includes(p.id), tope = !on && topeEquipo(p.id);
       return h("div", { class: "prow" }, escudo(p.equipo_id, true),
-        h("div", { class: "nm" }, h("strong", {}, p.nombre, etqLiga(p.equipo_id)), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), tope ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
+        h("div", { class: "nm" }, h("strong", {}, p.nombre, etqLiga(p.equipo_id), iconoRacha(p.id)), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), tope ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
         on ? h("span", { class: "muted" }, "En tu plantilla")
-           : h("button", { class: "btn small primary", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Añadir"));
+           : h("button", { class: "btn small primary", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Fichar"));
     }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
   };
   inp.oninput = e => { q = e.target.value; fill(); };
   fs.onchange = e => { fEq = e.target.value; fill(); };
   sx.onchange = e => { fSx = e.target.value; fill(); };
   fill();
-  return h("div", { class: "panel" }, h("h2", {}, "Elegir jugadores para tu plantilla"),
-    h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para añadir otro." : plant.length + " de " + MAXP() + " jugadores. Máximo " + MAXEQ() + " del mismo equipo. Los nuevos empiezan en el banquillo."),
-    h("div", { class: "row" }, inp, sx, fs), lst);
+  const det = h("details", { class: "mercado" }, 
+    h("summary", {}, h("h2", {}, "Mercado de fichajes"), h("span", { class: "sub" }, plant.length + " de " + MAXP() + " en plantilla")),
+    h("div", { class: "cuerpo" },
+      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo."),
+      h("div", { class: "row" }, inp, sx, fs), lst));
+  det.open = mercadoAbierto;
+  det.addEventListener("toggle", () => { mercadoAbierto = det.open; });
+  return h("div", { class: "panel" }, det);
 }
 
 /* ---------- Clasificación ---------- */
@@ -793,7 +851,9 @@ function vistaReg() {
         h("li", {}, "Cada jornada eliges 4 titulares (2 chicos y 2 chicas) y 1 reserva de tu plantilla. Los demás son el banquillo."),
         h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
+        h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca. Más adelante servirá para los fichajes."),
+        h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
         h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
         h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
