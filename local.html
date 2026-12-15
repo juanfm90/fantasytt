@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fantasy Superdivisión</title>
+<style>
+:root{
+  --bg:#F3F4F1; --surface:#FFFFFF; --fg:#1B2420; --muted:#5E6B64; --line:#DADFDA;
+  --accent:#C2410C; --accent-fg:#FFFFFF; --accent-soft:#FDE7DA;
+  --good:#1F7A4D; --good-soft:#DDF1E5; --bad:#A33A2B; --gold:#B7791F;
+  --font-d:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-b:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1B2420; --fg:#E8EEEA; --muted:#93A399; --line:#2C3832;
+  --accent:#F28A52; --accent-fg:#1A0E07; --accent-soft:#3A2418;
+  --good:#6FCF9A; --good-soft:#1B3528; --bad:#EE8F7E; --gold:#E3B15C; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1B2420; --fg:#E8EEEA; --muted:#93A399; --line:#2C3832;
+  --accent:#F28A52; --accent-fg:#1A0E07; --accent-soft:#3A2418;
+  --good:#6FCF9A; --good-soft:#1B3528; --bad:#EE8F7E; --gold:#E3B15C; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-b);
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:900px;margin:0 auto}
+h1{font:700 clamp(2rem,7vw,2.8rem)/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase;margin:0}
+h2{font:700 1.5rem/1.1 var(--font-d);text-transform:uppercase;margin:0 0 10px;letter-spacing:.02em}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.9rem}
+.head{display:flex;gap:14px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;color:var(--fg)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+button{cursor:pointer}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-weight:600;min-height:38px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.small{min-height:32px;padding:4px 10px;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 10px;letter-spacing:.03em;text-transform:uppercase}
+.pill.open{background:var(--accent-soft);color:var(--accent)}
+.pill.done{background:var(--good-soft);color:var(--good)}
+.jchips{display:flex;gap:6px;flex-wrap:wrap}
+.jchip{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:42px;min-height:38px;font:700 1rem var(--font-d);padding:0 8px}
+.jchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.jchip.done::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
+.slots{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.slot{border:1px dashed var(--line);border-radius:10px;padding:10px;min-height:96px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot.full{border-style:solid;background:var(--bg)}
+.slot .n{font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.slot .t{font-size:.8rem;color:var(--muted)}
+.slot .pts{font:700 1.7rem/1 var(--font-d);margin-top:auto;font-variant-numeric:tabular-nums}
+.slot .pts.win{color:var(--good)} .slot .pts.zero{color:var(--muted)}
+.slot .x{align-self:flex-end;background:none;border:0;color:var(--muted);padding:0;font-size:.8rem;text-decoration:underline}
+.total{font:700 2.6rem/1 var(--font-d);font-variant-numeric:tabular-nums}
+.list{display:grid;gap:4px;margin-top:10px;max-height:420px;overflow-y:auto}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;border:1px solid transparent}
+.prow:hover{border-color:var(--line)}
+.prow .nm{overflow-wrap:anywhere}
+.prow small{color:var(--muted)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td.l,th.l{text-align:left}
+td.tot{font:700 1.2rem var(--font-d)}
+tr.me td{background:var(--accent-soft)}
+.empty{color:var(--muted);text-align:center;padding:22px 8px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:.9rem;max-width:calc(100% - 32px)}
+ul.rules{margin:0;padding-left:20px;display:grid;gap:6px}
+.tr{text-align:right}
+@media (max-width:520px){.tr{text-align:left}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Fantasy Superdivisión</h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="who">
+      <label class="muted" for="usuario">Jugando como</label>
+      <select id="usuario"></select>
+      <button class="btn" id="nuevo" type="button">Nuevo usuario</button>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi alineación</button>
+    <button class="tab" role="tab" data-v="cla" aria-selected="false">Clasificación</button>
+    <button class="tab" role="tab" data-v="jug" aria-selected="false">Jugadores</button>
+    <button class="tab" role="tab" data-v="reg" aria-selected="false">Reglas y datos</button>
+  </div>
+
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="datos/datos.js"></script>
+<script>
+(() => {
+"use strict";
+const D = window.DATOS;
+const MAX = 5, PTS_VICTORIA = 3, INICIO = 8, KEY = "fantasy-superdivision-v1";
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, attrs, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  const add = x => { if (x == null || x === false) return; if (Array.isArray(x)) x.forEach(add); else el.append(x instanceof Node ? x : document.createTextNode(String(x))); };
+  kids.forEach(add);
+  return el;
+};
+const pj = new Map(D.jugadores.map(p => [p.id, p]));
+const eq = new Map(D.equipos.map(t => [t.id, t]));
+const jornadas = D.jornadas;
+const jugadasTodas = jornadas.filter(j => j.jugada).map(j => j.n);
+const jugadas = jugadasTodas.filter(n => n >= INICIO);   // jornadas que puntúan en el juego
+const jornadasJuego = jornadas.filter(j => j.n >= INICIO);
+const proxima = (jornadas.find(j => !j.jugada) || jornadas[jornadas.length - 1]).n;
+const fmtF = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+
+/* ---------- Estado (localStorage) ---------- */
+let S = { usuarios: [], actual: null, ali: {} };  // ali[uid][jornada] = [pid,...]
+const load = () => { try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && Array.isArray(r.usuarios)) S = Object.assign(S, r); } catch (e) {} };
+let memOnly = false;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { memOnly = true; } };
+load();
+let vista = "ali", jSel = Math.max(proxima, INICIO), q = "", fEq = "", orden = "pts";
+
+const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); };
+const uid = () => "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+/* ---------- Puntos ---------- */
+const stats = (j, pid) => { const r = (D.resultados[j] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PTS_VICTORIA } : null; };
+const lineup = (u, j) => (S.ali[u] && S.ali[u][j]) || [];
+const ptsJornada = (u, j) => lineup(u, j).reduce((s, p) => s + (stats(j, p) ? stats(j, p).pts : 0), 0);
+const ptsTotal = u => jugadas.reduce((s, j) => s + ptsJornada(u, j), 0);
+const ptsJugador = pid => { let jug = 0, gan = 0; for (const j of jugadasTodas) { const s = stats(j, pid); if (s) { jug += s.jug; gan += s.gan; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
+const ptsDesdeInicio = pid => jugadas.reduce((s, j) => s + (stats(j, pid) ? stats(j, pid).pts : 0), 0);
+const user = () => S.usuarios.find(u => u.id === S.actual);
+
+function setLineup(u, j, arr) {
+  S.ali[u] = S.ali[u] || {};
+  S.ali[u][j] = arr;
+  save();
+}
+
+/* ---------- Cabecera ---------- */
+function renderHead() {
+  $("#sub").textContent = D.temporada + " · El juego puntúa desde la jornada " + INICIO + " · resultados hasta la jornada " + Math.max(...jugadasTodas) + " · datos del " + fmtF(D.consulta);
+  const sel = $("#usuario");
+  sel.replaceChildren(...S.usuarios.map(u => h("option", { value: u.id }, u.nombre)));
+  if (S.actual) sel.value = S.actual;
+  sel.hidden = !S.usuarios.length;
+  document.querySelector('label[for="usuario"]').hidden = !S.usuarios.length;
+  $("#usuario").onchange = e => { S.actual = e.target.value; save(); render(); };
+  $("#nuevo").onclick = nuevoUsuario;
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
+}
+function nuevoUsuario() {
+  const main = $("#main");
+  const inp = h("input", { id: "nu", type: "text", maxlength: "24", placeholder: "Tu nombre", autocomplete: "off" });
+  const go = () => {
+    const n = inp.value.trim();
+    if (!n) { inp.focus(); return; }
+    const id = uid();
+    S.usuarios.push({ id, nombre: n }); S.actual = id; save(); vista = "ali"; render();
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  const box = h("div", { class: "panel" }, h("h2", {}, "Nuevo usuario"),
+    h("div", { class: "row" }, inp, h("button", { class: "btn primary", type: "button", onclick: go }, "Crear"),
+      h("button", { class: "btn", type: "button", onclick: () => render() }, "Cancelar")));
+  main.prepend(box); inp.focus();
+}
+
+/* ---------- Vista: alineación ---------- */
+function vistaAli() {
+  const u = user();
+  if (!u) return h("div", { class: "panel empty" }, h("p", {}, "Crea un usuario para montar tu alineación."),
+    h("button", { class: "btn primary", type: "button", onclick: nuevoUsuario }, "Crear usuario"));
+  const done = jugadas.includes(jSel);
+  const jinfo = jornadas.find(j => j.n === jSel);
+  const sel = lineup(u.id, jSel);
+
+  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
+    jornadasJuego.map(j => h("button", { class: "jchip" + (j.jugada ? " done" : ""), type: "button", "aria-pressed": String(j.n === jSel),
+      onclick: () => { jSel = j.n; render(); } }, "J" + j.n)));
+
+  const slots = h("div", { class: "slots" });
+  for (let i = 0; i < MAX; i++) {
+    const pid = sel[i];
+    if (!pid) { slots.append(h("div", { class: "slot" }, h("span", { class: "muted" }, "Hueco " + (i + 1)), h("span", { class: "t" }, "Libre"))); continue; }
+    const p = pj.get(pid), s = stats(jSel, pid);
+    slots.append(h("div", { class: "slot full" },
+      h("span", { class: "n" }, p.nombre), h("span", { class: "t" }, eq.get(p.equipo).corto),
+      done ? h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts") : null,
+      done ? h("span", { class: "t" }, s ? s.gan + " ganados de " + s.jug : "No jugó") : null,
+      h("button", { class: "x", type: "button", onclick: () => setLineup(u.id, jSel, sel.filter(x => x !== pid)) || render() }, "Quitar")));
+  }
+
+  const prev = lineup(u.id, jSel - 1);
+  const head = h("div", { class: "panel" },
+    h("div", { class: "row", style: "justify-content:space-between;align-items:flex-start" },
+      h("div", {}, h("h2", {}, "Jornada " + jSel),
+        h("div", { class: "row" }, h("span", { class: "pill " + (done ? "done" : "open") }, done ? "Jugada" : "Pendiente"),
+          h("span", { class: "muted" }, fmtF(jinfo.fecha)))),
+      h("div", { class: "tr" },
+        h("div", { class: "total" }, done ? ptsJornada(u.id, jSel) : "–"),
+        h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
+    h("div", { style: "margin:12px 0" }, chips),
+    slots,
+    h("div", { class: "row", style: "margin-top:12px" },
+      h("span", { class: "muted" }, sel.length + " de " + MAX + " jugadores"),
+      h("button", { class: "btn small", type: "button", disabled: !prev.length || sel.length > 0, onclick: () => { setLineup(u.id, jSel, prev.slice()); render(); toast("Alineación copiada de la jornada " + (jSel - 1)); } }, "Copiar la de la jornada anterior"),
+      h("button", { class: "btn small danger", type: "button", disabled: !sel.length, onclick: () => { setLineup(u.id, jSel, []); render(); } }, "Vaciar")));
+
+  return h("div", {}, head, picker(u, sel));
+}
+
+function picker(u, sel) {
+  const full = sel.length >= MAX;
+  const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
+  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"),
+    D.equipos.map(t => h("option", { value: t.id }, t.corto)));
+  fs.value = fEq;
+  const lst = h("div", { class: "list" });
+  const fill = () => {
+    const nq = q.trim().toLowerCase();
+    const rows = D.jugadores.filter(p => (!fEq || p.equipo === fEq) && (!nq || p.nombre.toLowerCase().includes(nq)))
+      .map(p => ({ p, s: ptsJugador(p.id) })).sort((a, b) => b.s.pts - a.s.pts || a.p.nombre.localeCompare(b.p.nombre, "es"));
+    lst.replaceChildren(...(rows.length ? rows.map(({ p, s }) => {
+      const on = sel.includes(p.id);
+      return h("div", { class: "prow" },
+        h("div", { class: "nm" }, p.nombre, h("br"), h("small", {}, eq.get(p.equipo).corto + " · " + s.gan + " victorias en " + s.jug + " partidos esta temporada · " + s.pts + " pts de juego")),
+        on ? h("button", { class: "btn small", type: "button", onclick: () => { setLineup(u.id, jSel, sel.filter(x => x !== p.id)); render(); } }, "Quitar")
+           : h("button", { class: "btn small primary", type: "button", disabled: full, onclick: () => { setLineup(u.id, jSel, sel.concat(p.id)); render(); } }, "Añadir"));
+    }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
+  };
+  inp.oninput = e => { q = e.target.value; fill(); };
+  fs.onchange = e => { fEq = e.target.value; fill(); };
+  fill();
+  return h("div", { class: "panel" }, h("h2", {}, "Elegir jugadores"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, full ? "Tienes los " + MAX + " huecos ocupados. Quita a alguien para añadir otro." : "El juego empieza en la jornada " + INICIO + ". Los puntos de juego cuentan desde ahí."),
+    h("div", { class: "row" }, inp, fs), lst);
+}
+
+/* ---------- Vista: clasificación ---------- */
+function vistaCla() {
+  if (!S.usuarios.length) return h("div", { class: "panel empty" }, "Todavía no hay usuarios.");
+  const rows = S.usuarios.map(u => ({ u, tot: ptsTotal(u.id) })).sort((a, b) => b.tot - a.tot || a.u.nombre.localeCompare(b.u.nombre, "es"));
+  const t = h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "#  Usuario"), jugadas.map(j => h("th", {}, "J" + j)), h("th", {}, "Total"))),
+    h("tbody", {}, rows.map((r, i) => h("tr", { class: r.u.id === S.actual ? "me" : "" },
+      h("td", {}, (i + 1) + "  " + r.u.nombre),
+      jugadas.map(j => h("td", {}, lineup(r.u.id, j).length ? ptsJornada(r.u.id, j) : "–")),
+      h("td", { class: "tot" }, r.tot)))));
+  return h("div", { class: "panel" }, h("h2", {}, "Clasificación"), h("div", { class: "tw" }, t),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "Un guion significa que ese usuario no puso alineación esa jornada."));
+}
+
+/* ---------- Vista: jugadores ---------- */
+function vistaJug() {
+  const rows = D.jugadores.map(p => ({ p, s: ptsJugador(p.id) }));
+  const cmp = { pts: (a, b) => b.s.pts - a.s.pts, jug: (a, b) => b.s.jug - a.s.jug,
+    pct: (a, b) => (b.s.jug ? b.s.gan / b.s.jug : -1) - (a.s.jug ? a.s.gan / a.s.jug : -1) };
+  rows.sort((a, b) => cmp[orden](a, b) || a.p.nombre.localeCompare(b.p.nombre, "es"));
+  const sel = h("select", { id: "ord", "aria-label": "Ordenar" },
+    h("option", { value: "pts" }, "Más puntos"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
+  sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
+  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INICIO + "+"))),
+    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, p.nombre), h("td", { class: "l" }, eq.get(p.equipo).corto),
+      h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
+  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel),
+    h("div", { class: "tw" }, t), h("p", { class: "muted", style: "margin:10px 0 0" }, "PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INICIO + "."));
+}
+
+/* ---------- Vista: reglas y datos ---------- */
+function vistaReg() {
+  const file = h("input", { type: "file", accept: "application/json", hidden: true, id: "imp" });
+  file.onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const r = JSON.parse(await f.text());
+      if (!r || !Array.isArray(r.usuarios) || typeof r.ali !== "object") throw 0;
+      S = { usuarios: r.usuarios.map(u => ({ id: String(u.id), nombre: String(u.nombre).slice(0, 24) })), actual: r.usuarios[0] ? String(r.usuarios[0].id) : null, ali: r.ali };
+      save(); render(); toast("Datos importados");
+    } catch (x) { toast("Ese archivo no es una copia válida."); }
+  };
+  return h("div", {},
+    h("div", { class: "panel" }, h("h2", {}, "Reglas"),
+      h("ul", { class: "rules" },
+        h("li", {}, "Cada usuario elige hasta " + MAX + " jugadores para cada jornada."),
+        h("li", {}, "Cada partido individual ganado da " + PTS_VICTORIA + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "La alineación se puede cambiar de una jornada a otra. Cada jornada guarda la suya."),
+        h("li", {}, "Varios usuarios pueden tener a los mismos jugadores."),
+        h("li", {}, "El juego empieza en la jornada " + INICIO + ": sus resultados reales son tu punto de partida y desde ahí se acumula jornada a jornada."),
+        h("li", {}, "Una jornada puntúa cuando se han jugado todos sus encuentros."),
+        h("li", {}, "No hay presupuesto, valor de mercado ni fichajes."))),
+    h("div", { class: "panel" }, h("h2", {}, "Prueba con el histórico"),
+      h("p", { style: "margin:0" }, "La jornada " + INICIO + " ya está jugada: elige tu alineación en ella y verás los puntos con los que empiezas. Desde la jornada " + (INICIO + 1) + " se suman encima. En la versión pública la " + INICIO + " se rellenaría una sola vez, al apuntarse.")),
+    h("div", { class: "panel" }, h("h2", {}, "Tus datos"),
+      h("p", { class: "muted", style: "margin:0 0 10px" }, memOnly ? "Este navegador no deja guardar datos: lo que hagas se perderá al cerrar." : "Todo se guarda en este navegador. Haz una copia si quieres moverlo a otro equipo."),
+      h("div", { class: "row" },
+        h("button", { class: "btn", type: "button", onclick: exportar }, "Descargar copia"),
+        h("button", { class: "btn", type: "button", onclick: () => file.click() }, "Importar copia"), file,
+        h("button", { class: "btn danger", type: "button", id: "borrar", onclick: borrar }, "Borrar todo"))),
+    h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),
+      h("p", { style: "margin:0" }, "Resultados individuales de las actas oficiales de la RFETM (", h("a", { href: D.fuente, target: "_blank", rel: "noopener" }, "ver clasificación oficial"), "), leídos el " + fmtF(D.consulta) + ". Proyecto de aficionados, sin relación con la federación y sin premios.")));
+}
+function exportar() {
+  const blob = new Blob([JSON.stringify({ usuarios: S.usuarios, ali: S.ali }, null, 1)], { type: "application/json" });
+  const a = h("a", { href: URL.createObjectURL(blob), download: "fantasy-superdivision-copia.json" });
+  document.body.append(a); a.click(); a.remove();
+}
+function borrar() {
+  const b = $("#borrar");
+  if (b.dataset.sure) { S = { usuarios: [], actual: null, ali: {} }; save(); vista = "ali"; render(); toast("Datos borrados"); return; }
+  b.dataset.sure = "1"; b.textContent = "Pulsa otra vez para borrar";
+  setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = "Borrar todo"; } }, 4000);
+}
+
+/* ---------- Render ---------- */
+function render() {
+  renderHead();
+  const main = $("#main");
+  const v = { ali: vistaAli, cla: vistaCla, jug: vistaJug, reg: vistaReg }[vista]();
+  main.replaceChildren(v);
+}
+$("#tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) { vista = b.dataset.v; render(); } };
+render();
+})();
+</script>
+</body>
+</html>
