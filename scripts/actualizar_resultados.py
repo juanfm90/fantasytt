@@ -37,15 +37,25 @@ def norm(t):
 
 
 # ---------------- descarga ----------------
+def pdf_a_texto(datos):
+    import subprocess, tempfile
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(datos); f.flush()
+        return subprocess.run(["pdftotext", "-layout", f.name, "-"], capture_output=True, check=True).stdout.decode("utf-8", "replace")
+
+
 def descargar(i, cache):
-    f = os.path.join(cache, f"{i}.html") if cache else None
+    """Devuelve el texto del acta (la RFETM la sirve en PDF). Guarda el PDF y el texto en la caché."""
+    f = os.path.join(cache, f"{i}.txt") if cache else None
     if f and os.path.exists(f):
         return open(f, encoding="utf-8").read()
     req = urllib.request.Request(URL_ACTA.format(id=i), headers={"User-Agent": "Mozilla/5.0 (fantasy-superdivision)"})
     with urllib.request.urlopen(req, timeout=30) as r:
-        txt = r.read().decode("utf-8", "replace")
+        datos = r.read()
+    txt = pdf_a_texto(datos) if datos[:4] == b"%PDF" else datos.decode("utf-8", "replace")
     if f:
         os.makedirs(cache, exist_ok=True)
+        if datos[:4] == b"%PDF": open(os.path.join(cache, f"{i}.pdf"), "wb").write(datos)
         open(f, "w", encoding="utf-8").write(txt)
     time.sleep(1)
     return txt
@@ -70,6 +80,8 @@ class Filas(html.parser.HTMLParser):
 
 def leer_acta(txt):
     """Devuelve (texto_plano, [ {par, na, nx, tok} ])."""
+    if "<tr" not in txt.lower():
+        return leer_acta_texto(txt)
     p = Filas(); p.feed(txt)
     texto = " ".join(" ".join(p.texto).split())
     juegos = []
@@ -86,6 +98,21 @@ def leer_acta(txt):
         tok = [int(n) for x in resto[i:] for n in re.findall(r"\d+", x)]
         juegos.append({"par": par, "na": nombres[0].strip(), "nx": nombres[1].strip(), "tok": tok})
     return texto, juegos
+
+
+def leer_acta_texto(txt):
+    """Lector provisional para el texto del PDF: una línea por partido individual (AY, BX...)."""
+    juegos = []
+    for ln in txt.splitlines():
+        m = re.match(r"^\s*([ABC])\s*[-–]?\s*([XYZ])\s+(.*)$", ln)
+        if not m: continue
+        celdas = [c.strip() for c in re.split(r"\s{2,}", m.group(3)) if c.strip()]
+        nombres = [c for c in celdas if re.search(r"[A-Za-zÀ-ÿ]{2}", c)][:2]
+        if len(nombres) < 2: continue
+        i = celdas.index(nombres[1]) + 1
+        tok = [int(n) for c in celdas[i:] for n in re.findall(r"\d+", c)]
+        juegos.append({"par": m.group(1) + m.group(2), "na": nombres[0], "nx": nombres[1], "tok": tok})
+    return " ".join(txt.split()), juegos
 
 
 def set_ok(a, b):
