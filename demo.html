@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fantasy Superdivisión (demo)</title>
+<style>
+:root{
+  --bg:#F3F4F1; --surface:#FFFFFF; --fg:#1B2420; --muted:#5E6B64; --line:#DADFDA;
+  --accent:#C2410C; --accent-fg:#FFFFFF; --accent-soft:#FDE7DA;
+  --good:#1F7A4D; --good-soft:#DDF1E5; --bad:#A33A2B; --gold:#B7791F;
+  --font-d:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-b:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121815; --surface:#1B2420; --fg:#E8EEEA; --muted:#93A399; --line:#2C3832;
+  --accent:#F28A52; --accent-fg:#1A0E07; --accent-soft:#3A2418;
+  --good:#6FCF9A; --good-soft:#1B3528; --bad:#EE8F7E; --gold:#E3B15C; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1B2420; --fg:#E8EEEA; --muted:#93A399; --line:#2C3832;
+  --accent:#F28A52; --accent-fg:#1A0E07; --accent-soft:#3A2418;
+  --good:#6FCF9A; --good-soft:#1B3528; --bad:#EE8F7E; --gold:#E3B15C; color-scheme:dark;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--font-b);
+  padding:20px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:900px;margin:0 auto}
+h1{font:700 clamp(2rem,7vw,2.8rem)/1 var(--font-d);letter-spacing:.01em;text-transform:uppercase;margin:0}
+h2{font:700 1.5rem/1.1 var(--font-d);text-transform:uppercase;margin:0 0 10px;letter-spacing:.02em}
+.sub{color:var(--muted);margin:4px 0 0;font-size:.9rem}
+.head{display:flex;gap:14px;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;color:var(--fg)}
+input,select{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+button{cursor:pointer}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 13px;font-weight:600;min-height:38px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.small{min-height:32px;padding:4px 10px;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted)}
+.pill{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 10px;letter-spacing:.03em;text-transform:uppercase}
+.pill.open{background:var(--accent-soft);color:var(--accent)}
+.pill.done{background:var(--good-soft);color:var(--good)}
+.jchips{display:flex;gap:6px;flex-wrap:wrap}
+.jchip{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:42px;min-height:38px;font:700 1rem var(--font-d);padding:0 8px}
+.jchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.jchip.done::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
+.slots{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.slot{border:1px dashed var(--line);border-radius:10px;padding:10px;min-height:96px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot.full{border-style:solid;background:var(--bg)}
+.slot .n{font-weight:700;overflow-wrap:anywhere;line-height:1.2}
+.slot .t{font-size:.8rem;color:var(--muted)}
+.slot .pts{font:700 1.7rem/1 var(--font-d);margin-top:auto;font-variant-numeric:tabular-nums}
+.slot .pts.win{color:var(--good)} .slot .pts.zero{color:var(--muted)}
+.slot .x{align-self:flex-end;background:none;border:0;color:var(--muted);padding:0;font-size:.8rem;text-decoration:underline}
+.total{font:700 2.6rem/1 var(--font-d);font-variant-numeric:tabular-nums}
+.list{display:grid;gap:4px;margin-top:10px;max-height:420px;overflow-y:auto}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;border:1px solid transparent}
+.prow:hover{border-color:var(--line)}
+.prow .nm{overflow-wrap:anywhere}
+.prow small{color:var(--muted)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+td.l,th.l{text-align:left}
+td.tot{font:700 1.2rem var(--font-d)}
+tr.me td{background:var(--accent-soft)}
+.empty{color:var(--muted);text-align:center;padding:22px 8px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:.9rem;max-width:calc(100% - 32px)}
+ul.rules{margin:0;padding-left:20px;display:grid;gap:6px}
+.tr{text-align:right}
+@media (max-width:520px){.tr{text-align:left}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.auth{max-width:420px}
+.auth form{display:grid;gap:10px;margin-top:12px}
+.auth label{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:grid;gap:4px}
+.auth input{width:100%}
+.seg{display:flex;gap:4px}
+.seg button{flex:1}
+.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.err{color:var(--bad);font-size:.9rem;margin:0}
+.who span.nom{font-weight:700}
+.badge{font-size:.8rem;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.sala-card{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;margin-top:10px}
+.sala-card h3{margin:0;font:700 1.25rem var(--font-d);text-transform:uppercase}
+.linkbox{display:flex;gap:6px;flex-wrap:wrap}
+.linkbox input{flex:1 1 220px;font-size:.85rem}
+.mini{display:grid;gap:4px;margin:0;padding:0;list-style:none}
+.mini li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.banner{background:var(--accent-soft);color:var(--fg);border-radius:8px;padding:10px 12px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div>
+      <h1>Fantasy Superdivisión</h1>
+      <p class="sub" id="sub">Conectando…</p>
+    </div>
+    <div class="who" id="who"></div>
+  </header>
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi alineación</button>
+    <button class="tab" role="tab" data-v="cla" aria-selected="false">Clasificación</button>
+    <button class="tab" role="tab" data-v="jug" aria-selected="false">Jugadores</button>
+    <button class="tab" role="tab" data-v="reg" aria-selected="false">Reglas</button>
+    <button class="tab" role="tab" data-v="adm" aria-selected="false" id="tab-adm" hidden>Admin</button>
+  </div>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="datos/datos.js"></script>
+<script src="demo/fake-supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, attrs, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el[k] = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  const add = x => { if (x == null || x === false) return; if (Array.isArray(x)) x.forEach(add); else el.append(x instanceof Node ? x : document.createTextNode(String(x))); };
+  kids.forEach(add);
+  return el;
+};
+const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
+const fmtF = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+const fmtC = iso => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+const msg = e => (e && e.message) ? e.message : "Error desconocido";
+
+/* ---------- Conexión ---------- */
+if (!window.supabase || !window.CONFIG) {
+  $("#main").append(h("div", { class: "panel empty" }, "No se pudo cargar la librería de Supabase. Comprueba tu conexión y recarga."));
+  $("#sub").textContent = "Sin conexión";
+  return;
+}
+const sb = window.supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_KEY);
+
+/* ---------- Estado ---------- */
+const D = { equipos: [], jugadores: [], jornadas: [], res: {}, aj: { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5 } };
+let pj = new Map(), eq = new Map();
+let sesion = null, perfil = null, perfilCargado = false, sala = null, salaInvitada = null;
+let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
+let mis = {};          // mis[jornada] = [jugador_id,...]
+let clasif = [];       // filas de puntos_usuario
+let vista = "ali", jSel = null, q = "", fEq = "", orden = "pts", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+
+const INI = () => D.aj.jornada_inicio, MAX = () => D.aj.max_jugadores, PV = () => D.aj.puntos_victoria;
+const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
+const tieneRes = n => !!D.res[n];
+const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
+const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV() } : null; };
+const ptsDesdeInicio = pid => { let t = 0; for (const j of jornadasJuego()) { const s = stats(j.n, pid); if (s) t += s.pts; } return t; };
+const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug; gan += s.gan; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
+const ptsMiJornada = n => (mis[n] || []).reduce((s, p) => s + (stats(n, p) ? stats(n, p).pts : 0), 0);
+
+/* ---------- Invitación por enlace (#sala=codigo) ---------- */
+const PEND = "fantasy-sala-pendiente";
+const getPend = () => { try { return localStorage.getItem(PEND) || ""; } catch (e) { return ""; } };
+const setPend = c => { try { c ? localStorage.setItem(PEND, c) : localStorage.removeItem(PEND); } catch (e) {} };
+(() => {
+  const m = /[#&]sala=([A-Za-z0-9]{6,32})/.exec(location.hash);
+  if (m) { setPend(m[1].toLowerCase()); try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
+})();
+const enlaceSala = c => location.href.split("#")[0] + "#sala=" + c;
+
+/* ---------- Carga de datos ---------- */
+async function cargarPublico() {
+  const [a, b, c, d, e] = await Promise.all([
+    sb.from("equipos").select("id,corto,nombre"),
+    sb.from("jugadores").select("id,nombre,equipo_id").order("nombre"),
+    sb.from("jornadas").select("n,fecha,cierre").order("n"),
+    sb.from("resultados").select("jornada,jugador_id,jugados,ganados").limit(5000),
+    sb.from("ajustes").select("clave,valor")
+  ]);
+  for (const r of [a, b, c, d, e]) if (r.error) throw r.error;
+  D.equipos = a.data; D.jugadores = b.data; D.jornadas = c.data;
+  D.res = {};
+  for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados];
+  for (const r of e.data) D.aj[r.clave] = r.valor;
+  pj = new Map(D.jugadores.map(p => [p.id, p]));
+  eq = new Map(D.equipos.map(t => [t.id, t]));
+  if (jSel == null) {
+    const prox = jornadasJuego().find(j => !cerrada(j));   // primera jornada que aún admite cambios
+    jSel = (prox || jornadasJuego()[jornadasJuego().length - 1] || { n: INI() }).n;
+  }
+}
+async function cargarPrivado() {
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; clasif = []; adminCargado = false; return; }
+  const uid = sesion.user.id;
+  const [p, a, c] = await Promise.all([
+    sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
+    sb.from("alineaciones").select("jornada,jugador_id").eq("user_id", uid),
+    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos")
+  ]);
+  for (const r of [p, a, c]) if (r.error) throw r.error;
+  perfil = p.data; perfilCargado = true; sala = null;
+  if (perfil && perfil.sala_id) {
+    const sr = await sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle();
+    if (!sr.error) sala = sr.data;
+  }
+  mis = {};
+  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push(r.jugador_id);
+  clasif = c.data;
+}
+async function refrescarClasif() {
+  const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
+  if (!c.error) clasif = c.data;
+}
+
+/* ---------- Cabecera ---------- */
+function renderHead() {
+  $("#sub").textContent = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
+    : "Superdivisión masculina 2026-27 · el juego puntúa desde la jornada " + INI();
+  const who = $("#who"); who.replaceChildren();
+  if (sesion && perfil) {
+    who.append(h("span", { class: "nom" }, perfil.nombre), ...(sala ? [h("span", { class: "badge" }, "Sala: " + sala.nombre)] : []),
+      h("button", { class: "btn small", type: "button", onclick: async () => { await sb.auth.signOut(); } }, "Salir"));
+  }
+  $("#tab-adm").hidden = !(perfil && perfil.es_admin);
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
+}
+
+/* ---------- Acceso ---------- */
+function panelAuth() {
+  const email = h("input", { id: "em", type: "email", autocomplete: "email", required: true, placeholder: "tu@correo.com" });
+  const pass = h("input", { id: "pw", type: "password", autocomplete: modoAuth === "entrar" ? "current-password" : "new-password", required: true, minlength: "6", placeholder: "Mínimo 6 caracteres" });
+  const nom = h("input", { id: "nm", type: "text", maxlength: "24", minlength: "2", autocomplete: "nickname", placeholder: "Como te verán los demás" });
+  const err = h("p", { class: "err", role: "alert" }, errAuth);
+  const btn = h("button", { class: "btn primary", type: "submit" }, modoAuth === "entrar" ? "Entrar" : "Crear cuenta");
+  const form = h("form", { novalidate: true },
+    h("label", { for: "em" }, "Correo", email),
+    h("label", { for: "pw" }, "Contraseña", pass),
+    modoAuth === "crear" ? h("label", { for: "nm" }, "Nombre público", nom) : null,
+    err, btn);
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    errAuth = ""; err.textContent = "";
+    const e = email.value.trim(), p = pass.value, n = nom.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(e)) { err.textContent = "Escribe un correo válido."; return; }
+    if (p.length < 6) { err.textContent = "La contraseña necesita al menos 6 caracteres."; return; }
+    if (modoAuth === "crear" && (n.length < 2 || n.length > 24)) { err.textContent = "El nombre debe tener entre 2 y 24 caracteres."; return; }
+    btn.disabled = true;
+    try {
+      if (modoAuth === "crear") {
+        localStorage.setItem("fantasy-nombre-pendiente", n);
+        const { data, error } = await sb.auth.signUp({ email: e, password: p });
+        if (error) throw error;
+        if (!data.session) { err.textContent = ""; toast("Revisa tu correo para confirmar la cuenta y luego entra."); modoAuth = "entrar"; render(); }
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: e, password: p });
+        if (error) throw error;
+      }
+    } catch (x) {
+      const m = msg(x);
+      errAuth = /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Prueba a entrar." : m;
+      err.textContent = errAuth; btn.disabled = false;
+    }
+  };
+  const seg = h("div", { class: "seg" },
+    h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "entrar"), onclick: () => { modoAuth = "entrar"; errAuth = ""; render(); } }, "Entrar"),
+    h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "crear"), onclick: () => { modoAuth = "crear"; errAuth = ""; render(); } }, "Crear cuenta"));
+  return h("div", { class: "panel auth" }, h("h2", {}, "Accede para jugar"),
+    salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form);
+}
+function panelPerfil() {
+  let ini = ""; try { ini = localStorage.getItem("fantasy-nombre-pendiente") || ""; } catch (e) {}
+  const nom = h("input", { id: "nm2", type: "text", maxlength: "24", value: ini, placeholder: "Como te verán los demás" });
+  const err = h("p", { class: "err", role: "alert" });
+  const go = async () => {
+    const n = nom.value.trim();
+    if (n.length < 2 || n.length > 24) { err.textContent = "El nombre debe tener entre 2 y 24 caracteres."; return; }
+    const { error } = await sb.from("perfiles").insert({ id: sesion.user.id, nombre: n });
+    if (error) { err.textContent = msg(error); return; }
+    try { localStorage.removeItem("fantasy-nombre-pendiente"); } catch (e) {}
+    perfil = { id: sesion.user.id, nombre: n, sala_id: null, es_admin: false };
+    await unirsePendiente(); render();
+  };
+  nom.onkeydown = e => { if (e.key === "Enter") go(); };
+  return h("div", { class: "panel auth" }, h("h2", {}, "Elige tu nombre"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, "Es el que verá todo el mundo en la clasificación."),
+    h("div", { class: "row" }, nom, h("button", { class: "btn primary", type: "button", onclick: go }, "Continuar")), err);
+}
+async function unirsePendiente() {
+  const c = getPend();
+  if (!c || !sesion || !perfil) return;
+  if (perfil.sala_id) { setPend(""); toast("Ya estás en una sala. El enlace no se ha usado."); return; }
+  const { error } = await sb.rpc("unirse_sala", { p_codigo: c });
+  setPend("");
+  if (error) { toast(msg(error)); return; }
+  await cargarPrivado();
+  toast("Te has unido a la sala «" + (sala ? sala.nombre : "") + "»");
+}
+function panelSinSala() {
+  return h("div", { class: "panel empty" },
+    h("h2", {}, "Necesitas una sala"),
+    h("p", { style: "margin:0" }, "Para jugar tienes que entrar con el enlace de invitación de una sala. Pídeselo a quien la administra y ábrelo en este navegador."),
+    perfil.es_admin ? h("p", { style: "margin:0" }, "Eres administrador: crea y gestiona salas en la pestaña Admin.") : null);
+}
+const necesitaLogin = () => !sesion ? panelAuth() : (!perfilCargado ? h("div", { class: "panel empty" }, "Cargando…") : !perfil ? panelPerfil() : null);
+
+/* ---------- Alineación ---------- */
+async function anadir(n, pid) {
+  if (busy) return; busy = true;
+  const { error } = await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid });
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  (mis[n] = mis[n] || []).push(pid); render();
+}
+async function quitar(n, pid) {
+  if (busy) return; busy = true;
+  const { error } = await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid);
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  mis[n] = (mis[n] || []).filter(x => x !== pid); render();
+}
+async function vaciar(n) {
+  if (busy) return; busy = true;
+  const { error } = await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n);
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  mis[n] = []; render();
+}
+async function copiar(n) {
+  const prev = mis[n - 1] || [];
+  if (busy || !prev.length) return; busy = true;
+  const { error } = await sb.from("alineaciones").insert(prev.map(pid => ({ user_id: sesion.user.id, jornada: n, jugador_id: pid })));
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  mis[n] = prev.slice(); render(); toast("Alineación copiada de la jornada " + (n - 1));
+}
+
+function vistaAli() {
+  const gate = necesitaLogin(); if (gate) return gate;
+  if (!perfil.sala_id) return panelSinSala();
+  const j = D.jornadas.find(x => x.n === jSel) || D.jornadas[0];
+  const sel = mis[j.n] || [];
+  const done = tieneRes(j.n), cierr = cerrada(j);
+  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
+    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === j.n), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
+
+  const slots = h("div", { class: "slots" });
+  for (let i = 0; i < MAX(); i++) {
+    const pid = sel[i];
+    if (!pid) { slots.append(h("div", { class: "slot" }, h("span", { class: "muted" }, "Hueco " + (i + 1)), h("span", { class: "t" }, "Libre"))); continue; }
+    const p = pj.get(pid), s = stats(j.n, pid);
+    slots.append(h("div", { class: "slot full" },
+      h("span", { class: "n" }, p ? p.nombre : pid), h("span", { class: "t" }, p && eq.get(p.equipo_id) ? eq.get(p.equipo_id).corto : ""),
+      done ? h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts") : null,
+      done ? h("span", { class: "t" }, s ? s.gan + " ganados de " + s.jug : "No jugó") : null,
+      cierr ? null : h("button", { class: "x", type: "button", onclick: () => quitar(j.n, pid) }, "Quitar")));
+  }
+  const prev = mis[j.n - 1] || [];
+  const estado = cierr ? (done ? "Jugada" : "Cerrada") : "Abierta";
+  const head = h("div", { class: "panel" },
+    h("div", { class: "row", style: "justify-content:space-between;align-items:flex-start" },
+      h("div", {}, h("h2", {}, "Jornada " + j.n),
+        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado),
+          h("span", { class: "muted" }, fmtF(j.fecha)))),
+      h("div", { class: "tr" }, h("div", { class: "total" }, done ? ptsMiJornada(j.n) : "–"),
+        h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
+    h("div", { style: "margin:12px 0" }, chips), slots,
+    h("div", { class: "row", style: "margin-top:12px" },
+      h("span", { class: "muted" }, sel.length + " de " + MAX() + " jugadores"),
+      cierr ? null : h("button", { class: "btn small", type: "button", disabled: !prev.length || sel.length > 0 || busy, onclick: () => copiar(j.n) }, "Copiar la de la jornada anterior"),
+      cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !sel.length || busy, onclick: () => vaciar(j.n) }, "Vaciar")));
+  return h("div", {}, head, cierr ? null : picker(j, sel));
+}
+
+function picker(j, sel) {
+  const full = sel.length >= MAX();
+  const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
+  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), D.equipos.map(t => h("option", { value: t.id }, t.corto)));
+  fs.value = fEq;
+  const lst = h("div", { class: "list" });
+  const fill = () => {
+    const nq = q.trim().toLowerCase();
+    const rows = D.jugadores.filter(p => (!fEq || p.equipo_id === fEq) && (!nq || p.nombre.toLowerCase().includes(nq)))
+      .map(p => ({ p, s: ptsTemporada(p.id) })).sort((a, b) => b.s.pts - a.s.pts || a.p.nombre.localeCompare(b.p.nombre, "es"));
+    lst.replaceChildren(...(rows.length ? rows.map(({ p, s }) => {
+      const on = sel.includes(p.id);
+      return h("div", { class: "prow" },
+        h("div", { class: "nm" }, p.nombre, h("br"), h("small", {}, eq.get(p.equipo_id).corto + " · " + s.gan + " victorias en " + s.jug + " partidos esta temporada · " + s.pts + " pts de juego")),
+        on ? h("button", { class: "btn small", type: "button", disabled: busy, onclick: () => quitar(j.n, p.id) }, "Quitar")
+           : h("button", { class: "btn small primary", type: "button", disabled: full || busy, onclick: () => anadir(j.n, p.id) }, "Añadir"));
+    }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
+  };
+  inp.oninput = e => { q = e.target.value; fill(); };
+  fs.onchange = e => { fEq = e.target.value; fill(); };
+  fill();
+  return h("div", { class: "panel" }, h("h2", {}, "Elegir jugadores"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, full ? "Tienes los " + MAX() + " huecos ocupados. Quita a alguien para añadir otro." : "El juego empieza en la jornada " + INI() + ". Los puntos de juego cuentan desde ahí."),
+    h("div", { class: "row" }, inp, fs), lst);
+}
+
+/* ---------- Clasificación ---------- */
+function vistaCla() {
+  const gate = necesitaLogin(); if (gate) return gate;
+  if (!perfil.sala_id) return panelSinSala();
+  const js = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n);
+  const por = new Map();
+  for (const r of clasif) {
+    const u = por.get(r.user_id) || { id: r.user_id, nombre: r.nombre, tot: 0, j: {} };
+    u.j[r.jornada] = Number(r.puntos); u.tot += Number(r.puntos); por.set(r.user_id, u);
+  }
+  const rows = [...por.values()].sort((a, b) => b.tot - a.tot || a.nombre.localeCompare(b.nombre, "es"));
+  const btn = h("button", { class: "btn small", type: "button", onclick: async () => { await refrescarClasif(); render(); toast("Clasificación actualizada"); } }, "Actualizar");
+  if (!rows.length) return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " · " + sala.nombre : "")), btn),
+    h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la jornada " + INI() + " para empezar."));
+  const t = h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, "#  Usuario"), js.map(n => h("th", {}, "J" + n)), h("th", {}, "Total"))),
+    h("tbody", {}, rows.map((u, i) => h("tr", { class: u.id === sesion.user.id ? "me" : "" },
+      h("td", {}, (i + 1) + "  " + u.nombre), js.map(n => h("td", {}, u.j[n] != null ? u.j[n] : "–")), h("td", { class: "tot" }, u.tot)))));
+  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " · " + sala.nombre : "")), btn),
+    h("div", { class: "tw" }, t), h("p", { class: "muted", style: "margin:10px 0 0" }, "Un guion significa que no pusiste alineación esa jornada."));
+}
+
+/* ---------- Jugadores ---------- */
+function vistaJug() {
+  const rows = D.jugadores.map(p => ({ p, s: ptsTemporada(p.id) }));
+  const cmp = { pts: (a, b) => b.s.pts - a.s.pts, jug: (a, b) => b.s.jug - a.s.jug, pct: (a, b) => (b.s.jug ? b.s.gan / b.s.jug : -1) - (a.s.jug ? a.s.gan / a.s.jug : -1) };
+  rows.sort((a, b) => cmp[orden](a, b) || a.p.nombre.localeCompare(b.p.nombre, "es"));
+  const sel = h("select", { id: "ord", "aria-label": "Ordenar" }, h("option", { value: "pts" }, "Más puntos"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
+  sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
+  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
+    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, p.nombre), h("td", { class: "l" }, eq.get(p.equipo_id).corto), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
+  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel), h("div", { class: "tw" }, t),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
+}
+
+/* ---------- Admin ---------- */
+async function cargarAdmin() {
+  const [a, m] = await Promise.all([sb.rpc("admin_salas"), sb.from("perfiles").select("id,nombre,sala_id")]);
+  if (a.error) throw a.error; if (m.error) throw m.error;
+  adminSalas = a.data; adminMiembros = m.data; adminCargado = true;
+}
+async function accionAdmin(fn, args, ok) {
+  if (busy) return; busy = true;
+  const { error } = await sb.rpc(fn, args);
+  busy = false;
+  if (error) { toast(msg(error)); return false; }
+  try { await cargarAdmin(); } catch (e) { toast(msg(e)); }
+  if (ok) toast(ok); render(); return true;
+}
+const dosPasos = (clave, etiqueta, etiquetaSeguro, fn, cls) => {
+  const b = h("button", { class: "btn small " + (cls || ""), type: "button" }, confirmar[clave] ? etiquetaSeguro : etiqueta);
+  b.onclick = () => { if (confirmar[clave]) { delete confirmar[clave]; fn(); } else { confirmar[clave] = 1; render(); setTimeout(() => { if (confirmar[clave]) { delete confirmar[clave]; if (vista === "adm") render(); } }, 4000); } };
+  return b;
+};
+async function copiar_texto(t) { try { await navigator.clipboard.writeText(t); toast("Enlace copiado"); } catch (e) { toast("Selecciona el enlace y cópialo a mano."); } }
+function vistaAdm() {
+  const gate = necesitaLogin(); if (gate) return gate;
+  if (!perfil.es_admin) return h("div", { class: "panel empty" }, "Solo el administrador puede ver esto.");
+  if (!adminCargado) return h("div", { class: "panel empty" }, "Cargando salas…");
+  const nom = h("input", { id: "ns", type: "text", maxlength: "40", placeholder: "Nombre de la sala (ej. Peña del club)" });
+  const crear = async () => {
+    const n = nom.value.trim();
+    if (n.length < 2 || n.length > 40) { toast("El nombre debe tener entre 2 y 40 caracteres."); return; }
+    if (busy) return; busy = true;
+    const { error } = await sb.rpc("crear_sala", { p_nombre: n });
+    busy = false;
+    if (error) { toast(msg(error)); return; }
+    await cargarAdmin(); toast("Sala creada"); render();
+  };
+  nom.onkeydown = e => { if (e.key === "Enter") crear(); };
+  const salas = adminSalas.map(sa => {
+    const link = enlaceSala(sa.sala_codigo);
+    const miembros = adminMiembros.filter(x => x.sala_id === sa.sala_id);
+    const li = h("input", { type: "text", readonly: true, value: link, "aria-label": "Enlace de la sala", onfocus: e => e.target.select() });
+    const ren = h("input", { type: "text", maxlength: "40", value: sa.sala_nombre, "aria-label": "Nombre de la sala", style: "flex:1 1 160px" });
+    return h("div", { class: "sala-card" },
+      h("h3", {}, sa.sala_nombre),
+      h("div", { class: "muted" }, miembros.length + (miembros.length === 1 ? " miembro" : " miembros")),
+      h("div", { class: "linkbox" }, li, h("button", { class: "btn small", type: "button", onclick: () => copiar_texto(link) }, "Copiar enlace")),
+      h("div", { class: "row" }, ren, h("button", { class: "btn small", type: "button", onclick: () => {
+        const n = ren.value.trim(); if (n.length < 2) { toast("Nombre demasiado corto."); return; }
+        accionAdmin("admin_renombrar_sala", { p_sala: sa.sala_id, p_nombre: n }, "Nombre cambiado"); } }, "Renombrar")),
+      miembros.length ? h("ul", { class: "mini" }, miembros.map(mb => h("li", {}, h("span", {}, mb.nombre),
+        dosPasos("q" + mb.id, "Quitar", "Pulsa otra vez", () => accionAdmin("admin_quitar_miembro", { p_user: mb.id }, "Miembro quitado"), "danger")))) : null,
+      h("div", { class: "row" },
+        dosPasos("r" + sa.sala_id, "Generar enlace nuevo", "Pulsa otra vez (el anterior dejará de valer)", () => accionAdmin("admin_regenerar_codigo", { p_sala: sa.sala_id }, "Enlace nuevo generado")),
+        dosPasos("d" + sa.sala_id, "Borrar sala", "Pulsa otra vez para borrar", () => accionAdmin("admin_borrar_sala", { p_sala: sa.sala_id }, "Sala borrada"), "danger")));
+  });
+  return h("div", { class: "panel" }, h("h2", {}, "Salas"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, "Crea una sala y comparte su enlace. Quien lo abra podrá crear su cuenta y quedará dentro."),
+    h("div", { class: "row" }, nom, h("button", { class: "btn primary", type: "button", onclick: crear }, "Crear sala")),
+    salas.length ? salas : h("div", { class: "empty" }, "Todavía no hay salas."));
+}
+
+/* ---------- Reglas ---------- */
+function vistaReg() {
+  return h("div", {},
+    h("div", { class: "panel" }, h("h2", {}, "Reglas"),
+      h("ul", { class: "rules" },
+        h("li", {}, "Cada usuario elige hasta " + MAX() + " jugadores para cada jornada."),
+        h("li", {}, "Cada partido individual ganado da " + PV() + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
+        h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
+        h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
+        h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
+        h("li", {}, "Varios usuarios pueden tener a los mismos jugadores."),
+        h("li", {}, "No hay presupuesto, mercado ni fichajes."))),
+    h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),
+      h("p", { style: "margin:0" }, "Resultados individuales de las actas oficiales de la RFETM. Proyecto de aficionados, sin relación con la federación y sin premios.")));
+}
+
+/* ---------- Render ---------- */
+function render() {
+  renderHead();
+  const main = $("#main");
+  if (!cargado) { main.replaceChildren(h("div", { class: "panel empty" }, "Cargando…")); return; }
+  if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
+    h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
+  if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
+  main.replaceChildren({ ali: vistaAli, cla: vistaCla, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+}
+$("#tabs").onclick = async e => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  vista = b.dataset.v; render();
+  if (vista === "cla" && sesion && perfil && perfil.sala_id) { await refrescarClasif(); if (vista === "cla") render(); }
+  if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
+};
+
+/* ---------- Arranque ---------- */
+let ultimoUid = null;
+async function alCambiarSesion(s) {
+  sesion = s;
+  const uid = s ? s.user.id : null;
+  if (uid === ultimoUid && perfilCargado) return;
+  ultimoUid = uid; perfilCargado = false; render();
+  try { await cargarPrivado(); errCarga = null; } catch (e) { errCarga = "No se pudieron leer tus datos: " + msg(e); }
+  // Si acaba de registrarse y el nombre quedó pendiente, crea el perfil sin volver a preguntar.
+  if (sesion && perfilCargado && !perfil) {
+    let n = ""; try { n = (localStorage.getItem("fantasy-nombre-pendiente") || "").trim(); } catch (e) {}
+    if (n.length >= 2 && n.length <= 24) {
+      const { error } = await sb.from("perfiles").insert({ id: sesion.user.id, nombre: n });
+      if (!error) { perfil = { id: sesion.user.id, nombre: n }; try { localStorage.removeItem("fantasy-nombre-pendiente"); } catch (e) {} }
+    }
+  }
+  await unirsePendiente();
+  render();
+}
+(async () => {
+  render();
+  try { await cargarPublico(); }
+  catch (e) { errCarga = msg(e); cargado = true; render(); return; }
+  cargado = true;
+  if (getPend()) { const r = await sb.rpc("info_sala", { p_codigo: getPend() }); salaInvitada = r.error ? null : r.data; if (!salaInvitada) { setPend(""); toast("El enlace de la sala no es válido o ha caducado."); } }
+  const { data } = await sb.auth.getSession();
+  await alCambiarSesion(data.session);
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(() => alCambiarSesion(s), 0); });
+})();
+})();
+</script>
+</body>
+</html>
