@@ -35,3 +35,22 @@ Los puntos de la clasificación se calculan solos.
 Sube estos archivos a un repositorio y activa Pages (Settings > Pages > Deploy from a branch > main / root).
 
 Fuente de los resultados: actas oficiales de la RFETM. Proyecto de aficionados, sin premios.
+
+## Dos ligas y actualización de resultados
+
+La web incluye la Superdivisión masculina y la femenina. Cada equipo lleva la etiqueta **Masc** o **Fem**
+y la pestaña Liga muestra las dos clasificaciones. Las dos ligas comparten jornadas (J1 a J18).
+
+1. Supabase > SQL Editor: ejecuta `supabase/7_liga_femenina.sql` (después del 6). Añade la columna `liga`
+   a los equipos, los 10 equipos femeninos y los 90 partidos femeninos. Adelanta el cierre de las jornadas 8-9 y 18
+   al primer partido de cualquiera de las dos ligas.
+2. Para cargar resultados tras una jornada: pestaña **Actions > Actualizar resultados > Run workflow**
+   (o en local `python3 scripts/actualizar_resultados.py --jornadas 9`).
+   - Sin `aplicar` solo genera `salida/actualizar.sql` e `informe.txt` (descárgalos del artefacto) para revisarlos.
+   - Con `aplicar` escribe en Supabase. Necesita los secretos de repositorio `SUPABASE_URL` y `SUPABASE_SERVICE_KEY`
+     (clave `service_role`; nunca la pongas en el código ni en `config.js`).
+3. Cada acta se valida (sets, totales, marcador acumulado, marcador final). Los que fallan se omiten y se listan en el informe.
+4. Los puntos de un partido aplazado cuentan en la jornada a la que pertenece el partido.
+
+Primera ejecución: el script se probó con actas simuladas, no con el HTML real de la RFETM. Si el informe dice que
+no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar el lector.

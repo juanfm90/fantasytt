@@ -8,7 +8,7 @@ const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2 };
 
-const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre }));
+const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M" }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo }));
 const jornadas = D.jornadas.map(j => ({ n: j.n, fecha: j.fecha,
   cierre: new Date((j.n === 8 ? D.jornadas.find(x => x.n === 9).fecha : j.fecha) + "T00:00:00+01:00").toISOString() }));

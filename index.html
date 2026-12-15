@@ -149,6 +149,14 @@ tr.me td{background:var(--ball-soft)}
 .enc .l span:first-child,.enc .v span:last-child{overflow-wrap:break-word}
 .enc .w span:not(.esc){font-weight:800}
 .enc .m{font:800 1.15rem var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--soft);border-radius:8px;padding:3px 11px;min-width:3.4em;text-align:center}
+.lt{display:inline-block;flex:none;font:800 .62rem/1 var(--font);letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:middle;background:var(--soft);color:var(--muted)}
+.lt.F{background:hsl(330 70% 92%);color:hsl(330 60% 28%)}
+.lt.M{background:hsl(215 70% 92%);color:hsl(215 60% 28%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lt.F{background:hsl(330 40% 24%);color:hsl(330 80% 88%)}:root:not([data-theme="light"]) .lt.M{background:hsl(215 40% 24%);color:hsl(215 80% 88%)}}
+:root[data-theme="dark"] .lt.F{background:hsl(330 40% 24%);color:hsl(330 80% 88%)}
+:root[data-theme="dark"] .lt.M{background:hsl(215 40% 24%);color:hsl(215 80% 88%)}
+.ligahead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lgsub{margin:14px 0 6px;font-size:1rem}
 .enc .f{grid-column:1/-1;font-size:.82rem;color:var(--muted);text-align:center;margin-top:-4px}
 @media (max-width:600px){
   .hm{display:none}
@@ -239,6 +247,10 @@ const ini = t => {
 };
 const tonoEquipo = id => { const i = D.equipos.findIndex(e => e.id === id); return i >= 0 ? Math.round((i * 137.5 + 20) % 360) : hash(id) % 360; };
 const escudo = (id, grande) => { const e = eqMap.get(id); return h("span", { class: "esc" + (grande ? " lg" : ""), "data-i": ini(e ? e.corto : id), style: "--h:" + tonoEquipo(id), "aria-hidden": "true" }); };
+const LIGAS = { M: "Superdivisión masculina", F: "Superdivisión femenina" };
+const ligaDe = id => { const e = eq.get(id); return e && e.liga === "F" ? "F" : "M"; };
+const etqLiga = id => h("span", { class: "lt " + ligaDe(id), title: LIGAS[ligaDe(id)] }, ligaDe(id) === "F" ? "Fem" : "Masc");
+const nomEq = id => { const e = eq.get(id); return e ? e.corto + (ligaDe(id) === "F" ? " (Fem)" : "") : id; };
 const avatar = n => h("span", { class: "esc user", "data-i": ini(n), style: "--h:" + (hash(n) % 360), "aria-hidden": "true" });
 const msg = e => (e && e.message) ? e.message : "Error desconocido";
 
@@ -282,7 +294,7 @@ const enlaceSala = c => location.href.split("#")[0] + "#sala=" + c;
 /* ---------- Carga de datos ---------- */
 async function cargarPublico() {
   const [a, b, c, d, e, f] = await Promise.all([
-    sb.from("equipos").select("id,corto,nombre"),
+    sb.from("equipos").select("id,corto,nombre,liga"),
     sb.from("jugadores").select("id,nombre,equipo_id").order("nombre"),
     sb.from("jornadas").select("n,fecha,cierre").order("n"),
     sb.from("resultados").select("jornada,jugador_id,jugados,ganados").limit(5000),
@@ -465,7 +477,7 @@ function vistaAli() {
     if (!pid) { slots.append(h("div", { class: "slot" }, h("span", { class: "t" }, "Hueco " + (i + 1) + " libre"))); continue; }
     const p = pj.get(pid), s = stats(j.n, pid);
     slots.append(h("div", { class: "slot full" },
-      h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null, h("div", {}, h("div", { class: "n" }, p ? p.nombre : pid), h("div", { class: "t" }, p && eq.get(p.equipo_id) ? eq.get(p.equipo_id).corto : ""))),
+      h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null, h("div", {}, h("div", { class: "n" }, p ? p.nombre : pid), h("div", { class: "t" }, p && eq.get(p.equipo_id) ? nomEq(p.equipo_id) : ""))),
       done ? h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, (s ? s.pts : 0) + " pts") : null,
       done ? h("span", { class: "t" }, s ? s.gan + " ganados de " + s.jug : "No jugó") : null,
       cierr ? null : h("button", { class: "x", type: "button", onclick: () => quitar(j.n, pid) }, "Quitar")));
@@ -491,7 +503,7 @@ function vistaAli() {
 function picker(j, sel) {
   const full = sel.length >= MAX();
   const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
-  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), D.equipos.map(t => h("option", { value: t.id }, t.corto)));
+  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), ["M", "F"].map(l => h("optgroup", { label: LIGAS[l] }, D.equipos.filter(t => (t.liga || "M") === l).map(t => h("option", { value: t.id }, t.corto)))));
   fs.value = fEq;
   const lst = h("div", { class: "list" });
   const fill = () => {
@@ -503,7 +515,7 @@ function picker(j, sel) {
       const delEq = sel.filter(x => pj.get(x) && pj.get(x).equipo_id === p.equipo_id).length;
       const topeEq = !on && delEq >= MAXEQ();
       return h("div", { class: "prow" }, escudo(p.equipo_id, true),
-        h("div", { class: "nm" }, h("strong", {}, p.nombre), h("small", {}, eq.get(p.equipo_id).corto + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), topeEq ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + eq.get(p.equipo_id).corto) : null),
+        h("div", { class: "nm" }, h("strong", {}, p.nombre), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), topeEq ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
         on ? h("button", { class: "btn small", type: "button", disabled: busy, onclick: () => quitar(j.n, p.id) }, "Quitar")
            : h("button", { class: "btn small primary", type: "button", disabled: full || busy || topeEq, onclick: () => anadir(j.n, p.id) }, "Añadir"));
     }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
@@ -539,36 +551,47 @@ function vistaCla() {
 }
 
 /* ---------- Liga ---------- */
-function calcLiga() {
-  const c = {}; D.equipos.forEach(e => { c[e.id] = { id: e.id, j: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, pts: 0 }; });
-  const jug = D.partidos.filter(m => m.goles_local != null && m.goles_visitante != null);
+function calcLiga(liga) {
+  const delaLiga = id => ligaDe(id) === liga;
+  const c = {}; D.equipos.filter(e => delaLiga(e.id)).forEach(e => { c[e.id] = { id: e.id, j: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, pts: 0 }; });
+  const pLiga = D.partidos.filter(m => delaLiga(m.local));
+  const jug = pLiga.filter(m => m.goles_local != null && m.goles_visitante != null);
   for (const m of jug) for (const [t, f, x] of [[m.local, m.goles_local, m.goles_visitante], [m.visitante, m.goles_visitante, m.goles_local]]) {
     const r = c[t]; if (!r) continue;
     r.j++; r.pf += f; r.pc += x;
     if (f > x) { r.g++; r.pts += 2; } else if (f === x) { r.e++; r.pts += 1; } else r.p++;
   }
   const filas = Object.values(c).sort((a, b) => b.pts - a.pts || (b.pf - b.pc) - (a.pf - a.pc) || b.pf - a.pf || eq.get(a.id).corto.localeCompare(eq.get(b.id).corto, "es"));
-  const porJ = {}; for (const m of D.partidos) (porJ[m.jornada] = porJ[m.jornada] || []).push(m);
+  const porJ = {}; for (const m of pLiga) (porJ[m.jornada] = porJ[m.jornada] || []).push(m);
   const completas = Object.keys(porJ).map(Number).filter(n => porJ[n].every(m => m.goles_local != null)).sort((a, b) => a - b);
-  return { filas, porJ, ultima: completas.length ? completas[completas.length - 1] : 0, jugados: jug.length, total: D.partidos.length };
+  return { filas, porJ, ultima: completas.length ? completas[completas.length - 1] : 0, jugados: jug.length, total: pLiga.length };
 }
 function vistaLiga() {
-  const L = calcLiga();
-  const totalJ = Math.max(0, ...Object.keys(L.porJ).map(Number));
-  if (jLiga == null) jLiga = L.ultima || 1;
+  const Ls = { M: calcLiga("M"), F: calcLiga("F") };
+  const totalJ = Math.max(0, ...["M", "F"].flatMap(l => Object.keys(Ls[l].porJ).map(Number)));
+  if (jLiga == null) jLiga = Math.max(Ls.M.ultima, Ls.F.ultima) || 1;
   const nombre = id => eq.get(id) ? eq.get(id).corto : id;
-  const tabla = h("table", { class: "tbl-liga" },
+  const tablaDe = L => h("table", { class: "tbl-liga" },
     h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", { class: "eq" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "G"), h("th", {}, "E"), h("th", {}, "P"),
       h("th", { class: "hm" }, "PF"), h("th", { class: "hm" }, "PC"), h("th", { class: "hm" }, "Dif"), h("th", {}, "Pts"))),
     h("tbody", {}, L.filas.map((r, i) => h("tr", { class: i === 0 ? "lider" : "" },
-      h("td", { class: "pos" }, i + 1), h("td", { class: "eq" }, h("div", { class: "celda" }, escudo(r.id), h("span", {}, nombre(r.id)))),
+      h("td", { class: "pos" }, i + 1), h("td", { class: "eq" }, h("div", { class: "celda" }, escudo(r.id), h("span", {}, nombre(r.id), etqLiga(r.id)))),
       h("td", {}, r.j), h("td", {}, r.g), h("td", {}, r.e), h("td", {}, r.p),
       h("td", { class: "hm" }, r.pf), h("td", { class: "hm" }, r.pc), h("td", { class: "hm" }, (r.pf - r.pc > 0 ? "+" : "") + (r.pf - r.pc)),
       h("td", { class: "pt" }, r.pts)))));
-  const ms = (L.porJ[jLiga] || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const panelLiga = l => {
+    const L = Ls[l], tj = Math.max(0, ...Object.keys(L.porJ).map(Number));
+    return h("div", { class: "panel" },
+      h("div", { class: "ligahead" }, h("h2", { style: "margin:0" }, "Clasificación " + LIGAS[l].toLowerCase()), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")),
+      h("p", { class: "muted", style: "margin:6px 0 10px" }, L.ultima ? "Tras la jornada " + L.ultima + " de " + tj + ". " + L.jugados + " de " + L.total + " encuentros jugados." : "La liga aún no ha empezado."),
+      h("div", { class: "tw" }, tablaDe(L)));
+  };
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada de la liga" },
-    Array.from({ length: totalJ }, (_, i) => i + 1).map(n => h("button", { class: "jchip" + (L.porJ[n].every(m => m.goles_local != null) ? " done" : ""), type: "button", "aria-pressed": String(n === jLiga), onclick: () => { jLiga = n; render(); } }, "J" + n)));
-  const enc = ms.map(m => {
+    Array.from({ length: totalJ }, (_, i) => i + 1).map(n => {
+      const todas = ["M", "F"].every(l => (Ls[l].porJ[n] || []).every(m => m.goles_local != null));
+      return h("button", { class: "jchip" + (todas ? " done" : ""), type: "button", "aria-pressed": String(n === jLiga), onclick: () => { jLiga = n; render(); } }, "J" + n);
+    }));
+  const encuentros = l => (Ls[l].porJ[jLiga] || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha)).map(m => {
     const hecho = m.goles_local != null;
     return h("div", { class: "enc" },
       h("div", { class: "l" + (hecho && m.goles_local > m.goles_visitante ? " w" : "") }, h("span", {}, nombre(m.local)), escudo(m.local)),
@@ -576,12 +599,11 @@ function vistaLiga() {
       h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, nombre(m.visitante))),
       hecho ? null : h("div", { class: "f" }, fmtF(m.fecha)));
   });
+  const bloques = ["M", "F"].map(l => { const e = encuentros(l); return e.length ? h("div", {}, h("h3", { class: "lgsub ligahead" }, LIGAS[l], h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")), e) : null; });
   return h("div", {},
-    h("div", { class: "panel" }, h("h2", {}, "Clasificación de la liga"),
-      h("p", { class: "muted", style: "margin:0 0 10px" }, L.ultima ? "Tras la jornada " + L.ultima + " de " + totalJ + ". " + L.jugados + " de " + L.total + " encuentros jugados." : "La liga aún no ha empezado."),
-      h("div", { class: "tw" }, tabla)),
+    panelLiga("M"), panelLiga("F"),
     h("div", { class: "panel" }, h("h2", {}, "Resultados de la jornada " + jLiga), h("div", { style: "margin:0 0 8px" }, chips),
-      ms.length ? enc : h("div", { class: "empty" }, "No hay encuentros en esta jornada."),
+      bloques.some(Boolean) ? bloques : h("div", { class: "empty" }, "No hay encuentros en esta jornada."),
       h("p", { class: "muted", style: "margin:10px 0 0" }, "Datos de las actas oficiales de la RFETM. Proyecto de aficionados, sin relación con la federación.")));
 }
 
@@ -593,7 +615,7 @@ function vistaJug() {
   const sel = h("select", { id: "ord", "aria-label": "Ordenar" }, h("option", { value: "pts" }, "Más puntos"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
   sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
   const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
-    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { style: "font-weight:600" }, p.nombre))), h("td", { class: "l" }, eq.get(p.equipo_id).corto), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
+    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { style: "font-weight:600" }, p.nombre))), h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
   return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel), h("div", { class: "tw" }, t),
     h("p", { class: "muted", style: "margin:10px 0 0" }, "PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
 }
