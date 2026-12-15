@@ -100,19 +100,29 @@ def leer_acta(txt):
     return texto, juegos
 
 
+class Juegos(list):
+    abc = xyz = None   # nombres de los equipos de cada lado, tal como figuran en el acta
+
+
 def leer_acta_texto(txt):
-    """Lector provisional para el texto del PDF: una línea por partido individual (AY, BX...)."""
-    juegos = []
+    """Texto del PDF oficial: cabecera 'ABC <equipo> XYZ <equipo>' y una línea por partido individual."""
+    juegos = Juegos()
+    m = re.search(r"ABC\s+(.+?)\s{2,}XYZ\s+(.+?)\s{2,}J1", txt)
+    if m: juegos.abc, juegos.xyz = m.group(1).strip(), m.group(2).strip()
     for ln in txt.splitlines():
-        m = re.match(r"^\s*([ABC])\s*[-–]?\s*([XYZ])\s+(.*)$", ln)
+        m = re.match(r"^\s*([ABC])\s+(.+?)\s*\((\d+)\)\s+([XYZ])\s+(.+?)\s*\((\d+)\)\s+(.*)$", ln)
         if not m: continue
-        celdas = [c.strip() for c in re.split(r"\s{2,}", m.group(3)) if c.strip()]
-        nombres = [c for c in celdas if re.search(r"[A-Za-zÀ-ÿ]{2}", c)][:2]
-        if len(nombres) < 2: continue
-        i = celdas.index(nombres[1]) + 1
-        tok = [int(n) for c in celdas[i:] for n in re.findall(r"\d+", c)]
-        juegos.append({"par": m.group(1) + m.group(2), "na": nombres[0], "nx": nombres[1], "tok": tok})
+        tok = [int(n) for n in re.findall(r"\d+", m.group(7))]
+        limpio = lambda n: re.sub(r"\s+,", ",", " ".join(n.split()))
+        juegos.append({"par": m.group(1) + m.group(4), "na": limpio(m.group(2)), "nx": limpio(m.group(5)), "tok": tok})
     return " ".join(txt.split()), juegos
+
+
+def id_equipo(nombre, candidatos, equipos):
+    t = set(w for w in norm(nombre).split() if len(w) > 2)
+    mejor = max(candidatos, key=lambda e: len(t & set(w for w in norm(equipos[e]["nombre"]).split() if len(w) > 2)) / max(1, len(t | set(w for w in norm(equipos[e]["nombre"]).split() if len(w) > 2))))
+    inter = t & set(w for w in norm(equipos[mejor]["nombre"]).split() if len(w) > 2)
+    return mejor if inter else None
 
 
 def set_ok(a, b):
@@ -205,11 +215,20 @@ def main():
                 texto, juegos = leer_acta(txt)
                 err, out, (ra, rx) = validar(juegos)
                 if err: informe.append(f"[{i}] J{j} {liga}: OMITIDO: " + "; ".join(err)); continue
-                par = equipos_del_acta(texto, fx, eqs)
+                par = None
+                if getattr(juegos, "abc", None):
+                    cands = sorted({e for pr in fx for e in pr})
+                    eA_, eX_ = id_equipo(juegos.abc, cands, eqs), id_equipo(juegos.xyz, cands, eqs)
+                    par = next(((l_, v_) for l_, v_ in fx if {l_, v_} == {eA_, eX_}), None)
+                    if par: a_lado = eA_ == par[0]
+                else:
+                    par = equipos_del_acta(texto, fx, eqs); a_lado = None
                 if not par: informe.append(f"[{i}] J{j} {liga}: OMITIDO: no reconozco los equipos del acta"); continue
                 loc, vis = par
                 # orientación: ¿el lado A es el local? Si el marcador es 3-3 se asume por orden de aparición.
-                if ra != rx:
+                if a_lado is not None:
+                    a_local = a_lado
+                elif ra != rx:
                     # el local figura primero en el acta; se comprueba con el marcador oficial si lo hay
                     oficial = next((m for m in D["partidos"] if m[0] == j and m[2] == loc and m[4] is not None), None)
                     a_local = (ra, rx) == (oficial[4], oficial[5]) if oficial else texto.lower().find(norm(eqs[loc]["nombre"]).split()[0]) <= texto.lower().find(norm(eqs[vis]["nombre"]).split()[0])
