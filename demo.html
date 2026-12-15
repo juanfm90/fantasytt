@@ -106,7 +106,10 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .mesa{position:relative;background:linear-gradient(#1f66b8,#184f94);border:4px solid #e9f0fa;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);box-shadow:0 10px 0 -4px #0a1424,0 14px 24px rgba(0,0,0,.35)}
 .mesa::before{content:"";position:absolute;left:50%;top:-10px;bottom:-10px;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 3px,#9fb3cf 3px 6px);z-index:2;pointer-events:none;border-radius:2px}
 .mesa::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.45);z-index:0;pointer-events:none}
-.lado{position:relative;z-index:1;display:grid;gap:10px;padding:12px 12px 14px;align-content:start;min-width:0}
+.lado{position:relative;z-index:1;display:grid;gap:10px;padding:12px 12px 14px;align-content:start;min-width:0;overflow:hidden}
+.mesa .jug{max-width:100%;box-sizing:border-box;overflow:hidden}
+.mesa .jug .top>div,.mesa .jug .t{min-width:0;overflow-wrap:anywhere}
+.mesa .jug .acc button{white-space:normal;text-align:left}
 .lado h3{margin:0;font:800 .78rem var(--font);letter-spacing:.06em;text-transform:uppercase;display:flex;gap:6px;align-items:center;color:#fff}
 .lado.M h3::before,.lado.F h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--cat)}
 .lado.M{--cat:hsl(215 90% 68%);padding-right:18px}.lado.F{--cat:hsl(330 90% 72%);padding-left:18px}
@@ -114,9 +117,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .jug.F{--cat:hsl(330 75% 52%)}
 .jug.vacio{background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.55);border-left:5px dashed var(--cat);color:#fff;min-height:74px;align-content:center;font-size:.85rem}
 .jug .top{display:flex;gap:8px;align-items:center;min-width:0}
-.jug .n{font-weight:700;line-height:1.2;overflow-wrap:anywhere;font-size:.92rem}
+.jug .n{font-weight:700;line-height:1.2;overflow-wrap:anywhere;font-size:1.04rem}
 .jug .t{font-size:.76rem;color:#566782}
-.jug .pts{font:900 1.2rem/1 var(--font);font-variant-numeric:tabular-nums}
+.jug .pts{font:800 .84rem/1.25 var(--font);font-stretch:100%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .jug .pts.win{color:#0e7a4f}.jug .pts.zero{color:#566782}
 .jug .acc{display:flex;gap:6px;flex-wrap:wrap}
 .jug .acc button{background:#eef3fa;border:1px solid #cdd8e8;color:#0B1B33;border-radius:7px;padding:5px 8px;font:600 .76rem var(--font);min-height:32px}
@@ -144,7 +147,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  .lado h3{grid-column:1/-1}
  .lado.M{padding-right:10px;padding-bottom:16px}.lado.F{padding-left:10px;padding-top:16px}
  .mesa .jug{padding:8px}.mesa .jug .esc{width:30px;height:30px;font-size:.7rem}
- .mesa .jug .n{font-size:.85rem}
+ .mesa .jug .n{font-size:.95rem}
  .mesa .jug .top{flex-direction:column;align-items:flex-start;gap:6px}
  .mesa .jug.tienecap .top{padding-right:0}
  .lado.F{padding-top:24px}
@@ -158,7 +161,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .cap:hover:not([disabled]):not(.on){border-color:#e0a100;color:#a77500}
 .cap.on{background:#f2b400;border-color:#c98f00;color:#3a2900}
 .cap[disabled]{cursor:default}
-.jug.capi{background:linear-gradient(135deg,#fff6d6,#ffffff 70%);box-shadow:0 0 0 2px #f2b400,0 6px 14px rgba(242,180,0,.35)}
+.jug.capi{background:linear-gradient(135deg,#fff6d6,#ffffff 70%);box-shadow:inset 0 0 0 2px #f2b400}
 .jug.capi .cinta{font:800 .66rem var(--font);letter-spacing:.05em;text-transform:uppercase;color:#8a6200}
 .jug.tienecap .top{padding-right:30px}
 details.mercado>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px;padding:2px;border-radius:10px}
@@ -633,9 +636,8 @@ function vistaAli() {
       h("div", { class: "silla" }, ef.res ? tarjeta(ef.res, "silla") : vacio("Reserva libre")),
       h("p", { class: "nota" }, "El reserva solo puntúa si un titular de su mismo sexo no juega ningún individual esa jornada. Sustituye a uno.")));
 
-  const nAsientos = Math.max(MAXP() - 5, banquillo.length);
-  const asientos = [];
-  for (let i = 0; i < nAsientos; i++) asientos.push(banquillo[i] ? tarjeta(banquillo[i], "banco") : vacio(plant.length >= MAXP() ? "Asiento libre" : "Ficha a alguien abajo"));
+  const asientos = banquillo.length ? banquillo.map(id => tarjeta(id, "banco"))
+    : [h("p", { class: "reglita", style: "margin:0;grid-column:1/-1" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en el mercado de fichajes y aparecerán aquí.")];
   const banco = h("div", { class: "banco" }, h("span", { class: "rot" }, "Banquillo"),
     h("div", { class: "asientos" }, asientos), h("div", { class: "tablon" }), h("div", { class: "patas" }, h("i"), h("i")));
 
@@ -667,10 +669,10 @@ function picker() {
   const lst = h("div", { class: "list" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
+    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, s: ptsTemporada(p.id) })).sort((a, b) => b.s.pts - a.s.pts || a.p.nombre.localeCompare(b.p.nombre, "es"));
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p, s }) => {
-      const on = plant.includes(p.id), tope = !on && topeEquipo(p.id);
+      const on = false, tope = topeEquipo(p.id);
       return h("div", { class: "prow" }, escudo(p.equipo_id, true),
         h("div", { class: "nm" }, h("strong", {}, p.nombre, etqLiga(p.equipo_id), iconoRacha(p.id)), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), tope ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
         on ? h("span", { class: "muted" }, "En tu plantilla")
