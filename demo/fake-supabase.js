@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v5";
+const D = window.DATOS, KEY = "fantasy-demo-db-v6";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50 };
@@ -104,6 +104,7 @@ function semilla() {
   db.usuarios["lucia@demo.es"] = { id: "u-lucia", pw: "demo1234" };
   db.perfiles.push({ id: "u-lucia", nombre: "Lucía (demo)", sala_id: "s-demo", es_admin: false });
   [...sup.filter(p => liga(p.id) === "M").slice(0, 3), sup.find(p => liga(p.id) === "F" && !M.includes(p))].forEach(p => db.plant.push({ user_id: "u-lucia", jugador_id: p.id, precio_pagado: precioJ(p.id) }));
+  { const g = db.plant.filter(r => r.user_id === "u-lucia").reduce((t, r) => t + r.precio_pagado, 0); if (g > 70000) db.ventas.push({ user_id: "u-lucia", jugador_id: "demo", perdida: -(g - 70000) }); }   // solo demo: que Lucía también tenga saldo
   const gas = db.plant.filter(r => r.user_id === "u-pedro").reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
   [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
@@ -168,11 +169,58 @@ function puntos() {
   }
   return Object.values(o);
 }
+/* ---------- Liberación por tandas y subastas (supabase/16_liberacion_subastas.sql) ---------- */
+// Para probar el paso del tiempo: añade ?ahora=2027-01-08T10:00 al enlace de la demo (demo.html?ahora=...#sala=...).
+const ahora = () => { const m = /ahora=([^&#]+)/.exec(location.search + location.hash); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; return isFinite(t) ? t : Date.now(); };
+const tCierra = k => { const j = jornadas.find(x => x.n === AJ.jornada_inicio + k - 1); return j ? new Date(j.fin + "T00:00:00+01:00").getTime() + 864e5 : null; };
+const tAbre = k => k <= 1 ? -Infinity : tCierra(k - 1);
+const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+if (!db.lib) {
+  db.lib = {}; db.subastas = []; db.pujas = [];
+  jugadores.slice().sort((a, b) => h32(a.id + "demo") - h32(b.id + "demo")).forEach((p, i) => { db.lib[p.id] = Math.floor(i * 10 / jugadores.length) + 1; });
+  db.plant.forEach(a => { db.lib[a.jugador_id] = 1; });
+}
+const oculto = pid => tAbre(db.lib[pid] || 1) > ahora();
+const subastaAbierta = pid => db.subastas.find(x => x.jugador_id === pid && x.abre <= ahora() && x.cierra > ahora());
+const reservado = uid => db.pujas.filter(x => x.user_id === uid && x.estado === "activa").reduce((t, x) => t + x.importe, 0);
+function puedeTener(uid, pid, importe) {   // plantilla con hueco, tope por equipo y nadie más en la sala con él
+  const mias = db.plant.filter(a => a.user_id === uid);
+  if (mias.length >= AJ.max_plantilla) return "La plantilla admite como máximo " + AJ.max_plantilla + " jugadores";
+  const eqN = (jugadores.find(p => p.id === pid) || {}).equipo_id;
+  if (mias.filter(a => (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqN).length >= AJ.max_por_equipo) return "Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo en tu plantilla";
+  const sala = (db.perfiles.find(x => x.id === uid) || {}).sala_id;
+  if (db.plant.some(a => a.jugador_id === pid && (db.perfiles.find(x => x.id === a.user_id) || {}).sala_id === sala && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin)) return "Ese jugador ya ha sido fichado en tu sala";
+  return null;
+}
+function procesar() {
+  const t = ahora();
+  for (let k = 1; k <= 10; k++) {
+    const ab = tAbre(k); if (ab == null || ab > t) break;
+    if (db.subastas.some(x => x.tanda === k)) continue;
+    const c = jugadores.filter(p => db.lib[p.id] === k && !db.plant.some(a => a.jugador_id === p.id)).map(p => {
+      const rs = resultados.filter(r => r.jugador_id === p.id && r.jornada >= AJ.jornada_inicio);
+      return { id: p.id, gan: rs.reduce((x, r) => x + r.ganados, 0), jug: rs.reduce((x, r) => x + r.jugados, 0) }; })
+      .sort((a, b) => b.gan - a.gan || (b.jug ? b.gan / b.jug : 0) - (a.jug ? a.gan / a.jug : 0) || (a.id < b.id ? -1 : 1)).slice(0, 3);
+    c.forEach(x => db.subastas.push({ jugador_id: x.id, tanda: k, abre: ab, cierra: tCierra(k) }));
+  }
+  const vistos = new Set();
+  for (const pu of db.pujas.filter(x => x.estado === "activa")) {
+    const su = db.subastas.find(x => x.jugador_id === pu.jugador_id); if (!su || su.cierra > t) continue;
+    const clave = pu.sala_id + "|" + pu.jugador_id; if (vistos.has(clave)) continue; vistos.add(clave);
+    const cola = db.pujas.filter(x => x.sala_id === pu.sala_id && x.jugador_id === pu.jugador_id && x.estado === "activa").sort((a, b) => b.importe - a.importe || a.actualizada - b.actualizada);
+    for (const b of cola) {
+      if (puedeTener(b.user_id, b.jugador_id)) { b.estado = "sin_plaza"; continue; }
+      db.plant.push({ user_id: b.user_id, jugador_id: b.jugador_id, precio_pagado: b.importe }); b.estado = "ganada"; break;
+    }
+    cola.forEach(b => { if (b.estado === "activa") b.estado = "perdida"; });
+  }
+  guardar();
+}
 function saldoDe(uid) {
   const ing = puntos().filter(r => r.user_id === uid).reduce((t, r) => t + r.euros, 0);
   const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0);
   const per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
-  return { saldo: AJ.dinero_inicial + ing - gas - per, ingresos: ing, gastado: gas, perdido: per };
+  return { saldo: AJ.dinero_inicial + ing - gas - per - reservado(uid), ingresos: ing, gastado: gas, perdido: per };
 }
 function leer(t) {
   switch (t) {
@@ -219,6 +267,7 @@ class Q {
         db.perfiles.push({ id: r.id, nombre: r.nombre, sala_id: null, es_admin: false }); guardar(); return OK(null);
       }
       if (t === "plantilla") {
+        procesar();
         for (const r of rows) {
           if (r.user_id !== yoId()) return E("new row violates row-level security policy for table \"plantilla\"");
           if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
@@ -229,6 +278,10 @@ class Q {
           if (!esAdmin()) {   // un jugador solo puede estar en un equipo de la sala (los fichajes del admin no cuentan)
             const o = db.plant.find(a => a.jugador_id === r.jugador_id && a.user_id !== r.user_id && mismaSala(a.user_id) && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin);
             if (o) return E("Ese jugador ya ha sido fichado por " + db.perfiles.find(x => x.id === o.user_id).nombre + " en tu sala");
+          }
+          if (!esAdmin()) {
+            if (oculto(r.jugador_id)) return E("Ese jugador todavía está oculto: se liberará más adelante");
+            if (subastaAbierta(r.jugador_id)) return E("Ese jugador está en subasta: haz una puja");
           }
           const precio = precioJ(r.jugador_id), sd = saldoDe(r.user_id).saldo;
           if (precio > sd) return E("No tienes dinero suficiente: cuesta " + precio + " € y tienes " + sd + " €");
@@ -279,7 +332,33 @@ const solo = () => esAdmin() ? null : E("Solo el administrador");
 async function rpc(fn, a = {}) {
   const norm = c => String(c || "").trim().toLowerCase();
   if (fn === "fichados_sala") return !yoId() || !miSala() ? OK([]) : OK(db.plant.filter(a => mismaSala(a.user_id) && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin).map(a => ({ jugador_id: a.jugador_id, entrenador: db.perfiles.find(x => x.id === a.user_id).nombre })));
-  if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "mercado_estado") {
+    if (!yoId()) return E("Inicia sesión"); procesar(); const t = ahora();
+    const prox = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tAbre).filter(x => x > t).sort((x, y) => x - y)[0];
+    return OK({ ahora: new Date(t).toISOString(), ocultos: jugadores.filter(p => oculto(p.id)).map(p => p.id), proxima: prox ? new Date(prox).toISOString() : null,
+      subastas: db.subastas.filter(x => x.abre <= t && x.cierra > t).map(x => ({ jugador_id: x.jugador_id, cierra: new Date(x.cierra).toISOString(), minimo: precioJ(x.jugador_id),
+        mi_puja: (db.pujas.find(u => u.user_id === yoId() && u.jugador_id === x.jugador_id && u.estado === "activa") || {}).importe || null })),
+      mis_pujas: db.pujas.filter(u => u.user_id === yoId() && u.estado !== "activa").sort((x, y) => y.actualizada - x.actualizada).slice(0, 10).map(u => ({ jugador_id: u.jugador_id, importe: u.importe, estado: u.estado })) });
+  }
+  if (fn === "pujar") {
+    if (!yoId()) return E("Inicia sesión"); procesar();
+    if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
+    if (esAdmin()) return E("La cuenta de administrador ficha directamente, no puja");
+    const pid = a.pid, c = a.cantidad, su = subastaAbierta(pid); if (!su) return E("Ese jugador no está en subasta");
+    const min = precioJ(pid); if (!(c > min)) return E("La puja tiene que superar el valor del jugador (" + min + " €)");
+    const ya = db.pujas.find(u => u.user_id === yoId() && u.jugador_id === pid && u.estado === "activa");
+    if (db.plant.some(x => x.jugador_id === pid && (x.user_id === yoId() || (mismaSala(x.user_id) && !(db.perfiles.find(z => z.id === x.user_id) || {}).es_admin)))) return E("Ese jugador ya ha sido fichado en tu sala");
+    if (ya && c <= ya.importe) return E("Tu puja actual es de " + ya.importe + " €: tienes que subirla");
+    const disp = saldoDe(yoId()).saldo + (ya ? ya.importe : 0); if (c > disp) return E("No tienes dinero suficiente: pujas " + c + " € y tienes " + disp + " € disponibles");
+    const m = puedeTener(yoId(), pid); if (m) return E(m);
+    if (ya) { ya.importe = c; ya.actualizada = Date.now(); } else db.pujas.push({ sala_id: miSala(), user_id: yoId(), jugador_id: pid, importe: c, estado: "activa", actualizada: Date.now() });
+    guardar(); return OK(null);
+  }
+  if (fn === "retirar_puja") {
+    if (!yoId()) return E("Inicia sesión"); procesar();
+    db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
+  }
+  if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
   if (fn === "poner_capitan") {
     if (!yoId()) return E("Inicia sesión");
     if (cerrada(a.p_jornada)) return E("La jornada " + a.p_jornada + " está cerrada");

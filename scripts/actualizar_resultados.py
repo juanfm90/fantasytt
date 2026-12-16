@@ -478,6 +478,11 @@ def main():
             print("Valoraciones fijadas:", urllib.request.urlopen(rq, timeout=60).read().decode())
         except Exception as e:
             print("aviso: no se pudo ejecutar fijar_valoraciones (ejecútala en el SQL Editor: select public.fijar_valoraciones();)", e)
+        try:   # abre las liberaciones y cierra las subastas que toquen, con los resultados ya cargados (supabase/16)
+            rq = urllib.request.Request(f"{url}/rest/v1/rpc/procesar_mercado", data=b"{}", method="POST", headers=cab)
+            urllib.request.urlopen(rq, timeout=60); print("Mercado procesado.")
+        except Exception as e:
+            print("aviso: procesar_mercado no disponible (¿ejecutaste 16_liberacion_subastas.sql?)", e)
         print("Aplicado en Supabase.")
     # "sin partidos individuales" = partido aplazado o no jugado: es un aviso, no un error.
     graves = [x for x in informe if ("OMITIDO" in x and "sin partidos individuales" not in x) or "no se pudo" in x]
