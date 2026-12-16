@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v7";
+const D = window.DATOS, KEY = "fantasy-demo-db-v8";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -94,7 +94,7 @@ for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object
 const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
   const top = jugadores.slice().sort((a, b) => (resultados.filter(r => r.jugador_id === b.id).reduce((s, r) => s + r.ganados, 0)) - (resultados.filter(r => r.jugador_id === a.id).reduce((s, r) => s + r.ganados, 0)));
-  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [], ventas: [] };
+  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [], ventas: [], avisos: [] };
   db.usuarios["admin@demo.es"] = { id: "u-admin", pw: "admin123" };
   db.perfiles.push({ id: "u-admin", nombre: "Admin", sala_id: null, es_admin: true });
   db.salas.push({ id: "s-demo", nombre: "Peña de prueba", codigo: "demo12345678", creado: new Date().toISOString() });
@@ -241,12 +241,14 @@ function leer(t) {
     case "alineaciones": return db.ali.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "plantilla": return db.plant.filter(a => a.user_id === yoId());
     case "puntos_usuario": return puntos();
+    case "avisos": return db.avisos.filter(a => a.user_id === yoId()).sort((x, y) => y.creado - x.creado).map(a => ({ ...a, creado: new Date(a.creado).toISOString() }));
   }
   return null;
 }
 class Q {
   constructor(t) { this.t = t; this.op = "select"; this.f = []; this.cols = "*"; this.single = false; this.pay = null; }
   select(c) { this.cols = c || "*"; return this; }
+  update(p) { this.op = "update"; this.pay = p; return this; }
   insert(p) { this.op = "insert"; this.pay = p; return this; }
   delete() { this.op = "delete"; return this; }
   eq(k, v) { this.f.push([k, v]); return this; }
@@ -263,6 +265,11 @@ class Q {
       if (this.cols !== "*") { const cs = this.cols.split(",").map(s => s.trim()); out = out.map(r => Object.fromEntries(cs.map(c => [c, r[c]]))); }
       if (this.rg) out = out.slice(this.rg[0], this.rg[1] + 1);
       return this.single ? OK(out[0] || null) : OK(out);
+    }
+    if (this.op === "update") {
+      if (t !== "avisos") return E("permission denied for table " + t);
+      if (Object.keys(this.pay).some(k => k !== "leido")) return E("permission denied for table avisos");
+      db.avisos.filter(a => a.user_id === yoId() && this.f.every(([k, v]) => String(a[k]) === String(v))).forEach(a => { a.leido = !!this.pay.leido; }); guardar(); return OK(null);
     }
     if (this.op === "insert") {
       const rows = Array.isArray(this.pay) ? this.pay : [this.pay];
@@ -340,6 +347,18 @@ const solo = () => esAdmin() ? null : E("Solo el administrador");
 async function rpc(fn, a = {}) {
   const norm = c => String(c || "").trim().toLowerCase();
   if (fn === "fichados_sala") return !yoId() || !miSala() ? OK([]) : OK(db.plant.filter(a => mismaSala(a.user_id) && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin).map(a => ({ jugador_id: a.jugador_id, entrenador: db.perfiles.find(x => x.id === a.user_id).nombre })));
+  if (fn === "sincronizar_avisos") {
+    if (!yoId() || !miSala()) return OK(null); procesar(); const t = ahora(), uid = yoId(), eu = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+    const nuevo = (clave, tipo, titulo, texto, creado) => { if (!db.avisos.some(x => x.user_id === uid && x.clave === clave)) db.avisos.push({ id: db.avisos.length + 1, user_id: uid, clave, tipo, titulo, texto, creado: creado || t, leido: false }); };
+    for (let k = 2; k <= 10; k++) { const ab = tAbre(k); if (ab <= t && ab > t - 7 * 864e5) nuevo("tanda-" + k, "tanda", "Nueva liberación de jugadores", "Se ha liberado la tanda " + k + ": hay un 10 % más de jugadores a la venta. Los 3 mejores van a subasta.", ab); }
+    for (const u of db.pujas.filter(x => x.user_id === uid && x.estado !== "activa")) { const nom = (jugadores.find(z => z.id === u.jugador_id) || {}).nombre;
+      nuevo("puja-" + u.jugador_id, "puja", u.estado === "ganada" ? "Ganaste la subasta de " + nom : u.estado === "perdida" ? "Perdiste la puja por " + nom : "Subasta de " + nom + ": sin plaza",
+        u.estado === "ganada" ? "Pagaste " + eu(u.importe) + ". Ya está en tu plantilla, en el banquillo." : u.estado === "perdida" ? "Alguien pujó más. Los " + eu(u.importe) + " que tenías reservados vuelven a tu saldo." : "Tu puja era la mejor, pero no tenías hueco en la plantilla. Se te devuelven los " + eu(u.importe) + ".", u.actualizada); }
+    for (const j of jornadas.filter(x => x.n >= AJ.jornada_inicio)) { const c = new Date(j.cierre).getTime(), tit = db.ali.filter(a => a.user_id === uid && a.jornada === j.n && a.rol === "titular").length;
+      if (c > t && c <= t + 864e5 && tit < 4) { const corto = c <= t + 3 * 36e5; nuevo((corto ? "cierre3-" : "cierre24-") + j.n, "cierre", "Cierra la jornada " + j.n + (corto ? " en menos de 3 horas" : " en menos de 24 horas"), "Tu alineación tiene " + tit + " de 4 titulares. Complétala antes del cierre."); } }
+    for (const r of puntos().filter(x => x.user_id === uid)) { const c = new Date(jornadas.find(x => x.n === r.jornada).cierre).getTime(); if (c > t - 14 * 864e5) nuevo("res-" + r.jornada, "resultados", "Resultados de la jornada " + r.jornada, "Sumaste " + r.puntos + " puntos" + (r.euros > 0 ? " y ganaste " + eu(r.euros) + " para fichar" : "") + ".", c); }
+    guardar(); return OK(null);
+  }
   if (fn === "mercado_estado") {
     if (!yoId()) return E("Inicia sesión"); procesar(); const t = ahora();
     const prox = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tAbre).filter(x => x > t).sort((x, y) => x - y)[0];

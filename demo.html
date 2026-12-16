@@ -38,11 +38,22 @@ p{margin:0}
 .brand{display:flex;gap:10px;align-items:center;min-width:0}
 .ball{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#FFC48A 0,var(--ball) 46%,#E26A0E 100%);box-shadow:0 3px 0 rgba(0,0,0,.25)}
 h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;font-stretch:112%}
-.ajustes{position:relative;flex:none}
-.ajustes summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
-.ajustes summary::-webkit-details-marker{display:none}
-.ajustes summary:hover,.ajustes[open] summary{border-color:var(--accent);color:var(--accent)}
-.ajustes summary svg{width:20px;height:20px}
+.acciones{position:relative;display:flex;gap:8px;align-items:center;flex:none}
+.acciones details{flex:none}
+.ajustes{position:static}
+.dd summary{position:relative;list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
+.dd summary::-webkit-details-marker{display:none}
+.dd summary:hover,.dd[open] summary{border-color:var(--accent);color:var(--accent)}
+.dd summary svg{width:20px;height:20px}
+.campana summary .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;border:2px solid var(--surface);box-sizing:content-box}
+.avisos{width:min(24rem,calc(100vw - 2rem))}
+.avisos .vacio{color:var(--muted);margin:8px 0;font-size:.9rem}
+.aviso{display:grid;grid-template-columns:10px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+.aviso.nuevo{border-color:var(--accent)}
+.aviso i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
+.aviso.nuevo i{background:var(--accent)}
+.aviso.tanda i{background:#6cb6ff}.aviso.puja i{background:#E8B93E}.aviso.cierre i{background:var(--bad)}.aviso.resultados i{background:var(--good)}
+.aviso strong{font-size:.92rem;line-height:1.25}.aviso p{margin:0;grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}.aviso small{grid-column:2;color:var(--muted);font-size:.74rem}
 .menu{position:absolute;right:0;top:48px;z-index:40;width:min(21rem,calc(100vw - 2rem));max-height:calc(100dvh - 5rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);display:grid;gap:8px}
 .menu h2{font-size:1rem;margin:0}
 .menu .sub{color:var(--muted);font-size:.82rem;line-height:1.4}
@@ -416,10 +427,16 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <header class="top">
   <div class="wrap topin">
     <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Table Tenis Fantasy</h1></div>
-    <details class="ajustes" id="ajustes">
+    <div class="acciones">
+      <details class="dd campana" id="campana" hidden>
+        <summary aria-label="Avisos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="n" id="campana-n" hidden></span></summary>
+        <div class="menu avisos" id="avisos"></div>
+      </details>
+    <details class="dd ajustes" id="ajustes">
       <summary aria-label="Ajustes y cuenta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.36.7.65.96.3.25.67.4 1.06.44H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg></summary>
       <div class="menu" id="menu"></div>
     </details>
+    </div>
   </div>
 </header>
 <nav class="navbar" aria-label="Secciones">
@@ -626,7 +643,7 @@ async function cargarPublico() {
   }
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
@@ -650,6 +667,7 @@ async function cargarPrivado() {
   if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
   await cargarOcupados();
   setTimeout(comprobarResumen, 0);
+  cargarAvisos();
 }
 async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
   if (!sesion) return;
@@ -690,6 +708,33 @@ async function refrescarClasif() {
   clasif = c.data.filter(r => !admins.has(r.user_id));
 }
 
+/* ---------- Avisos (la campana) ---------- */
+let avisos = [], avisosNuevos = new Set();
+const hace = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? " día" : " días"); };
+async function cargarAvisos() {
+  if (!sesion || !perfil || !perfil.sala_id) { avisos = []; renderAvisos(); return; }
+  await sb.rpc("sincronizar_avisos");   // genera los que falten (idempotente)
+  const r = await sb.from("avisos").select("id,tipo,titulo,texto,creado,leido").order("creado", { ascending: false }).limit(30);
+  if (!r.error && r.data) avisos = r.data;
+  renderAvisos();
+}
+function renderAvisos() {
+  const box = $("#campana"), lista = $("#avisos"), n = $("#campana-n"); if (!box) return;
+  box.hidden = !(sesion && perfil && perfil.sala_id);
+  const sinLeer = avisos.filter(a => !a.leido).length;
+  n.hidden = !sinLeer || box.open; n.textContent = sinLeer > 9 ? "9+" : String(sinLeer);
+  box.querySelector("summary").setAttribute("aria-label", sinLeer ? "Avisos: " + sinLeer + " sin leer" : "Avisos");
+  lista.replaceChildren(h("h2", {}, "Avisos"), ...(avisos.length ? avisos.map(a => h("div", { class: "aviso " + a.tipo + (a.leido && !avisosNuevos.has(a.id) ? "" : " nuevo") },
+    h("i", { "aria-hidden": "true" }), h("strong", {}, a.titulo), h("p", {}, a.texto), h("small", {}, hace(a.creado)))) : [h("p", { class: "vacio" }, "No tienes avisos. Aquí verás las nuevas liberaciones, tus pujas, los cierres de jornada y tus resultados.")]));
+}
+async function marcarLeidos() {
+  const nuevos = avisos.filter(a => !a.leido); if (!nuevos.length) return;
+  avisosNuevos = new Set(nuevos.map(a => a.id)); nuevos.forEach(a => { a.leido = true; });
+  renderAvisos();
+  await sb.from("avisos").update({ leido: true }).eq("leido", false);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sesion && perfil && perfil.sala_id) cargarAvisos(); });
+
 /* ---------- Cabecera ---------- */
 function renderHead() {
   const menu = $("#menu"), sub = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
@@ -703,9 +748,15 @@ function renderHead() {
     perfil && perfil.es_admin ? item("Administración", "adm") : null,
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, h("span", {}, "Salir"), h("span", { "aria-hidden": "true" }, "↗")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
+  renderAvisos();
 }
-document.addEventListener("click", e => { const d = $("#ajustes"); if (d && d.open && !d.contains(e.target)) d.open = false; });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $("#ajustes"); if (d) d.open = false; } });
+document.addEventListener("click", e => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; }); });
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.dd")) return;
+  if (d.open) { document.querySelectorAll("details.dd[open]").forEach(o => { if (o !== d) o.open = false; }); if (d.id === "campana") { marcarLeidos(); avisosNuevos.size || renderAvisos(); } }
+  else if (d.id === "campana") { avisosNuevos = new Set(); renderAvisos(); }
+}, true);
 
 /* ---------- Acceso ---------- */
 function panelAuth() {
@@ -1454,7 +1505,7 @@ function render() {
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
 }
 async function irA(v) {
-  $("#ajustes").open = false;
+  document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0);
   if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }

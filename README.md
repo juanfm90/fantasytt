@@ -103,3 +103,12 @@ Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supa
 - Las subastas se cierran solas la primera vez que alguien abre el mercado después de la hora de cierre. El script de resultados también ejecuta `procesar_mercado()`.
 - Los administradores se saltan el ocultamiento y las subastas, igual que la exclusividad.
 - En la demo puedes viajar en el tiempo con `demo.html?ahora=2027-01-08T10:00#sala=demo12345678`.
+
+## Clasificación, alineaciones ajenas, ficha y resumen
+- **Clasificación**: muestra los 5 primeros, tu fila bajo "Tu posición" si estás más abajo y "Mostrar más" (de 10 en 10). Los botones Total / J8 / J9… cambian entre la general y los puntos de cada jornada. En la general, las flechas ▲▼ comparan con el puesto antes de la última jornada. Los empates comparten puesto.
+- **Alineaciones de los demás**: al tocar un entrenador se ve su alineación en las jornadas ya cerradas, con los puntos de cada jugador. La restricción real está en la base de datos (política `leer alineaciones`, `supabase/4_salas.sql`): solo se leen las de tu sala y después del cierre.
+- **Ficha de jugador**: al tocar el nombre de una carta se abre su ficha (valoración, precio, % de victorias, puntos, quién lo tiene en tu sala e historial por jornada).
+- **Resumen de jornada**: la primera vez que entras tras tener resultados nuevos se abre una ventana con tus puntos, el dinero ganado, tu mejor jugador y tu puesto. La jornada ya vista se guarda en el navegador. El informe de "Mi equipo" también muestra tu puesto.
+
+## Avisos (campana)
+`supabase/17_avisos.sql` (después del 16) crea la tabla `avisos` y la función `sincronizar_avisos()`. La app la llama al entrar, al cambiar de pestaña y al volver a la página. Es idempotente (clave única por usuario y aviso) y genera: nueva tanda de liberación (durante una semana), puja ganada / perdida / sin plaza, cierre de jornada en menos de 24 h o 3 h con la alineación incompleta, y resultados de las últimas jornadas. Sin el SQL la campana simplemente no aparece con avisos y el resto de la web funciona.
