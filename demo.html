@@ -1186,7 +1186,7 @@ function vistaAli() {
     return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Jugadoras" : "Jugadores"), cel);
   };
   const cancha = h("div", { class: "cancha" },
-    h("div", { class: "rotulo" }, h("span", {}, "2 jugadores, 2 jugadoras y 1 capitán (×2)"), h("span", {}, tit.length + " de 4")),
+    h("div", { class: "rotulo" }, h("span", {}, "2 jugadores, 2 jugadoras y 1 capitán (×2)")),
     h("div", { class: "mesa" }, lado("M"), lado("F")),
     h("div", { class: "sillabox" },
       h("div", { class: "reservas-cab" }, h("h3", {}, "Jugadores de reserva"),
