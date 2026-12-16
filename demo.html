@@ -350,6 +350,12 @@ tbody tr:last-child td{border-bottom:0}
 td.tot{font:800 1.15rem var(--font);font-stretch:112%}
 tr.me td{background:var(--ball-soft)}
 .celda{display:flex;gap:10px;align-items:center}
+.buscador{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:10px 0 12px}
+.buscar-jug{flex:1 1 220px;min-width:0;height:42px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:500 16px var(--font)}
+.buscar-jug::placeholder{color:var(--muted)}.buscar-jug:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
+.cuenta-jug{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.nj{font-weight:600;cursor:pointer}.nj:hover{text-decoration:underline}
 .rank{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font:800 .8rem var(--font);color:var(--muted)}
 .rank.r1{background:#E8B93E;color:#0B1B33}.rank.r2{background:#C6CFDA;color:#0B1B33}.rank.r3{background:#D9A075;color:#0B1B33}
 .tbl-liga td.eq,.tbl-liga th.eq{text-align:left}
@@ -1395,15 +1401,34 @@ function vistaLiga() {
 }
 
 /* ---------- Jugadores ---------- */
+let qJug = "";
+const sinAcentos = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function vistaJug() {
   const rows = D.jugadores.map(p => ({ p, s: ptsTemporada(p.id) }));
   const cmp = { pts: (a, b) => b.s.pts - a.s.pts, jug: (a, b) => b.s.jug - a.s.jug, val: (a, b) => valDe(b.p.id) - valDe(a.p.id), pct: (a, b) => (b.s.jug ? b.s.gan / b.s.jug : -1) - (a.s.jug ? a.s.gan / a.s.jug : -1) };
   rows.sort((a, b) => cmp[orden](a, b) || a.p.nombre.localeCompare(b.p.nombre, "es"));
+  /* Puesto según el orden elegido, sobre todos los jugadores (no cambia al buscar). Los empates se desempatan por nombre. */
+  rows.forEach((r, i) => { r.pos = i + 1; });
   const sel = h("select", { id: "ord", "aria-label": "Ordenar" }, h("option", { value: "pts" }, "Más puntos"), h("option", { value: "val" }, "Mejor valoración"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
   sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
-  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "Val"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
-    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { style: "font-weight:600" }, p.nombre))), h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", { style: "font-weight:700" }, valDe(p.id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
-  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel), h("div", { class: "tw" }, t),
+  const cuenta = h("span", { class: "cuenta-jug", "aria-live": "polite" });
+  const vacio = h("tr", { class: "sin-res", hidden: true }, h("td", { colspan: "8" }, "Ningún jugador coincide con la búsqueda."));
+  const trs = rows.map(({ p, s, pos }) => { const tr = h("tr", { "data-q": sinAcentos(p.nombre) },
+    h("td", { class: "pos" }, String(pos)),
+    h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { class: "nj", title: "Ver ficha", onclick: () => abrirFicha(p.id) }, p.nombre))),
+    h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", { style: "font-weight:700" }, valDe(p.id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)); return tr; });
+  const filtrar = () => {
+    const toks = sinAcentos(qJug).split(/\s+/).filter(Boolean); let n = 0;
+    trs.forEach(tr => { const ok = toks.every(t => tr.dataset.q.includes(t)); tr.hidden = !ok; if (ok) n++; });
+    vacio.hidden = n > 0; cuenta.textContent = toks.length ? n + " de " + trs.length : trs.length + " jugadores";
+  };
+  const buscar = h("input", { id: "bj", type: "search", class: "buscar-jug", placeholder: "Buscar jugador por nombre…", autocomplete: "off", spellcheck: "false", "aria-label": "Buscar jugador por nombre", value: qJug });
+  buscar.oninput = () => { qJug = buscar.value; filtrar(); };
+  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", { title: "Puesto según el orden elegido" }, "#"), h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "Val"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
+    h("tbody", {}, trs, vacio));
+  filtrar();
+  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel),
+    h("div", { class: "buscador" }, buscar, cuenta), h("div", { class: "tw" }, t),
     h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los resultados de toda la liga (% de victorias ajustado por partidos jugados). PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
 }
 
