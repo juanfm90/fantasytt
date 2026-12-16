@@ -369,7 +369,14 @@ td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:t
 .tj{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
 .tj.titular{border-color:var(--good);color:var(--good)}.tj.reserva{border-color:#E8B93E;color:#E8B93E}.tj.sin{border-color:var(--bad);color:var(--bad)}
 .panel.aplazados{opacity:.7}
-.jchip.mas{border-style:dashed}
+.pm.mio{position:relative;margin:6px 0;border:1px solid var(--accent);border-radius:12px;background:linear-gradient(180deg,rgba(255,138,43,.16),rgba(255,138,43,.05));box-shadow:0 0 0 2px rgba(255,138,43,.18)}
+.pm.mio .enc{padding-top:6px}
+.mio-tag{padding:6px 12px 0;font:700 .76rem var(--font);color:var(--accent)}
+tr.tuyo td{background:rgba(255,138,43,.14)}tr.tuyo td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.tuyo-tag{margin-left:6px;background:var(--accent);color:#1b1b1b;border-radius:999px;padding:1px 8px;font-size:.7rem;font-weight:800}
+.dueno-tag{margin-left:6px;color:var(--muted);font-size:.72rem;font-style:italic}
+.venta-sala{border:1px solid var(--accent);border-radius:14px;padding:12px;background:rgba(255,138,43,.07)}
+.nbadge{position:absolute;top:2px;right:calc(50% - 24px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:#1b1b1b;font:800 .66rem/17px var(--font);text-align:center;font-style:normal}
 .traspasos{margin:18px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .traspasos h3{margin:0 0 6px}.traspasos h4{margin:16px 0 8px;font-size:.95rem}
 .mis-jug{display:grid;gap:8px}
@@ -550,7 +557,17 @@ let pj = new Map(), eq = new Map();
 const eqMap = { get: id => eq.get(id) };
 let sesion = null, perfil = null, perfilCargado = false, sala = null, salaInvitada = null;
 let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
-let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
+let mis = {};          // mis[jornada] = [{id, rol}] ya con la herencia aplicada (rol: titular | reserva)
+let misFij = {}, fij = new Set();   // alineaciones guardadas de verdad (semanas que el usuario ha tocado) y esas semanas
+/* Una semana sin alineación propia repite la anterior. Las semanas cerradas conservan el historial tal cual. */
+function derivarMis() {
+  const nuevo = {}; let prev = null;
+  for (const j of jornadasJuego()) {
+    nuevo[j.n] = fij.has(j.n) ? (misFij[j.n] = misFij[j.n] || []) : (prev || []).filter(x => cerrada(j) || plant.includes(x.id)).map(x => ({ ...x }));
+    prev = nuevo[j.n];
+  }
+  mis = nuevo;
+}
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
@@ -560,11 +577,18 @@ let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null
 let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
-let verMasJ = false, jPar = null;
+let jPar = null, parSoloMios = false, jugSoloMios = false;
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
+/* La jornada del juego es una semana del año (ISO): W51, W52, W53, W01... */
+const isoSem = f => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + 3); const e = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - e) / 864e5 - 3 + (e.getUTCDay() + 6) % 7) / 7); };
+const wDe = n => { const j = D.jornadas.find(x => x.n === n); return j ? "W" + String(isoSem(j.fecha)).padStart(2, "0") : "J" + n; };
+/* Se edita de lunes 00:00 a viernes 00:00 (cierre); de viernes a lunes queda bloqueada. */
+const lunesTs = j => new Date(j.cierre).getTime() - 4 * 864e5;
+const editable = j => j.n >= INI() && Date.now() >= lunesTs(j) && Date.now() < new Date(j.cierre).getTime();
+const jActual = () => { const js = jornadasJuego(); let a = js[0]; for (const j of js) if (lunesTs(j) <= Date.now()) a = j; return a; };
 const tieneRes = n => !!D.res[n];
 const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
 /* jug/gan: partidos de la franja que puntúa (viernes a domingo). jugAp/ganAp: partidos de lunes a jueves (aplazados): solo estadística. */
@@ -678,21 +702,20 @@ async function cargarPublico() {
   for (const r of e.data) D.aj[r.clave] = r.valor;
   pj = new Map(D.jugadores.map(p => [p.id, p]));
   eq = new Map(D.equipos.map(t => [t.id, t]));
-  if (jSel == null) {
-    const prox = jornadasJuego().find(j => !cerrada(j));   // primera jornada que aún admite cambios
-    jSel = (prox || jornadasJuego()[jornadasJuego().length - 1] || { n: INI() }).n;
-  }
+  if (jSel == null) jSel = (jActual() || { n: INI() }).n;   // la semana en curso
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; misFij = {}; fij = new Set(); plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
-  const [p, a, c, pl] = await Promise.all([
+  const [p, a, c, pl, fj] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
-    sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid)
+    sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
+    sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid)
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
+  const fx = fj.error ? null : fj.data;   // sin el SQL 20: cada semana con filas cuenta como fijada (sin herencia en el servidor)
   plant = pl.data.map(r => r.jugador_id); pagado = Object.fromEntries(pl.data.map(r => [r.jugador_id, r.precio_pagado || 0]));
   await cargarSaldo();
   perfil = p.data; perfilCargado = true; sala = null; ocupados = {};
@@ -700,15 +723,16 @@ async function cargarPrivado() {
     const sr = await sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle();
     if (!sr.error) sala = sr.data;
   }
-  mis = {};
-  for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
+  misFij = {}; fij = new Set((fx || a.data).map(r => r.jornada));
+  for (const r of a.data) (misFij[r.jornada] = misFij[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
+  derivarMis();
   clasif = c.data;
   await refrescarClasif();
   await cargarMercado();
   if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
   await cargarOcupados();
   setTimeout(comprobarResumen, 0);
-  cargarOfertas().then(() => { if (vista === "mer") render(); });
+  cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
   cargarAvisos();
 }
 async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
@@ -780,7 +804,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && se
 /* ---------- Cabecera ---------- */
 function renderHead() {
   const menu = $("#menu"), sub = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
-    : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la jornada " + INI() + ".";
+    : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la " + wDe(INI()) + ".";
   const item = (txt, v, extra) => h("button", { class: "item" + (extra || ""), type: "button", onclick: () => irA(v) }, h("span", {}, txt), h("span", { "aria-hidden": "true" }, "→"));
   menu.replaceChildren(...[
     h("h2", {}, sesion && perfil ? perfil.nombre : "Table Tenis Fantasy"),
@@ -790,6 +814,7 @@ function renderHead() {
     perfil && perfil.es_admin ? item("Administración", "adm") : null,
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, h("span", {}, "Salir"), h("span", { "aria-hidden": "true" }, "↗")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
+  { const tm = document.querySelector('.tab[data-v="mer"]'), nOf = ofertasAjenas().length; if (tm) { let b = tm.querySelector(".nbadge"); if (nOf && !(perfil && perfil.es_admin)) { if (!b) { b = h("i", { class: "nbadge", title: "Jugadores a la venta en tu sala" }); tm.append(b); } b.textContent = String(nOf); } else if (b) b.remove(); } }
   renderAvisos();
 }
 document.addEventListener("click", e => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
@@ -922,9 +947,17 @@ async function despedir(pid) {
   if (await op(async () => (await sb.from("plantilla").delete().eq("user_id", sesion.user.id).eq("jugador_id", pid)).error)) {
     const cobro = ventaDe(pid); plant = plant.filter(x => x !== pid); delete pagado[pid]; confVenta = null; await cargarSaldo();
     if (DINERO()) toast("Vendido por " + eur(cobro));
-    for (const j of D.jornadas) if (!cerrada(j) && mis[j.n]) mis[j.n] = mis[j.n].filter(x => x.id !== pid);
-    render();
+    const t = jornadasJuego().find(j => !cerrada(j));   // el servidor fija esa semana sin el jugador; las siguientes la heredan
+    if (t && !fij.has(t.n)) { misFij[t.n] = (mis[t.n] || []).map(x => ({ ...x })); fij.add(t.n); }
+    for (const j of jornadasJuego()) if (!cerrada(j) && fij.has(j.n)) misFij[j.n] = (misFij[j.n] || []).filter(x => x.id !== pid);
+    derivarMis(); render();
   }
+}
+/* La primera vez que se toca una semana, el servidor copia la alineación heredada para poder modificarla. */
+async function asegurar(n) {
+  if (fij.has(n)) return true;
+  if (!(await op(async () => (await sb.rpc("fijar_alineacion", { p_jornada: n })).error))) return false;
+  misFij[n] = (mis[n] || []).filter(x => plant.includes(x.id)).map(x => ({ ...x })); fij.add(n); derivarMis(); return true;
 }
 async function poner(n, pid, rol) {
   const tit = enRol(n, "titular");
@@ -933,24 +966,23 @@ async function poner(n, pid, rol) {
     if (tit.length >= 4) { toast("Ya tienes 4 titulares."); return; }
     if (tit.filter(x => sexoDe(x) === sexoDe(pid)).length >= 2) { toast("Ya tienes 2 titulares " + (sexoDe(pid) === "F" ? "femeninas" : "masculinos") + "."); return; }
   }
-  if (await op(async () => (await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid, rol })).error)) { (mis[n] = mis[n] || []).push({ id: pid, rol }); render(); }
+  if (!(await asegurar(n))) return;
+  if (await op(async () => (await sb.from("alineaciones").insert({ user_id: sesion.user.id, jornada: n, jugador_id: pid, rol })).error)) { misFij[n].push({ id: pid, rol }); derivarMis(); render(); }
 }
 async function ponerCapitan(n, pid) {
   const quitar = capitanDe(n) === pid;
+  if (!(await asegurar(n))) return;
   if (await op(async () => (await sb.rpc("poner_capitan", { p_jornada: n, p_jugador: quitar ? null : pid })).error)) {
-    for (const x of (mis[n] || [])) x.cap = !quitar && x.id === pid; render();
+    for (const x of misFij[n]) x.cap = !quitar && x.id === pid; derivarMis(); render();
   }
 }
 async function sacar(n, pid) {
-  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid)).error)) { mis[n] = (mis[n] || []).filter(x => x.id !== pid); render(); }
+  if (!(await asegurar(n))) return;
+  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n).eq("jugador_id", pid)).error)) { misFij[n] = misFij[n].filter(x => x.id !== pid); derivarMis(); render(); }
 }
 async function vaciar(n) {
-  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n)).error)) { mis[n] = []; render(); }
-}
-async function copiar(n) {
-  const prev = (mis[n - 1] || []).filter(x => plant.includes(x.id));
-  if (!prev.length) return;
-  if (await op(async () => (await sb.from("alineaciones").insert(prev.map(x => ({ user_id: sesion.user.id, jornada: n, jugador_id: x.id, rol: x.rol, capitan: !!x.cap })))).error)) { mis[n] = prev.map(x => ({ ...x })); render(); toast("Alineación copiada de la jornada " + (n - 1)); }
+  if (!(await asegurar(n))) return;
+  if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n)).error)) { misFij[n] = []; derivarMis(); render(); }
 }
 
 /* Carta de jugador (sin foto): valoración, categoría, equipo, nombre, estadísticas de liga y racha. */
@@ -967,7 +999,7 @@ function carta(id, o = {}) {
     h("div", { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
-      est(s.pts, "PTS", "Puntos de juego desde la jornada " + INI())),
+      est(s.pts, "PTS", "Puntos de juego desde la " + wDe(INI()))),
     o.coste ? h("div", { class: "coste" + (o.apagada ? " rojo" : "") }, o.coste) : null,
     o.esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
     o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, "\u00a0") : null,
@@ -1009,7 +1041,7 @@ function entrenador() {
     h("div", { class: "datos" },
       DINERO() && dinero ? dato("Dinero disponible", eur(dinero.saldo), eur(dinero.ingresos) + " ganados con puntos", "verde") : null,
       soyAdmin ? dato("Posición en la sala", "–", "cuenta de pruebas: no compite") : dato("Posición en la sala", pos + "º", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
-      dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la J" + ult : "de la J" + INI() + " a la J" + ult) : "desde la J" + INI()),
+      dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la " + wDe(ult) : "de la " + wDe(INI()) + " a la " + wDe(ult)) : "desde la " + wDe(INI())),
       dato("Plantilla", plant.length + " de " + MAXP(), valorPlantilla != null ? "valor " + eur(valorPlantilla) : null)),
     h("div", { class: "medallas" }, h("span", { class: "lab" }, "Medallas"),
       h("div", { class: "huecos", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => h("i", {})))));
@@ -1019,12 +1051,12 @@ function entrenador() {
 function reporte() {
   const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
   const panel = (...kids) => h("div", { class: "panel reporte" }, ...kids);
-  if (ult == null) return panel(h("h2", {}, "Resultados de la última jornada"), h("div", { class: "empty" }, "Cuando haya resultados de la primera jornada verás aquí cómo ha rendido tu alineación."));
+  if (ult == null) return panel(h("h2", {}, "Resultados de la última semana"), h("div", { class: "empty" }, "Cuando haya resultados de la primera semana verás aquí cómo ha rendido tu alineación."));
   const ef = efectivo(ult);
   const filas = [...ef.tit.map(id => ({ id, rol: "titular" })), ...ef.reservas.map(id => ({ id, rol: "reserva" }))];
   const sig = D.jornadas.find(j => j.n > ult);
-  const cab = h("div", { class: "rep-cab" }, h("h2", {}, "Resultados de la J" + ult), sig ? h("span", { class: "muted" }, "Úsalos para preparar la J" + sig.n) : null);
-  if (!filas.length) return panel(cab, h("div", { class: "empty" }, "No tenías alineación en la J" + ult + "."));
+  const cab = h("div", { class: "rep-cab" }, h("h2", {}, "Resultados de la " + wDe(ult)), sig ? h("span", { class: "muted" }, "Úsalos para decidir tu alineación de la " + wDe(sig.n)) : null);
+  if (!filas.length) return panel(cab, h("div", { class: "empty" }, "No tenías alineación en la " + wDe(ult) + "."));
   const cap = capitanDe(ult);
   const info = ({ id, rol }) => {
     const s = stats(ult, id), entra = ef.sustituye[id];
@@ -1084,14 +1116,12 @@ function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
   const j = D.jornadas.find(x => x.n === jSel) || D.jornadas[0];
-  const n = j.n, done = tieneRes(n), cierr = cerrada(j);
+  const n = j.n, done = tieneRes(n), cierr = !editable(j), actual = jActual().n === n;
   const ef = efectivo(n), usados = new Set((mis[n] || []).map(x => x.id));
   const tit = ef.tit, banquillo = plant.filter(id => !usados.has(id));
-  const todasJ = jornadasJuego(), iAb = todasJ.findIndex(x => !cerrada(x));
-  const limJ = verMasJ ? todasJ.length : Math.max(Math.min(todasJ.length, (iAb < 0 ? todasJ.length : iAb) + 5), todasJ.findIndex(x => x.n === n) + 1);   // pasadas + 5 semanas por delante
-  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
-    todasJ.slice(0, limJ).map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)),
-    limJ < todasJ.length ? h("button", { class: "jchip mas", type: "button", onclick: () => { verMasJ = true; render(); } }, "Más semanas…") : null);
+  const hastaHoy = jornadasJuego().filter(x => x.n <= jActual().n);   // semana en curso y pasadas; las futuras no se programan
+  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Semana" },
+    hastaHoy.map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, wDe(x.n))));
 
   const tarjeta = (id, modo) => {
     const p = pj.get(id), sx = sexoDe(id);
@@ -1133,18 +1163,16 @@ function vistaAli() {
   const banco = h("div", { class: "banco" }, h("span", { class: "rot" }, "Banquillo"),
     h("div", { class: "asientos" }, asientos), h("div", { class: "tablon" }), h("div", { class: "patas" }, h("i"), h("i")));
 
-  const prev = (mis[n - 1] || []).filter(x => plant.includes(x.id));
-  const estado = cierr ? (done ? "Jugada" : "Cerrada") : "Abierta";
+  const estado = !cierr ? "Editable" : actual ? "Bloqueada" : done ? "Jugada" : "Cerrada";
   const head = h("div", { class: "panel" },
     h("div", { class: "cab" },
-      h("div", {}, h("h2", {}, "Jornada " + n),
-        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
+      h("div", {}, h("h2", {}, wDe(n)),
+        h("div", { class: "row" }, h("span", { class: "pill " + (!cierr ? "open" : "done") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
     entrenador(),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Alineación bloqueada: ya no se puede cambiar. Puntúan los partidos de viernes a domingo de esta semana." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid). Se bloquea de viernes a domingo y puntúan los partidos de esos tres días."),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, !cierr ? "Tu alineación de la " + wDe(n) + ". Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente." : actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
       h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
-      cierr ? null : h("button", { class: "btn small", type: "button", disabled: !prev.length || (mis[n] || []).length > 0 || busy, onclick: () => copiar(n) }, "Copiar la de la jornada anterior"),
       cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
   const bancoPanel = h("div", { class: "panel" }, h("div", { class: "rep-cab" }, h("h2", {}, "Banquillo"),
     plant.length < MAXP() ? h("button", { class: "btn small", type: "button", onclick: () => { vista = "mer"; render(); window.scrollTo(0, 0); } }, "Ir al mercado") : null),
@@ -1200,7 +1228,7 @@ function vistaMer() {
       DINERO() && dinero ? h("div", { class: "rep-total din" }, h("strong", {}, eur(dinero.saldo)), h("span", {}, "dinero disponible")) : null,
       h("div", { class: "rep-total" }, h("strong", {}, plant.length + " de " + MAXP()), h("span", {}, "jugadores en plantilla"))),
     h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Vende a alguien de tu banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Cada jugador solo puede estar en un equipo de tu sala. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
-    bannerMercado(), panelSubastas(lleno), panelTraspasos(lleno),
+    bannerMercado(), panelOfertas(lleno), panelSubastas(lleno), panelTraspasos(lleno),
     h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
       [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
     h("div", { class: "row" }, inp, fc, sx, fs), vo, nota, lst);
@@ -1246,10 +1274,26 @@ async function comprarOferta(o) {
   await Promise.all([cargarOfertas(), cargarPlantilla(), cargarSaldo(), cargarOcupados()]);
   const p = pj.get(o.jugador_id); toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio)); render();
 }
+const ofertasAjenas = () => sesion ? ofertas.filter(o => o.vendedor_id !== sesion.user.id) : [];
+/* Jugadores que otros entrenadores de tu sala han puesto en venta: se compran desde aquí, sin buscarlos en el listado. */
+function panelOfertas(lleno) {
+  if (!DINERO() || !sesion || !perfil || perfil.es_admin) return null;
+  const ajenas = ofertasAjenas(); if (!ajenas.length) return null;
+  const compra = o => {
+    const p = pj.get(o.jugador_id); if (!p) return null;
+    const falta = dinero ? o.precio - dinero.saldo : 0, tope = topeEquipo(o.jugador_id);
+    return carta(o.jugador_id, { reservaNota: true, coste: h("span", {}, eur(o.precio), h("small", {}, " · valor " + eur(precioJ(o.jugador_id)))), apagada: falta > 0,
+      nota: h("span", {}, "Lo vende " + o.vendedor + (falta > 0 ? " · te faltan " + eur(falta) : lleno ? " · tu plantilla está completa" : tope ? " · ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : "")),
+      acc: [(() => { const b = dosPasos("oc" + o.id, "Comprar", "¿Seguro? Pagar " + eur(o.precio), () => comprarOferta(o), "fichar"); b.disabled = busy || lleno || tope || falta > 0; return b; })()] });
+  };
+  return h("section", { class: "traspasos venta-sala" },
+    h("h3", {}, "A la venta en tu sala ", h("span", { class: "pill open" }, String(ajenas.length))),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, "Jugadores que otros entrenadores de tu sala ofrecen ahora. Compra directa: el primero que paga se lo queda."),
+    h("div", { class: "list cartas" }, ajenas.map(compra)));
+}
 function panelTraspasos(lleno) {
   if (!DINERO() || !sesion || !perfil || perfil.es_admin) return null;
   const mias = new Map(ofertas.filter(o => o.vendedor_id === sesion.user.id).map(o => [o.jugador_id, o]));
-  const ajenas = ofertas.filter(o => o.vendedor_id !== sesion.user.id);
   const compra = o => {
     const p = pj.get(o.jugador_id); if (!p) return null;
     const falta = dinero ? o.precio - dinero.saldo : 0, tope = topeEquipo(o.jugador_id);
@@ -1270,7 +1314,6 @@ function panelTraspasos(lleno) {
   return h("section", { class: "traspasos" },
     h("h3", {}, "Mercado entre entrenadores"),
     h("p", { class: "muted", style: "margin:0 0 10px" }, "Ofrece a uno de tus jugadores al resto de tu sala: el primero que pague tu precio se lo queda y tú cobras el importe completo. El precio va de la mitad al triple de su valor."),
-    ajenas.length ? h("div", {}, h("h4", {}, "A la venta en tu sala"), h("div", { class: "list cartas" }, ajenas.map(compra))) : h("p", { class: "muted" }, "Ahora mismo nadie de tu sala vende a ningún jugador."),
     h("h4", {}, "Tus jugadores"),
     plant.length ? h("div", { class: "mis-jug" }, plant.map(fila)) : h("p", { class: "muted" }, "Todavía no tienes jugadores que ofrecer."));
 }
@@ -1318,9 +1361,9 @@ function comprobarResumen() {
     h("div", { class: "fdatos" },
       dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato("+" + eur(de ? de.euros : 0), "para fichar") : null,
       yo ? dato(yo.pos + "º", "en la sala") : null, mejor && ptsJug(ult, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "mejor jugador · " + ptsJug(ult, mejor) + " pts") : null),
-    yo ? h("p", { class: "fdueno" }, (cambioPuesto(yo.id) > 0 ? "Subes " + cambioPuesto(yo.id) + (cambioPuesto(yo.id) === 1 ? " puesto" : " puestos") + " respecto a la jornada anterior. " : cambioPuesto(yo.id) < 0 ? "Bajas " + (-cambioPuesto(yo.id)) + (cambioPuesto(yo.id) === -1 ? " puesto" : " puestos") + " respecto a la jornada anterior. " : "") + (lider && lider.id !== yo.id ? "Lidera " + lider.nombre + " con " + lider.tot + " puntos." : "Vas líder de tu sala.")) : null,
+    yo ? h("p", { class: "fdueno" }, (cambioPuesto(yo.id) > 0 ? "Subes " + cambioPuesto(yo.id) + (cambioPuesto(yo.id) === 1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : cambioPuesto(yo.id) < 0 ? "Bajas " + (-cambioPuesto(yo.id)) + (cambioPuesto(yo.id) === -1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : "") + (lider && lider.id !== yo.id ? "Lidera " + lider.nombre + " con " + lider.tot + " puntos." : "Vas líder de tu sala.")) : null,
     h("button", { class: "btn primary", type: "button", onclick: () => { cerrar(); vista = "cla"; render(); } }, "Ver la clasificación"));
-  const cerrar = abrirPanel("Resumen de la J" + ult, cuerpo, { ancho: false });
+  const cerrar = abrirPanel("Resumen de la " + wDe(ult), cuerpo, { ancho: false });
 }
 
 /* ---------- Ficha de jugador ---------- */
@@ -1338,8 +1381,8 @@ function abrirFicha(pid) {
     h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala.") : "Está libre en tu sala."),
     filas.length ? h("div", { class: "tw" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),
-      h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, "J" + f.n), h("td", {}, f.jug + f.jugAp), h("td", {}, f.gan + f.ganAp), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
-    h("p", { class: "muted", style: "margin:8px 0 0" }, "Los puntos cuentan desde la jornada " + INI() + "."));
+      h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, wDe(f.n)), h("td", {}, f.jug + f.jugAp), h("td", {}, f.gan + f.ganAp), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
+    h("p", { class: "muted", style: "margin:8px 0 0" }, "Los puntos cuentan desde la " + wDe(INI()) + "."));
   abrirPanel(p.nombre, cuerpo);
 }
 
@@ -1357,22 +1400,22 @@ function efectivoDeFilas(n, filas) {
 }
 function verAli(uid, nombre) {
   const cerr = jornadasJuego().filter(j => cerrada(j));
-  if (!cerr.length) { toast("Las alineaciones de los demás se ven cuando la jornada se cierra."); return; }
+  if (!cerr.length) { toast("Las alineaciones de los demás se ven cuando la semana se bloquea (viernes 00:00)."); return; }
   const conRes = cerr.filter(j => tieneRes(j.n));
   let n = claSel !== "tot" && cerr.some(j => j.n === claSel) ? claSel : (conRes.length ? conRes : cerr).slice(-1)[0].n;
   const cuerpo = h("div", { class: "ali-ajena" });
   const pinta = async () => {
     const clave = uid + "-" + n;
     const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
-      cerr.map(x => h("button", { class: "jchip", type: "button", "aria-pressed": String(x.n === n), onclick: () => { n = x.n; pinta(); } }, "J" + x.n)));
+      cerr.map(x => h("button", { class: "jchip", type: "button", "aria-pressed": String(x.n === n), onclick: () => { n = x.n; pinta(); } }, wDe(x.n))));
     cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "Cargando…"));
     if (!aliAjenas[clave]) {
-      const r = await sb.from("alineaciones").select("jugador_id,rol,capitan").eq("user_id", uid).eq("jornada", n);
+      const r = await sb.from("alineacion_efectiva").select("jugador_id,rol,capitan").eq("user_id", uid).eq("jornada", n);
       if (r.error) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "No se pudo cargar la alineación.")); return; }
       aliAjenas[clave] = r.data;
     }
     const filas = aliAjenas[clave];
-    if (!filas.length) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, nombre + " no puso alineación en la J" + n + ".")); return; }
+    if (!filas.length) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, nombre + " no tenía alineación en la " + wDe(n) + ".")); return; }
     const ef = efectivoDeFilas(n, filas);
     const nota = (id, rolx) => {
       if (rolx === "titular") return ef.ausentes.includes(id) ? "No jugó" : tieneRes(n) ? ef.pts(id) + " pts" : "Sin resultados aún";
@@ -1381,7 +1424,7 @@ function verAli(uid, nombre) {
     const cartas = [...ef.tit.map(id => [id, "titular"]), ...ef.reservas.map(id => [id, "reserva"])].map(([id, rolx]) =>
       carta(id, { esCap: ef.cap === id, nota: nota(id, rolx), apagada: rolx === "reserva" && !ef.sustituye[id] }));
     cuerpo.replaceChildren(chips,
-      h("p", { class: "ali-total" }, tieneRes(n) ? h("span", {}, h("strong", {}, String(ef.total)), " puntos en la J" + n) : "La J" + n + " aún no tiene resultados."),
+      h("p", { class: "ali-total" }, tieneRes(n) ? h("span", {}, h("strong", {}, String(ef.total)), " puntos en la " + wDe(n)) : "La " + wDe(n) + " aún no tiene resultados."),
       h("div", { class: "list cartas" }, cartas));
   };
   abrirPanel("Alineación de " + nombre, cuerpo); pinta();
@@ -1409,7 +1452,7 @@ function cambioPuesto(uid) {
   const ahora = tablaPos("tot").find(u => u.id === uid), antes = tablaPos("tot", js[js.length - 2]).find(u => u.id === uid);
   return ahora && antes ? antes.pos - ahora.pos : null;
 }
-const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la jornada anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la jornada anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
+const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la semana anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la semana anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
 function vistaCla() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -1418,10 +1461,10 @@ function vistaCla() {
   const rows = tablaPos(claSel), yo = sesion.user.id;
   const btn = h("button", { class: "btn small", type: "button", onclick: async () => { await refrescarClasif(); render(); toast("Clasificación actualizada"); } }, "Actualizar");
   const cab = h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn);
-  if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la jornada " + INI() + " para empezar."));
+  if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la " + wDe(INI()) + " para empezar."));
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Clasificación por" },
     h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Total"),
-    js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = n; render(); } }, "J" + n)));
+    js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = n; render(); } }, wDe(n))));
   const cambios = claSel === "tot" ? new Map(rows.map(u => [u.id, cambioPuesto(u.id)])) : new Map();
   const fila = u => h("button", { class: "fila" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => verAli(u.id, u.nombre) },
     h("span", { class: "rank r" + u.pos }, String(u.pos)), avatar(u.nombre),
@@ -1440,24 +1483,24 @@ const nombreDia = f => { const d = new Date(f + "T12:00:00"); return DIAS[d.getD
 const partidosSemana = j => D.partidos.filter(m => m.fecha >= lunesDe(j) && m.fecha <= j.fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || (catDe(a.local) === catDe(b.local) ? 0 : catDe(a.local) === "S" ? -1 : 1) || (a.local < b.local ? -1 : 1));
 function vistaPar() {
   const js = jornadasJuego(); if (!js.length) return h("div", { class: "panel empty" }, "El calendario aún no está disponible.");
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = new Date(Date.now()).toISOString().slice(0, 10);
   if (jPar == null || !js.some(x => x.n === jPar)) jPar = (js.find(x => x.fin >= hoy) || js[js.length - 1]).n;
   const i = js.findIndex(x => x.n === jPar), j = js[i], cierr = cerrada(j), n = j.n;
   const todos = partidosSemana(j), finde = todos.filter(m => enFranja(m.fecha)), apl = todos.filter(m => !enFranja(m.fecha));
   const logueado = !!(sesion && perfil && perfil.sala_id);
-  const estado = n => { const r = (mis[n] || []).find(x => x.id === n); return r; };
-  const mio = (id, jn) => { const r = (mis[jn] || []).find(x => x.id === id); return r ? r.rol : null; };
+    const mio = (id, jn) => { const r = (mis[jn] || []).find(x => x.id === id); return r ? r.rol : null; };
   const suyos = tm => logueado ? plant.filter(id => pj.get(id) && pj.get(id).equipo_id === tm) : [];
   const chipsDe = (tm, hecho) => suyos(tm).map(id => { const r = mio(id, n); return h("span", { class: "tj " + (r || "sin"), title: r ? (r === "titular" ? "Titular en tu alineación" : "Reserva en tu alineación") : "No está en tu alineación" },
     pj.get(id).nombre.split(" ")[0] + " · " + (r === "titular" ? "titular" : r === "reserva" ? "reserva" : hecho ? "no alineado" : "sin alinear")); });
   const fila = m => { const hecho = m.goles_local != null, a = chipsDe(m.local, hecho), b = chipsDe(m.visitante, hecho);
-    return h("div", { class: "pm" }, h("div", { class: "enc" },
+    const mio_ = a.length || b.length;
+    return h("div", { class: "pm" + (mio_ ? " mio" : "") }, mio_ ? h("div", { class: "mio-tag" }, enFranja(m.fecha) ? (a.length + b.length === 1 ? "Juega un jugador tuyo" : "Juegan " + (a.length + b.length) + " jugadores tuyos") : "Juega un jugador tuyo · no puntúa") : null, h("div", { class: "enc" },
       h("div", { class: "l" + (hecho && m.goles_local > m.goles_visitante ? " w" : "") }, h("span", {}, eq.get(m.local) ? eq.get(m.local).corto : m.local), escudo(m.local)),
       h("div", { class: "m" }, hecho ? m.goles_local + " - " + m.goles_visitante : "vs"),
       h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, eq.get(m.visitante) ? eq.get(m.visitante).corto : m.visitante))),
       a.length || b.length ? h("div", { class: "tj-fila" }, a, b) : null); };
-  const grupos = lista => { const out = []; let dia = null, comp = null, caja = null;
-    for (const m of lista) {
+  const grupos = lista => { const out = []; let dia = null, comp = null;
+    for (const m of lista.filter(m => !parSoloMios || suyos(m.local).length || suyos(m.visitante).length)) {
       const c = nomComp(catDe(m.local), ligaDe(m.local), grupoDe(m.local));
       if (m.fecha !== dia) { dia = m.fecha; comp = null; out.push(h("h4", { class: "par-dia" }, nombreDia(m.fecha))); }
       if (c !== comp) { comp = c; out.push(h("h5", { class: "par-comp" }, c)); }
@@ -1465,18 +1508,21 @@ function vistaPar() {
     return out; };
   const conPartido = logueado ? new Set(finde.flatMap(m => [m.local, m.visitante]).flatMap(tm => suyos(tm))) : new Set();
   const sinAlinear = [...conPartido].filter(id => !mio(id, n));
-  const aviso = logueado ? (cierr ? h("p", { class: "par-aviso bloq" }, "Esta jornada está bloqueada: tu alineación ya no se puede cambiar. Puntúan los partidos de viernes a domingo.")
+  const bloqueo = logueado ? h("div", { class: "seg", role: "group", "aria-label": "Qué partidos ver", style: "margin:0 0 12px" },
+    h("button", { class: "btn", type: "button", "aria-pressed": String(!parSoloMios), onclick: () => { parSoloMios = false; render(); } }, "Todos"),
+    h("button", { class: "btn", type: "button", "aria-pressed": String(parSoloMios), onclick: () => { parSoloMios = true; render(); } }, "Con mis jugadores" + (conPartido.size ? " (" + conPartido.size + ")" : ""))) : null;
+  const aviso = logueado ? (cierr ? h("p", { class: "par-aviso bloq" }, "Esta semana está bloqueada: tu alineación ya no se puede cambiar. Puntúan los partidos de viernes a domingo.")
       : h("p", { class: "par-aviso" + (sinAlinear.length ? " warn" : "") },
-          "Tu alineación se bloquea el " + nombreDia(j.fecha) + " a las 00:00. " + (conPartido.size ? "Tienes " + conPartido.size + (conPartido.size === 1 ? " jugador con partido" : " jugadores con partido") + " este fin de semana" + (sinAlinear.length ? " y " + sinAlinear.length + (sinAlinear.length === 1 ? " sin alinear." : " sin alinear.") : ", todos alineados.") : "Ninguno de tus jugadores tiene partido este fin de semana.") + " ",
+          "Tu alineación se bloquea el " + nombreDia(j.fecha) + " a las 00:00" + (editable(j) ? "; hasta entonces puedes cambiarla. " : ". El lunes podrás cambiarla. ") + (conPartido.size ? "Tienes " + conPartido.size + (conPartido.size === 1 ? " jugador con partido" : " jugadores con partido") + " este fin de semana" + (sinAlinear.length ? " y " + sinAlinear.length + (sinAlinear.length === 1 ? " sin alinear." : " sin alinear.") : ", todos alineados.") : "Ninguno de tus jugadores tiene partido este fin de semana.") + " ",
           h("button", { class: "btn small", type: "button", onclick: () => { jSel = n; irA("ali"); } }, "Ir a Mi equipo")))
     : h("p", { class: "par-aviso" }, "Inicia sesión para ver cuáles de tus jugadores tienen partido y si están alineados.");
   const proxima = js.slice(i + 1).find(x => partidosSemana(x).some(m => enFranja(m.fecha)));
   const nav = h("div", { class: "par-nav" },
     h("button", { class: "btn small", type: "button", disabled: i === 0, "aria-label": "Semana anterior", onclick: () => { jPar = js[i - 1].n; render(); } }, "‹"),
-    h("div", { class: "par-tit" }, h("strong", {}, "Jornada " + n), h("span", {}, rangoJ(j))),
+    h("div", { class: "par-tit" }, h("strong", {}, wDe(n)), h("span", {}, rangoJ(j))),
     h("button", { class: "btn small", type: "button", disabled: i === js.length - 1, "aria-label": "Semana siguiente", onclick: () => { jPar = js[i + 1].n; render(); } }, "›"));
-  return h("div", {}, h("div", { class: "panel" }, h("h2", {}, "Próximos partidos"), nav, aviso,
-      finde.length ? grupos(finde) : h("div", { class: "empty" }, "No hay partidos programados de viernes a domingo en esta jornada.", proxima ? h("div", { style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", onclick: () => { jPar = proxima.n; render(); } }, "Ir a la próxima con partidos (J" + proxima.n + ")")) : null)),
+  return h("div", {}, h("div", { class: "panel" }, h("h2", {}, "Próximos partidos"), nav, aviso, bloqueo,
+      (parSoloMios ? !finde.some(m => suyos(m.local).length || suyos(m.visitante).length) : !finde.length) ? h("div", { class: "empty" }, parSoloMios ? "Ninguno de tus jugadores juega de viernes a domingo en esta semana." : "No hay partidos programados de viernes a domingo en esta semana.", proxima ? h("div", { style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", onclick: () => { jPar = proxima.n; render(); } }, "Ir a la próxima con partidos (" + wDe(proxima.n) + ")")) : null) : grupos(finde)),
     apl.length ? h("div", { class: "panel aplazados" }, h("h3", { style: "margin:0 0 4px" }, "Entre semana: no puntúan"), h("p", { class: "muted", style: "margin:0 0 6px" }, "Partidos aplazados o sueltos de lunes a jueves. Cuentan para la clasificación de la liga y las estadísticas de los jugadores, pero no dan puntos."), grupos(apl)) : null);
 }
 
@@ -1561,23 +1607,25 @@ function vistaJug() {
   sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
   const cuenta = h("span", { class: "cuenta-jug", "aria-live": "polite" });
   const vacio = h("tr", { class: "sin-res", hidden: true }, h("td", { colspan: "8" }, "Ningún jugador coincide con la búsqueda."));
-  const trs = rows.map(({ p, s, pos }) => { const tr = h("tr", { "data-q": sinAcentos(p.nombre) },
+  const trs = rows.map(({ p, s, pos }) => { const tuyo = plant.includes(p.id), de = !tuyo && ocupados[p.id]; const tr = h("tr", { "data-q": sinAcentos(p.nombre), "data-mio": tuyo ? "1" : "", class: tuyo ? "tuyo" : "" },
     h("td", { class: "pos" }, String(pos)),
-    h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { class: "nj", title: "Ver ficha", onclick: () => abrirFicha(p.id) }, p.nombre))),
+    h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { class: "nj", title: "Ver ficha", onclick: () => abrirFicha(p.id) }, p.nombre), tuyo ? h("span", { class: "tag tuyo-tag" }, "Tuyo") : de ? h("span", { class: "dueno-tag", title: "En la plantilla de " + de }, de) : null)),
     h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", { style: "font-weight:700" }, valDe(p.id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)); return tr; });
   const filtrar = () => {
     const toks = sinAcentos(qJug).split(/\s+/).filter(Boolean); let n = 0;
-    trs.forEach(tr => { const ok = toks.every(t => tr.dataset.q.includes(t)); tr.hidden = !ok; if (ok) n++; });
+    trs.forEach(tr => { const ok = toks.every(t => tr.dataset.q.includes(t)) && (!jugSoloMios || tr.dataset.mio); tr.hidden = !ok; if (ok) n++; });
     vacio.hidden = n > 0; cuenta.textContent = toks.length ? n + " de " + trs.length : trs.length + " jugadores";
   };
   const buscar = h("input", { id: "bj", type: "search", class: "buscar-jug", placeholder: "Buscar jugador por nombre…", autocomplete: "off", spellcheck: "false", "aria-label": "Buscar jugador por nombre", value: qJug });
   buscar.oninput = () => { qJug = buscar.value; filtrar(); };
-  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", { title: "Puesto según el orden elegido" }, "#"), h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "Val"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
+  const soloMios = sesion && plant.length ? h("label", { class: "chk" }, h("input", { id: "jsm", type: "checkbox", checked: jugSoloMios }), " Solo mis jugadores (" + plant.length + ")") : null;
+  if (soloMios) soloMios.querySelector("input").onchange = e => { jugSoloMios = e.target.checked; filtrar(); };
+  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", { title: "Puesto según el orden elegido" }, "#"), h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "Val"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts " + wDe(INI()) + "+"))),
     h("tbody", {}, trs, vacio));
   filtrar();
   return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel),
-    h("div", { class: "buscador" }, buscar, cuenta), h("div", { class: "tw" }, t),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los resultados de toda la liga (% de victorias ajustado por partidos jugados). PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
+    h("div", { class: "buscador" }, buscar, cuenta), soloMios, h("div", { class: "tw" }, t),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los resultados de toda la liga (% de victorias ajustado por partidos jugados). PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la " + wDe(INI()) + "."));
 }
 
 /* ---------- Admin ---------- */
@@ -1645,20 +1693,20 @@ function vistaReg() {
     h("div", { class: "panel" }, h("h2", {}, "Reglas"),
       h("ul", { class: "rules" },
         h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
-        h("li", {}, "Cada jornada eliges 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
+        h("li", {}, "Tu alineación son 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
         h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
-        h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
-        h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
+        h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa semana. Sustituye a uno solo."),
+        h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa semana valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
         h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
-        D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de la Superdivisión y de la División de Honor, mezclados como quieras. Cada partido cuenta en la jornada (semana) en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
-        h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
-        h("li", {}, "Cada jornada es una semana, de lunes a domingo, y es la misma para todas las ligas. La alineación se puede cambiar hasta el viernes a las 00:00 y queda bloqueada hasta el lunes."),
+        D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de la Superdivisión y de la División de Honor, mezclados como quieras. Cada partido cuenta en la semana en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
+        h("li", {}, "El juego empieza en la " + wDe(INI()) + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
+        h("li", {}, "Cada jornada es una semana del año (W51, W52, W53, W01…), de lunes a domingo, igual para todas las ligas. No programas cada semana: tu alineación vale hasta que la cambies. Puedes cambiarla de lunes a viernes a las 00:00; de viernes a lunes queda bloqueada y se repite la semana siguiente. Las semanas pasadas se pueden consultar."),
         h("li", {}, "Solo puntúan los partidos jugados de viernes a domingo. Los de lunes a jueves (aplazados o sueltos) no dan puntos, pero sí cuentan en las estadísticas de los jugadores y en la clasificación de su liga. En la pestaña Partidos ves qué se juega cada fin de semana."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
-        h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
-        h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada jornada se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
-        h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la jornada. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
+        h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la semana se bloquea (viernes 00:00)."),
+        h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada semana se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
+        h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la semana. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
         h("li", {}, "Cada jugador solo puede estar en la plantilla de un entrenador de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,

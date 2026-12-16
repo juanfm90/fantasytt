@@ -128,3 +128,14 @@ Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supa
 - Pestaña **Partidos**: lo que se juega cada fin de semana en todas las categorías, con tus jugadores marcados (titular, reserva o sin alinear).
 - Las subastas de cada tanda cierran el martes a las 00:00, para dar tiempo a cargar los resultados del domingo. Las subastas ya abiertas conservan su fecha.
 - **Al ejecutar el SQL 19** se borran las alineaciones de la J9 en adelante y los resultados de la J8 en adelante. Después, lanza el workflow de resultados con jornadas `7 8`.
+
+## Semanas del año y alineación que se arrastra (supabase/20_alineacion_semanal.sql)
+
+- La jornada del juego se muestra como semana ISO del año: W51, W52, W53, W01… (la Liga conserva sus propias jornadas J1…J18).
+- No hay que programar cada semana: la alineación que pones vale hasta que la cambies. Una semana sin alineación propia repite la anterior (`alineacion_efectiva`).
+- Se edita de lunes 00:00 a viernes 00:00 (Madrid). De viernes a lunes queda bloqueada. Mi equipo muestra la semana en curso y un historial de solo consulta de las anteriores; «Resultados de la última semana» recoge lo que sumó cada jugador.
+- Al vender o traspasar a un jugador desaparece de la alineación vigente y de las futuras; las semanas cerradas conservan su historial.
+- Partidos: los encuentros con jugadores tuyos salen destacados en naranja (titular, reserva o sin alinear) y se puede filtrar «Con mis jugadores».
+- Jugadores: tus jugadores aparecen resaltados con la etiqueta «Tuyo», con filtro «Solo mis jugadores».
+- Mercado: lo que otros entrenadores de tu sala han puesto en venta aparece arriba, con compra directa, y la pestaña muestra cuántas ofertas hay.
+- Ejecuta el SQL 20 después del 19. Las alineaciones ya existentes se marcan como fijadas y siguen valiendo.
