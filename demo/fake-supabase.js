@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v9";
+const D = window.DATOS, KEY = "fantasy-demo-db-v10";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -15,22 +15,26 @@ const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && 
 const catEq = id => { const e = equipos.find(x => x.id === id); return e && e.categoria === "H" ? "H" : "S"; };
 const precioJ = pid => { const p = jugadores.find(x => x.id === pid), b = precioDe(valDe(pid)); return p && catEq(p.equipo_id) === "H" ? Math.round(b * AJ.honor_precio_pct / 100 / 100) * 100 : b; };
 
-/* Jornadas del juego = semanas (igual que supabase/14_division_honor.sql). */
-const FIN = [[1, "2026-10-11"], [2, "2026-10-25"], [3, "2026-10-31"], [4, "2026-11-01"], [5, "2026-11-15"], [6, "2026-11-22"], [7, "2026-12-10"], [8, "2027-01-06"], [9, "2027-01-10"],
-  [10, "2027-01-17"], [11, "2027-01-24"], [12, "2027-01-31"], [13, "2027-02-21"], [14, "2027-02-28"], [15, "2027-03-07"], [16, "2027-03-14"], [17, "2027-04-04"], [18, "2027-04-11"],
-  [19, "2027-04-18"], [20, "2027-04-25"], [21, "2027-05-02"], [22, "2027-06-30"]];
+/* Jornadas del juego (supabase/19_semanas.sql): hasta la J7 las antiguas; desde la J8, una semana (lunes a domingo). Cierre el viernes 00:00, fin el domingo. */
+const FIN = [[1, "2026-10-11"], [2, "2026-10-25"], [3, "2026-10-31"], [4, "2026-11-01"], [5, "2026-11-15"], [6, "2026-11-22"], [7, "2026-12-13"]];
+const sumaDias = (f, d) => new Date(Date.parse(f + "T12:00:00Z") + d * 864e5).toISOString().slice(0, 10);
+for (let k = 0; k < 28; k++) FIN.push([8 + k, sumaDias("2026-12-20", 7 * k)]);
 const semanaDe = f => (FIN.find(x => f <= x[1]) || FIN[FIN.length - 1])[0];
-const CIERRE = { 10: "2027-01-16", 11: "2027-01-22", 12: "2027-01-28", 13: "2027-02-20", 14: "2027-02-26", 15: "2027-03-06", 16: "2027-03-12", 17: "2027-04-02", 18: "2027-04-10", 19: "2027-04-16", 20: "2027-04-23", 21: "2027-05-01", 22: "2027-05-07" };
+const enFranja = f => { const d = new Date(f + "T12:00:00Z").getUTCDay(); return d === 0 || d >= 5; };
+const madrid = f => f + (f >= "2027-03-28" && f < "2027-10-31" ? "T00:00:00+02:00" : "T00:00:00+01:00");
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: "S", grupo: null }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion }));
 const jornadas = FIN.map(([n, fin]) => {
-  const fecha = n >= 10 ? CIERRE[n] : D.jornadas.find(x => x.n === n).fecha;
-  return { n, fecha, fin, cierre: new Date((n === 8 ? D.jornadas.find(x => x.n === 9).fecha : fecha) + "T00:00:00+01:00").toISOString() };
+  const fecha = n >= 8 ? sumaDias(fin, -2) : D.jornadas.find(x => x.n === n).fecha;
+  return { n, fecha, fin, cierre: new Date(madrid(fecha)).toISOString() };
 });
-const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5], semana: m[0] < 8 ? m[0] : semanaDe(m[1]) }));
+const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5], semana: semanaDe(m[1]) }));
 const resultados = [];
-for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] || "" });
+for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) {   // los partidos del 11 dic (J8 antigua) caen en la J7
+  const n = Math.min(+j, 7), r = resultados.find(x => x.jornada === n && x.jugador_id === pid);
+  if (r) { r.jugados += v[0]; r.ganados += v[1]; r.racha = ((r.racha || "") + (v[2] || "")).slice(-4); } else resultados.push({ jornada: n, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] || "", jug_ap: 0, gan_ap: 0 });
+}
 
 /* ---------- División de Honor de ejemplo ---------- */
 /* Los equipos son los reales; los jugadores, calendarios y resultados son INVENTADOS (semilla fija) solo para probar la demo. */
@@ -157,7 +161,7 @@ const auth = {
 };
 
 /* ---------- Consultas ---------- */
-const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
+const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && enFranja(m.fecha) && (m.local === eqId || m.visitante === eqId));
 function puntos() {
   if (!miSala()) return [];
   const o = {}, grupos = {};
@@ -181,7 +185,7 @@ function puntos() {
 /* ---------- Liberación por tandas y subastas (supabase/16_liberacion_subastas.sql) ---------- */
 // Para probar el paso del tiempo: añade ?ahora=2027-01-08T10:00 al enlace de la demo (demo.html?ahora=...#sala=...).
 const ahora = () => { const m = /ahora=([^&#]+)/.exec(location.search + location.hash); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; return isFinite(t) ? t : Date.now(); };
-const tCierra = k => { const j = jornadas.find(x => x.n === AJ.jornada_inicio + k - 1); return j ? new Date(j.fin + "T00:00:00+01:00").getTime() + 864e5 : null; };
+const tCierra = k => { const j = jornadas.find(x => x.n === AJ.jornada_inicio + k - 1); return j ? new Date(madrid(j.fin)).getTime() + 2 * 864e5 : null; };
 const tAbre = k => k <= 1 ? -Infinity : tCierra(k - 1);
 const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 if (!db.lib) {

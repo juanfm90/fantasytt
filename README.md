@@ -120,3 +120,11 @@ Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supa
 - El vendedor cobra el precio completo (se apunta en `ventas` como pérdida = lo que pagó − precio, que puede ser negativa) y recibe un aviso en la campana. El jugador sale de sus alineaciones abiertas; las jornadas cerradas conservan su historial.
 - La exclusividad por sala se mantiene (el jugador pasa de un dueño a otro). Si el vendedor lo vende al banco, la oferta se retira sola.
 - Las ofertas son visibles solo para la sala del vendedor (se leen con `ofertas_sala()`; la tabla no es accesible directamente).
+
+## Jornadas semanales (supabase/19_semanas.sql)
+
+- Desde la J8 cada jornada es una semana (lunes a domingo), igual para todas las ligas. La alineación se cierra el viernes a las 00:00 (Madrid) y queda bloqueada hasta el lunes.
+- Solo puntúan los partidos de viernes a domingo. Los de lunes a jueves cuentan para las estadísticas del jugador (columnas `jug_ap` y `gan_ap` de `resultados`, usadas en PJ/PG y valoración) y para la clasificación de la liga, pero no dan puntos ni hacen entrar al reserva. En la Liga salen sombreados con «no puntúa: partido aplazado».
+- Pestaña **Partidos**: lo que se juega cada fin de semana en todas las categorías, con tus jugadores marcados (titular, reserva o sin alinear).
+- Las subastas de cada tanda cierran el martes a las 00:00, para dar tiempo a cargar los resultados del domingo. Las subastas ya abiertas conservan su fecha.
+- **Al ejecutar el SQL 19** se borran las alineaciones de la J9 en adelante y los resultados de la J8 en adelante. Después, lanza el workflow de resultados con jornadas `7 8`.
