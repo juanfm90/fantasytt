@@ -89,3 +89,7 @@ no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar e
 - Orden de SQL: 12, 13 y después `14_division_honor.sql` (borra las alineaciones de jornadas 10 o posteriores).
 - Cargar datos: workflow *Actualizar resultados* con las jornadas del juego (p. ej. `1 2 3 4 5 6 7 8` para el histórico de Honor, `categoria` = `H`). Primero con `aplicar` desmarcado y revisa el informe.
 - `python3 scripts/hacer_demo.py` regenera `demo.html` (los datos de Honor de la demo son inventados).
+
+## Fichajes exclusivos por sala
+
+Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supabase/15_exclusividad.sql`). Si lo vende, queda libre y recupera la mitad de lo pagado. Los fichajes del administrador no cuentan. Si dos entrenadores fichan a la vez, el segundo recibe el aviso de que ya está fichado y el mercado se refresca. El script de SQL borra las plantillas, alineaciones y ventas actuales.
