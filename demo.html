@@ -443,7 +443,6 @@ let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
 let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
-let miembros = [];     // ids de los miembros de mi sala
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let confVenta = null;  // jugador pendiente de confirmar venta
@@ -571,11 +570,6 @@ async function cargarSaldo() {
 async function refrescarClasif() {
   const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
   if (!c.error) clasif = c.data;
-  // Miembros de mi sala (incluye a quien aún no tiene puntos), para calcular mi posición.
-  if (perfil && perfil.sala_id) {
-    const m = await sb.from("perfiles").select("id").eq("sala_id", perfil.sala_id);
-    if (!m.error) miembros = m.data.map(x => x.id);
-  }
 }
 
 /* ---------- Cabecera ---------- */
@@ -761,7 +755,6 @@ const SVG_ENTRENADOR = `<svg viewBox="0 0 120 130" aria-hidden="true">
 function entrenador() {
   const por = new Map();
   const uid = sesion ? sesion.user.id : null;
-  for (const id of miembros) por.set(id, 0);
   for (const r of clasif) por.set(r.user_id, (por.get(r.user_id) || 0) + Number(r.puntos));
   const mios = por.get(uid) || 0;
   if (uid && !por.has(uid)) por.set(uid, 0);
