@@ -265,7 +265,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .entrenador .huecos{display:flex;gap:6px}
 .entrenador .huecos i{width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.4)}
 .entrenador .medallas small{color:#b9c8de;font-size:.78rem}
-@media (max-width:360px){.carta .der{display:none}}
+@media (max-width:320px){.carta .der{display:none}}
 @media (max-width:640px){.entrenador{grid-template-columns:minmax(0,1fr)}.entrenador .figura{width:68px;height:68px}}
 .carta .coste{text-align:center;font:800 .86rem/1.2 var(--font);font-variant-numeric:tabular-nums;margin:0 3px;padding:3px 4px;border-radius:7px;background:rgba(0,0,0,.12)}
 .carta .coste small{font-weight:600;font-size:.7rem;opacity:.85}
@@ -471,6 +471,27 @@ tr.tuyo td{background:rgba(255,138,43,.14)}tr.tuyo td:first-child{box-shadow:ins
 ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--table);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;max-width:calc(100% - 32px);z-index:30;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---- Móviles estrechos (≈360 px): menos márgenes para que las cartas respiren y nada se solape ---- */
+@media (max-width:420px){
+ :root{--gut:max(10px,env(safe-area-inset-left,0px))}
+ .wrap{padding-right:max(10px,env(safe-area-inset-right,0px))}
+ .panel{padding:14px}
+ .cancha{padding:10px 6px 12px}
+ .mesa{border-width:3px}
+ .lado{padding:8px 6px 10px;gap:10px 6px}
+ .lado.M{padding-right:6px}.lado.F{padding-left:6px}
+ .carta{padding:9px 7px 8px;gap:6px}
+ .carta .cab2{padding:2px 1px 0;gap:3px}
+ .carta .izq{min-width:0}
+ .carta .val{font-size:1.7rem}.carta.v3 .val{font-size:1.4rem}
+ .carta .vr{gap:3px;height:1.8rem}.carta .vr .racha{width:17px;height:17px}.carta .vr .racha svg{width:11px;height:11px}
+ .carta .der{flex:none}.carta .der .esc{width:27px;height:27px}
+ .carta .der .hon{font-size:.42rem;letter-spacing:.04em;padding:1px 2px}
+ .carta .cat{font-size:.56rem;padding:1px 5px}
+ .tab{font-size:.6rem}
+ .tab span{letter-spacing:-.01em}
+}
 </style>
 </head>
 <body>
