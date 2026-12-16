@@ -149,7 +149,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  .lado h3{grid-column:1/-1}
  .lado.M{padding-right:10px;padding-bottom:16px}.lado.F{padding-left:10px;padding-top:16px}
  .lado.F{padding-top:24px}
- .carta .est b{font-size:.8rem}.carta .nom{font-size:.82rem;hyphens:auto}.carta .val{font-size:2rem}.carta .eqc{overflow-wrap:normal;max-width:60px;font-size:.58rem}
+ .carta .est b{font-size:.8rem}.carta .nom{font-size:.82rem;hyphens:auto}.carta .val{font-size:1.9rem}.carta.v3 .val{font-size:1.5rem}.carta .vr{height:1.95rem}.carta .der .esc{width:30px;height:30px}.carta .vr{gap:4px}.carta .cab2{gap:4px}
  .lado.M{padding-bottom:22px}
 }
 .jug .pie{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;min-width:0}
@@ -171,8 +171,8 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  background:radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.8),transparent 55%),linear-gradient(165deg,#fff0a6,#ffc933 45%,#d98f00)}
 .carta.oro::before{border-width:2.5px}
 .carta.oro .val{text-shadow:0 1px 0 rgba(255,255,255,.7),0 0 10px rgba(255,255,255,.6)}
-.carta.oro::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);pointer-events:none;animation:brillo 4.5s ease-in-out infinite}
-@keyframes brillo{0%,55%{left:-60%}100%{left:130%}}
+.carta.oro::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),transparent);transform:skewX(-18deg);pointer-events:none;animation:brillo 16s ease-in-out infinite}
+@keyframes brillo{0%,88%{left:-60%}100%{left:130%}}
 @media (prefers-reduced-motion:reduce){.carta.oro::after{animation:none;display:none}}
 .carta.plata{--b1:#ffffff;--b2:#aebdd2;--tx:#101c2c;--ln:rgba(20,40,70,.55);--win:#0b6b45;
  background:radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.95),transparent 55%),linear-gradient(165deg,#fbfdff,#c3cfdf 50%,#8fa1ba)}
@@ -185,14 +185,15 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.azul .cat{color:#24303f}
 .carta .cab2{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;min-width:0;padding:2px 3px 0}
 .carta .izq{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-.carta .vr{display:flex;align-items:center;gap:6px}
+.carta .vr{display:flex;align-items:center;gap:6px;height:2.2rem}
 .carta .vr .racha{margin-left:0;width:20px;height:20px}.carta .vr .racha svg{width:13px;height:13px}
 .carta .val{font:900 2.3rem/.95 var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .carta .cat{font:800 .62rem var(--font);letter-spacing:.1em;padding:1px 6px;border-radius:999px;background:var(--cat);color:#fff}
 .carta .der{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
-.carta .der .esc{width:36px;height:36px;border:2px solid var(--ln)}
-.carta .eqc{font:800 .62rem var(--font);letter-spacing:.04em;text-align:center;overflow-wrap:anywhere;max-width:70px}
-.carta .nom{text-align:center;font:800 .92rem/1.15 var(--font);overflow-wrap:anywhere;min-height:2.3em;display:flex;align-items:center;justify-content:center;padding:5px 4px;border-top:1.5px solid var(--ln);border-bottom:1.5px solid var(--ln);margin:0 3px}
+.carta .der .esc{width:34px;height:34px;border:2px solid var(--ln)}
+.carta.v3 .val{font-size:1.75rem}
+.carta .nom{flex:1 1 auto;text-align:center;font:800 .92rem/1.15 var(--font);overflow-wrap:anywhere;min-height:3.6em;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:5px 4px;border-top:1.5px solid var(--ln);border-bottom:1.5px solid var(--ln);margin:0 3px}
+.carta .nom .club{font:600 .68rem/1.15 var(--font);opacity:.8;overflow-wrap:anywhere}
 .carta .ests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 3px}
 .carta .est{display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 0}
 .carta .est+.est{border-left:1px solid var(--ln)}
@@ -202,6 +203,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.capi::before{border:3px solid #ff9f1a;inset:4px}
 .carta.azul.capi::before{border-color:#ffd24d}
 .carta .strip{background:var(--soft);border-radius:7px;padding:3px 6px;text-align:center;font-size:.74rem;line-height:1.25;margin:0 3px;min-width:0;overflow-wrap:anywhere}
+.carta .strip{box-sizing:border-box;min-height:calc(2.5em + 6px);display:flex;align-items:center;justify-content:center}
 .carta .strip .t{color:inherit;opacity:.8}.carta .strip .stop{font-weight:700;color:#a02020}
 .carta.azul .strip .stop{color:#ffb4b4}
 .carta .pts.win{color:var(--win)}.carta .pts.zero{color:inherit;opacity:.75}
@@ -234,9 +236,13 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .entrenador .huecos{display:flex;gap:6px}
 .entrenador .huecos i{width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.4)}
 .entrenador .medallas small{color:#b9c8de;font-size:.78rem}
+@media (max-width:360px){.carta .der{display:none}}
 @media (max-width:640px){.entrenador{grid-template-columns:minmax(0,1fr)}.entrenador .figura{width:68px;height:68px}}
 .carta .coste{text-align:center;font:800 .86rem/1.2 var(--font);font-variant-numeric:tabular-nums;margin:0 3px;padding:3px 4px;border-radius:7px;background:rgba(0,0,0,.12)}
 .carta .coste small{font-weight:600;font-size:.7rem;opacity:.85}
+.carta .strip.hueco{visibility:hidden}
+.carta.apagada{opacity:.5;filter:grayscale(.55)}
+.carta .coste.rojo{color:#b3141c;background:rgba(255,255,255,.8)}
 .carta.azul .coste{background:rgba(255,255,255,.14)}
 .leyenda{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.8rem;color:var(--muted)}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
@@ -705,20 +711,20 @@ async function copiar(n) {
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, val), h("span", {}, lab));
-  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.botonCap ? " tienecap" : ""), "data-nivel": niv },
+  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.botonCap ? " tienecap" : "") + (v >= 100 ? " v3" : "") + (o.apagada ? " apagada" : ""), "data-nivel": niv },
     h("div", { class: "cab2" },
       h("div", { class: "izq" },
         h("div", { class: "vr" }, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] }, String(v)), iconoRacha(id)),
         h("div", { class: "cat" }, sx === "F" ? "FEM" : "MASC"),
         o.botonCap || null),
-      h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null, h("span", { class: "eqc" }, p ? eq.get(p.equipo_id).corto : ""))),
-    h("div", { class: "nom" }, p ? p.nombre : id),
+      h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null)),
+    h("div", { class: "nom" }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la jornada " + INI())),
-    o.coste ? h("div", { class: "coste" }, o.coste) : null,
+    o.coste ? h("div", { class: "coste" + (o.apagada ? " rojo" : "") }, o.coste) : null,
     o.esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
-    o.nota ? h("div", { class: "strip" }, o.nota) : null,
+    o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, "\u00a0") : null,
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null);
 }
 
@@ -867,8 +873,8 @@ function picker() {
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
       const tope = topeEquipo(p.id), precio = DINERO() ? precioDe(valDe(p.id)) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
-      return carta(p.id, { coste: DINERO() ? h("span", {}, eur(precio)) : null,
-        nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : falta > 0 ? h("span", { class: "stop" }, "Te faltan " + eur(falta)) : null,
+      return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0,
+        nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
         acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0, onclick: () => fichar(p.id) }, "Fichar")] });
     }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
   };
