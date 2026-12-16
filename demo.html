@@ -785,7 +785,7 @@ const quedan = iso => { const ms = new Date(iso) - Date.now(), d = Math.floor(ms
 async function pujar(pid) {
   const s = enSubasta(pid), v = Math.round(Number(pujaIn[pid]));
   if (!s) return;
-  if (!Number.isFinite(v) || v <= s.minimo) { toast("La puja tiene que superar el valor del jugador (" + eur(s.minimo) + ")."); return; }
+  if (!Number.isFinite(v) || v <= s.minimo) { toast("La puja tiene que superar el valor del jugador (" + eur(s.minimo) + ")" + (Number.isFinite(v) ? " y has puesto " + eur(v) : ". Escribe un importe") + "."); return; }
   if (await op(async () => (await sb.rpc("pujar", { pid, cantidad: v })).error)) {
     delete pujaIn[pid]; await Promise.all([cargarMercado(), cargarSaldo()]); toast("Puja de " + eur(v) + " guardada por " + pj.get(pid).nombre + "."); render();
   } else { await Promise.all([cargarMercado(), cargarSaldo()]); render(); }
@@ -1080,11 +1080,12 @@ function panelSubastas(lleno) {
     const tope = topeEquipo(s.jugador_id), dueno = ocupados[s.jugador_id], min = s.minimo;
     const inp = h("input", { type: "number", min: min + 100, step: 100, inputmode: "numeric", "aria-label": "Tu puja en euros", value: pujaIn[s.jugador_id] != null ? pujaIn[s.jugador_id] : (s.mi_puja ? s.mi_puja + 1000 : min + 1000) });
     inp.oninput = e => { pujaIn[s.jugador_id] = e.target.value; };
-    inp.onkeydown = e => { if (e.key === "Enter") pujar(s.jugador_id); };
+    const lanzar = () => { pujaIn[s.jugador_id] = inp.value; pujar(s.jugador_id); };   // lee el importe del cuadro al pulsar
+    inp.onkeydown = e => { if (e.key === "Enter") lanzar(); };
     return carta(s.jugador_id, { reservaNota: true, fichada: !!dueno, coste: h("span", {}, "Valor " + eur(min)),
       nota: dueno ? h("span", { class: "stop" }, "Fichado por " + dueno) : h("span", {}, s.mi_puja ? "Tu puja: " + eur(s.mi_puja) : "Cierra " + fmtCorta(s.cierra)),
       acc: dueno ? [] : [inp,
-        h("button", { class: "fichar", type: "button", disabled: busy || (tope && !s.mi_puja) || (lleno && !s.mi_puja), onclick: () => pujar(s.jugador_id) }, s.mi_puja ? "Subir puja" : "Pujar"),
+        h("button", { class: "fichar", type: "button", disabled: busy || (tope && !s.mi_puja) || (lleno && !s.mi_puja), onclick: lanzar }, s.mi_puja ? "Subir puja" : "Pujar"),
         s.mi_puja ? h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => retirarPuja(s.jugador_id) }, "Retirar") : null] });
   });
   const lin = { ganada: m => "Ganaste a " + m.n + " por " + eur(m.i) + ".", perdida: m => "Perdiste la subasta de " + m.n + " (tu puja: " + eur(m.i) + ").", sin_plaza: m => "No pudiste fichar a " + m.n + ": tu plantilla estaba llena o tenías el tope de su equipo." };
