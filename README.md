@@ -1,4 +1,4 @@
-# Table Tenis Fantasy
+# Table Tennis Fantasy
 
 Juego tipo Comunio con los jugadores de la Superdivisión masculina de tenis de mesa 2026-27.
 
