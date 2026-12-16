@@ -375,6 +375,11 @@ button.libre:disabled{opacity:.5;cursor:default}
 .hoja-it.cand .tile{width:52px;height:60px;flex:none}
 .hoja-it.cand .tile b{font:900 1.35rem/1 var(--font)}
 .hoja-it.cand .tile small{font:800 .58rem/1 var(--font);color:var(--lab)}
+.of-form{display:grid;gap:12px;padding:4px 2px 8px}
+.of-form p{margin:0}
+.of-form .precio-of{width:100%;box-sizing:border-box;min-height:48px;padding:0 34px 0 14px;border-radius:12px;border:1.5px solid var(--accent);background:#0A271E;color:var(--fg);font:800 1.05rem var(--font);text-align:left}
+.of-form .btn-grande{min-height:48px;border-radius:12px;border:0;background:var(--accent);color:#1a0d00;font:800 1rem var(--font);cursor:pointer;width:100%}
+.of-form .btn-grande[disabled]{opacity:.5}
 .hoja-vacio{margin:8px 4px;color:var(--muted);font:500 .9rem/1.4 var(--font)}
 .hoja-tit b{display:block;font:800 1.05rem var(--font)}.hoja-tit small{color:var(--muted)}
 .sup-box{position:relative;margin-top:8px;border:1.5px dashed #3A7A62;border-radius:14px;padding:12px 4px 4px;min-width:0}
@@ -1393,7 +1398,9 @@ function vistaAli() {
     its.push({ ic: "card", t: "Ver ficha", d: "Estadísticas y partidos de la temporada.", onclick: () => abrirFicha(id) });
     if (DINERO()) {
       its.push({ sep: true });
-      its.push({ ic: "tag", t: "Ofrecer a tu sala", d: "Tú pones el precio; el primero que paga se lo queda.", onclick: () => irA("mer") });
+      const of = ofertas.find(o => o.vendedor_id === sesion.user.id && o.jugador_id === id);
+      its.push(of ? { ic: "tag", t: "Retirar de la venta · " + eur(of.precio), d: "Está ofrecido a tu sala. Deja de estar a la venta.", onclick: () => retirarOferta(id) }
+        : { ic: "tag", t: "Ofrecer a tu sala", d: "Tú pones el precio; el primero que paga se lo queda.", onclick: () => abrirOferta(id) });
       let conf = false;
       its.push({ ic: "bank", t: "Vender al banco · " + eur(ventaDe(id)), d: "Recibes la mitad de su precio al instante.", peligro: true, sinCerrar: true,
         onclick: b => { if (!conf) { conf = true; b.querySelector("b").textContent = "¿Seguro? Vender por " + eur(ventaDe(id)); b.querySelector("small").textContent = "Toca otra vez para confirmar. No se puede deshacer."; } else { b.closest(".hoja-fondo").remove(); despedir(id); } } });
@@ -1545,8 +1552,7 @@ function vistaMer() {
       info, lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
-      h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")),
-    panelTraspasos(lleno));
+      h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")));
 }
 
 
@@ -1565,6 +1571,21 @@ async function cargarOfertas() {
   if (!r.error && Array.isArray(r.data)) ofertas = r.data;   // sin el SQL 18 simplemente no hay módulo
 }
 const limitesOferta = pid => { const n = precioJ(pid); return { min: Math.ceil(n / 2), max: n * 3 }; };
+/* Hoja para poner precio a un jugador y ofrecerlo al resto de la sala. */
+function abrirOferta(id) {
+  const p = pj.get(id); if (!p) return;
+  const { min, max } = limitesOferta(id);
+  const inp = h("input", { type: "text", inputmode: "numeric", class: "precio-of", id: "of-precio", "aria-label": "Precio de venta de " + p.nombre, value: String(precioOferta[id] != null ? precioOferta[id] : precioJ(id)) });
+  inp.oninput = () => { precioOferta[id] = inp.value; };
+  let cerrar = null;
+  const ir = () => { cerrar(); ofrecerJugador(id, inp.value); };
+  inp.onkeydown = e => { if (e.key === "Enter") ir(); };
+  cerrar = abrirHoja("Ofrecer a tu sala", h("div", { class: "hoja-tit" }, h("b", {}, p.nombre), h("small", {}, "Valor " + eur(precioJ(id)))), [
+    { nodo: h("div", { class: "of-form" },
+      h("p", { class: "muted" }, "El primero de tu sala que pague tu precio se lo queda y tú cobras el importe completo. El precio va de " + eur(min) + " a " + eur(max) + "."),
+      h("label", { class: "inp-eur" }, inp),
+      h("button", { class: "btn-grande", type: "button", disabled: busy, onclick: ir }, "Poner en venta")) }]);
+}
 async function ofrecerJugador(pid, valor) {
   const precio = Math.round(Number(String(valor).replace(/\./g, "").replace(",", ".")));
   const { min, max } = limitesOferta(pid);
@@ -1611,36 +1632,8 @@ function panelOfertas(lleno) {
   };
   return seccionMer("intercambio", "swap", "Intercambio", "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda.",
     ajenas.length ? h("span", { class: "sm-chip" }, ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
-    ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."),
-    panelTraspasos(lleno));
+    ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."));
 }
-function panelTraspasos(lleno) {
-  if (!DINERO() || !sesion || !perfil || perfil.es_admin) return null;
-  const mias = new Map(ofertas.filter(o => o.vendedor_id === sesion.user.id).map(o => [o.jugador_id, o]));
-  const compra = o => {
-    const p = pj.get(o.jugador_id); if (!p) return null;
-    const falta = dinero ? o.precio - dinero.saldo : 0, tope = topeEquipo(o.jugador_id);
-    return carta(o.jugador_id, { reservaNota: true, coste: h("span", {}, eur(o.precio)), apagada: falta > 0,
-      nota: h("span", {}, "Lo vende " + o.vendedor + (falta > 0 ? " · te faltan " + eur(falta) : tope ? " · ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : "")),
-      acc: [(() => { const b = dosPasos("oc" + o.id, "Comprar", "¿Seguro? Pagar " + eur(o.precio), () => comprarOferta(o), "fichar"); b.disabled = busy || lleno || tope || falta > 0; return b; })()] });
-  };
-  const fila = id => {
-    const p = pj.get(id); if (!p) return null;
-    const of = mias.get(id), { min, max } = limitesOferta(id);
-    const inp = h("input", { type: "text", inputmode: "numeric", class: "precio-of", "aria-label": "Precio de venta de " + p.nombre, value: String(precioOferta[id] != null ? precioOferta[id] : precioJ(id)), placeholder: String(precioJ(id)), title: "Entre " + eur(min) + " y " + eur(max) });
-    inp.oninput = () => { precioOferta[id] = inp.value; };
-    return h("div", { class: "mj" + (of ? " en-venta" : "") },
-      h("div", { class: "celda" }, escudo(p.equipo_id), h("div", { class: "nom ficha", role: "button", tabindex: "0", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter") abrirFicha(id); } }, h("span", { class: "n" }, p.nombre), h("span", { class: "club" }, eq.get(p.equipo_id).corto + " · valor " + eur(precioJ(id))))),
-      of ? h("div", { class: "of-acc" }, h("span", { class: "pill open" }, "En venta · " + eur(of.precio)), h("button", { class: "btn small", type: "button", disabled: busy, onclick: () => retirarOferta(id) }, "Retirar"))
-         : h("div", { class: "of-acc" }, inp, h("button", { class: "btn small primary", type: "button", disabled: busy, onclick: () => ofrecerJugador(id, inp.value) }, "Poner en venta")));
-  };
-  const enVenta = plant.filter(id => mias.has(id)).length;
-  return h("details", { class: "mis-ventas" + (enVenta ? "" : "") },
-    h("summary", {}, h("span", {}, "Tus jugadores en venta: " + (enVenta ? enVenta : "ninguno")), h("span", { class: "of-uno" }, "Ofrecer uno")),
-    h("p", { class: "muted", style: "margin:8px 0 10px" }, "Ofrece a uno de tus jugadores al resto de tu sala: el primero que pague tu precio se lo queda y tú cobras el importe completo. El precio va de la mitad al triple de su valor."),
-    plant.length ? h("div", { class: "mis-jug" }, plant.map(fila)) : h("p", { class: "muted" }, "Todavía no tienes jugadores que ofrecer."));
-}
-
 function panelSubastas(lleno) {
   if (!merc.ok || (!merc.subastas.length && !merc.mis.length)) return null;
   const cartas = merc.subastas.map(s => {
