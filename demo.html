@@ -35,9 +35,12 @@ p{margin:0}
 /* ---- Cabecera: borde de mesa ---- */
 .top{position:sticky;top:0;z-index:30;background:rgba(7,40,32,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:3px solid var(--edge)}
 .topin{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding-top:env(safe-area-inset-top,0px)}
-.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.brand{margin:0;min-width:0}
+.brand button{display:flex;gap:10px;align-items:center;min-width:0;background:none;border:0;padding:4px 6px;margin-left:-6px;border-radius:10px;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-align:left}
+.brand button:hover span:last-child{text-decoration:underline;text-underline-offset:3px}
+.brand button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ball{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#FFC48A 0,var(--ball) 46%,#E26A0E 100%);box-shadow:0 3px 0 rgba(0,0,0,.25)}
-h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;font-stretch:112%}
+h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;font-stretch:112%;margin:0}
 .acciones{position:relative;display:flex;gap:8px;align-items:center;flex:none}
 .acciones details{flex:none}
 .ajustes{position:static}
@@ -432,7 +435,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <body>
 <header class="top">
   <div class="wrap topin">
-    <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Table Tenis Fantasy</h1></div>
+    <h1 class="brand"><button type="button" id="inicio" title="Ir a Mi equipo"><span class="ball" aria-hidden="true"></span><span>Table Tenis Fantasy</span></button></h1>
     <div class="acciones">
       <details class="dd campana" id="campana" hidden>
         <summary aria-label="Avisos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="n" id="campana-n" hidden></span></summary>
@@ -1536,6 +1539,7 @@ async function irA(v) {
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
+$("#inicio").onclick = () => irA("ali");
 $("#tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) irA(b.dataset.v); };
 
 /* ---------- Arranque ---------- */
