@@ -157,6 +157,9 @@ def set_ok(a, b):
     return w >= 11 and w - l >= 2 and (w == 11 or w - l == 2)
 
 
+AVISOS = []   # avisos de validar() para el informe
+
+
 def validar(juegos, completo=False):
     """Devuelve (lista de errores, juegos con ganador, marcador A-X)."""
     err, ra, rx, out = [], 0, 0, []
@@ -164,19 +167,31 @@ def validar(juegos, completo=False):
     for n, g in enumerate(juegos):
         t = g["tok"]
         if n >= 6 or g["par"] != ORDEN[n]: err.append(f"G{n+1} orden {g['par']}")
-        if len(t) % 2: err.append(f"G{n+1} valores impares"); continue
-        pr = [(t[i], t[i + 1]) for i in range(0, len(t), 2)]
-        sets, tot, run = pr[:-2], pr[-2], pr[-1]
-        if not 3 <= len(sets) <= 5 or not all(set_ok(*s) for s in sets): err.append(f"G{n+1} sets {sets}"); continue
-        wa = sum(1 for s in sets if s[0] > s[1]); wx = len(sets) - wa
-        # A veces el texto del PDF pierde un set (p. ej. 1-3 con solo 3 sets leídos): si falta exactamente uno y el resto cuadra, se da por bueno el total del acta.
-        falta1 = wa <= tot[0] and wx <= tot[1] and (tot[0] - wa) + (tot[1] - wx) == 1 and len(sets) == sum(tot) - 1 and min(tot) < 3
-        if ((wa, wx) != tot and not falta1) or max(tot) != 3 or min(tot) == 3: err.append(f"G{n+1} total sets {tot}")
-        ra, rx = ra + (tot[0] > tot[1]), rx + (tot[0] < tot[1])
-        if run != (ra, rx): err.append(f"G{n+1} acumulado {run} != {(ra, rx)}")
-        fin = max(ra, rx) == 4
-        if fin and not completo and n != len(juegos) - 1: err.append(f"G{n+1} sigue tras llegar a 4")
-        out.append((g, tot[0] > tot[1]))
+        eg, ganaA = [], None
+        if len(t) % 2: eg.append(f"G{n+1} valores impares")
+        else:
+            pr = [(t[i], t[i + 1]) for i in range(0, len(t), 2)]
+            sets, tot, run = pr[:-2], pr[-2], pr[-1]
+            if not 3 <= len(sets) <= 5 or not all(set_ok(*s) for s in sets): eg.append(f"G{n+1} sets {sets}")
+            else:
+                wa = sum(1 for s in sets if s[0] > s[1]); wx = len(sets) - wa
+                # A veces el texto del PDF pierde un set (p. ej. 1-3 con solo 3 sets leídos): si falta exactamente uno y el resto cuadra, se da por bueno el total del acta.
+                falta1 = wa <= tot[0] and wx <= tot[1] and (tot[0] - wa) + (tot[1] - wx) == 1 and len(sets) == sum(tot) - 1 and min(tot) < 3
+                if ((wa, wx) != tot and not falta1) or max(tot) != 3 or min(tot) == 3: eg.append(f"G{n+1} total sets {tot}")
+                else:
+                    ganaA = tot[0] > tot[1]
+                    if run != (ra + ganaA, rx + (not ganaA)): eg.append(f"G{n+1} acumulado {run} != {(ra + ganaA, rx + (not ganaA))}")
+        if eg and len(t) >= 2:
+            # Línea ilegible: el ganador se deduce del marcador acumulado, que sube exactamente en uno.
+            r_ = (t[-2], t[-1])
+            if r_ == (ra + 1, rx) or r_ == (ra, rx + 1):
+                AVISOS.append(f"G{n+1} ilegible ({'; '.join(eg)}): ganador deducido del marcador acumulado {r_}")
+                eg, ganaA = [], r_ == (ra + 1, rx)
+        err += eg
+        if ganaA is None: continue
+        ra, rx = ra + ganaA, rx + (not ganaA)
+        if max(ra, rx) == 4 and not completo and n != len(juegos) - 1: err.append(f"G{n+1} sigue tras llegar a 4")
+        out.append((g, ganaA))
     if (max(ra, rx) < 4 or completo) and len(juegos) != 6: err.append(f"termina en {ra}-{rx} con {len(juegos)} juegos")
     return err, out, (ra, rx)
 
@@ -366,6 +381,7 @@ def main():
         except Exception as e: informe.append(f"[{i}] {etq}: no se pudo descargar ({e})"); continue
         texto, juegos = leer_acta(txt)
         err, out, (ra, rx) = validar(juegos, completo=bool(t.get("oficial")))
+        informe += [f"[{i}] {etq}: aviso: {x}" for x in AVISOS]; AVISOS.clear()
         if err:
             informe.append(f"[{i}] {etq}: OMITIDO: " + "; ".join(err))
             informe += ["      " + g["par"] + " " + g["na"] + " / " + g["nx"] + " " + " ".join(map(str, g["tok"])) for g in juegos[:7]]
@@ -374,7 +390,7 @@ def main():
         par = None
         if getattr(juegos, "abc", None):
             cands = sorted({e for pr in fx for e in pr})
-            eA_, eX_ = id_equipo(juegos.abc, cands, eqs), id_equipo(juegos.xyz, cands, eqs)
+            eA_, eX_ = equipo_por_nombre(juegos.abc, cands, eqs)[0], equipo_por_nombre(juegos.xyz, cands, eqs)[0]
             par = next(((l_, v_) for l_, v_ in fx if {l_, v_} == {eA_, eX_}), None)
             if par: a_lado = eA_ == par[0]
         else:
