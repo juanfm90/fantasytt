@@ -38,11 +38,22 @@ p{margin:0}
 .brand{display:flex;gap:10px;align-items:center;min-width:0}
 .ball{flex:none;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#FFC48A 0,var(--ball) 46%,#E26A0E 100%);box-shadow:0 3px 0 rgba(0,0,0,.25)}
 h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white-space:nowrap;font-stretch:112%}
-.ajustes{position:relative;flex:none}
-.ajustes summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
-.ajustes summary::-webkit-details-marker{display:none}
-.ajustes summary:hover,.ajustes[open] summary{border-color:var(--accent);color:var(--accent)}
-.ajustes summary svg{width:20px;height:20px}
+.acciones{position:relative;display:flex;gap:8px;align-items:center;flex:none}
+.acciones details{flex:none}
+.ajustes{position:static}
+.dd summary{position:relative;list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:var(--soft);color:var(--fg);cursor:pointer}
+.dd summary::-webkit-details-marker{display:none}
+.dd summary:hover,.dd[open] summary{border-color:var(--accent);color:var(--accent)}
+.dd summary svg{width:20px;height:20px}
+.campana summary .n{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;border:2px solid var(--surface);box-sizing:content-box}
+.avisos{width:min(24rem,calc(100vw - 2rem))}
+.avisos .vacio{color:var(--muted);margin:8px 0;font-size:.9rem}
+.aviso{display:grid;grid-template-columns:10px minmax(0,1fr);gap:4px 10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--soft)}
+.aviso.nuevo{border-color:var(--accent)}
+.aviso i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
+.aviso.nuevo i{background:var(--accent)}
+.aviso.tanda i{background:#6cb6ff}.aviso.puja i{background:#E8B93E}.aviso.cierre i{background:var(--bad)}.aviso.resultados i{background:var(--good)}
+.aviso strong{font-size:.92rem;line-height:1.25}.aviso p{margin:0;grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}.aviso small{grid-column:2;color:var(--muted);font-size:.74rem}
 .menu{position:absolute;right:0;top:48px;z-index:40;width:min(21rem,calc(100vw - 2rem));max-height:calc(100dvh - 5rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);display:grid;gap:8px}
 .menu h2{font-size:1rem;margin:0}
 .menu .sub{color:var(--muted);font-size:.82rem;line-height:1.4}
@@ -140,7 +151,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .silla{display:flex;justify-content:center;min-width:0}.silla>*{width:100%;max-width:230px}
 .silla .carta{filter:drop-shadow(0 6px 0 #5b6f8c)}
 .modal-fondo{position:fixed;inset:0;z-index:100;background:rgba(8,16,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#fff;color:#0B1B33;border-radius:16px;padding:20px 22px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.modal{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:16px;padding:20px 22px;max-width:420px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.modal.ancho{max-width:760px}
+.modal-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.modal-cab h2{margin:0;overflow-wrap:anywhere}
 .modal h2{margin:0 0 10px}.modal p{margin:0 0 10px;line-height:1.45}
 .modal-acc{display:flex;justify-content:flex-end;margin-top:14px}
 .banco{margin-top:6px}
@@ -311,6 +324,23 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 
 /* ---- Tablas ---- */
 .tw{overflow-x:auto}
+.tabla-cla{display:grid;gap:6px;margin:6px 0 10px}
+.fila{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.fila:hover{border-color:var(--accent)}.fila.me{background:var(--ball-soft);border-color:var(--accent)}
+.fila .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fila .nm small{color:var(--muted);font-weight:600}
+.fila .pts{flex:none;min-width:46px;text-align:right;font:900 1.25rem var(--font);font-variant-numeric:tabular-nums}
+.cambio{flex:none;font:800 .72rem var(--font);padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.08)}
+.cambio.sube{color:var(--good)}.cambio.baja{color:var(--bad)}.cambio.igual{color:var(--muted)}
+.tu-pos{margin:6px 0 0;font:700 .75rem var(--font);color:var(--muted);text-align:center;letter-spacing:.04em}
+.mas-cla{display:block;margin:0 auto}
+.ficha-cuerpo{display:grid;gap:12px}
+.ficha-id{display:flex;gap:12px;align-items:center}.ficha-id small{display:block;color:var(--muted)}
+.fdatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.fdato{display:grid;gap:1px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);min-width:0}
+.fdato strong{font:900 1.35rem/1.15 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.fdato span{font-size:.76rem;color:var(--muted)}
+.fdueno{margin:0;font-weight:600}
+.ali-total{margin:12px 0;font-size:1.05rem}.ali-total strong{font:900 1.6rem var(--font)}
+.nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:.8rem;color:var(--muted);font-weight:600}
@@ -397,10 +427,16 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <header class="top">
   <div class="wrap topin">
     <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Table Tenis Fantasy</h1></div>
-    <details class="ajustes" id="ajustes">
+    <div class="acciones">
+      <details class="dd campana" id="campana" hidden>
+        <summary aria-label="Avisos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="n" id="campana-n" hidden></span></summary>
+        <div class="menu avisos" id="avisos"></div>
+      </details>
+    <details class="dd ajustes" id="ajustes">
       <summary aria-label="Ajustes y cuenta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.36.7.65.96.3.25.67.4 1.06.44H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg></summary>
       <div class="menu" id="menu"></div>
     </details>
+    </div>
   </div>
 </header>
 <nav class="navbar" aria-label="Secciones">
@@ -605,12 +641,12 @@ async function cargarPublico() {
   }
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
-    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos"),
+    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
     sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid)
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
@@ -628,6 +664,8 @@ async function cargarPrivado() {
   await cargarMercado();
   if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
   await cargarOcupados();
+  setTimeout(comprobarResumen, 0);
+  cargarAvisos();
 }
 async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
   if (!sesion) return;
@@ -656,7 +694,7 @@ async function cargarSaldo() {
   dinero = !r.error && r.data && r.data[0] ? r.data[0] : null;
 }
 async function refrescarClasif() {
-  const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
+  const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros");
   if (c.error) return;
   // La cuenta de administrador es solo para pruebas: no cuenta en la clasificación de la sala.
   let admins = new Set();
@@ -667,6 +705,33 @@ async function refrescarClasif() {
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
 }
+
+/* ---------- Avisos (la campana) ---------- */
+let avisos = [], avisosNuevos = new Set();
+const hace = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? " día" : " días"); };
+async function cargarAvisos() {
+  if (!sesion || !perfil || !perfil.sala_id) { avisos = []; renderAvisos(); return; }
+  await sb.rpc("sincronizar_avisos");   // genera los que falten (idempotente)
+  const r = await sb.from("avisos").select("id,tipo,titulo,texto,creado,leido").order("creado", { ascending: false }).limit(30);
+  if (!r.error && r.data) avisos = r.data;
+  renderAvisos();
+}
+function renderAvisos() {
+  const box = $("#campana"), lista = $("#avisos"), n = $("#campana-n"); if (!box) return;
+  box.hidden = !(sesion && perfil && perfil.sala_id);
+  const sinLeer = avisos.filter(a => !a.leido).length;
+  n.hidden = !sinLeer || box.open; n.textContent = sinLeer > 9 ? "9+" : String(sinLeer);
+  box.querySelector("summary").setAttribute("aria-label", sinLeer ? "Avisos: " + sinLeer + " sin leer" : "Avisos");
+  lista.replaceChildren(h("h2", {}, "Avisos"), ...(avisos.length ? avisos.map(a => h("div", { class: "aviso " + a.tipo + (a.leido && !avisosNuevos.has(a.id) ? "" : " nuevo") },
+    h("i", { "aria-hidden": "true" }), h("strong", {}, a.titulo), h("p", {}, a.texto), h("small", {}, hace(a.creado)))) : [h("p", { class: "vacio" }, "No tienes avisos. Aquí verás las nuevas liberaciones, tus pujas, los cierres de jornada y tus resultados.")]));
+}
+async function marcarLeidos() {
+  const nuevos = avisos.filter(a => !a.leido); if (!nuevos.length) return;
+  avisosNuevos = new Set(nuevos.map(a => a.id)); nuevos.forEach(a => { a.leido = true; });
+  renderAvisos();
+  await sb.from("avisos").update({ leido: true }).eq("leido", false);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && sesion && perfil && perfil.sala_id) cargarAvisos(); });
 
 /* ---------- Cabecera ---------- */
 function renderHead() {
@@ -681,9 +746,15 @@ function renderHead() {
     perfil && perfil.es_admin ? item("Administración", "adm") : null,
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, h("span", {}, "Salir"), h("span", { "aria-hidden": "true" }, "↗")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
+  renderAvisos();
 }
-document.addEventListener("click", e => { const d = $("#ajustes"); if (d && d.open && !d.contains(e.target)) d.open = false; });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $("#ajustes"); if (d) d.open = false; } });
+document.addEventListener("click", e => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; }); });
+document.addEventListener("toggle", e => {
+  const d = e.target; if (!d.matches || !d.matches("details.dd")) return;
+  if (d.open) { document.querySelectorAll("details.dd[open]").forEach(o => { if (o !== d) o.open = false; }); if (d.id === "campana") { marcarLeidos(); avisosNuevos.size || renderAvisos(); } }
+  else if (d.id === "campana") { avisosNuevos = new Set(); renderAvisos(); }
+}, true);
 
 /* ---------- Acceso ---------- */
 function panelAuth() {
@@ -849,7 +920,7 @@ function carta(id, o = {}) {
         h("div", { class: "cat" }, sx === "F" ? "FEM" : "MASC"),
         o.botonCap || null),
       h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null, p && catDe(p.equipo_id) === "H" ? h("span", { class: "hon", title: "División de Honor" }, "HONOR") : null)),
-    h("div", { class: "nom" }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
+    h("div", { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la jornada " + INI())),
@@ -935,8 +1006,22 @@ function reporte() {
     h("div", { class: "rep-res" },
       h("div", { class: "rep-total" }, h("strong", {}, String(total)), h("span", {}, "puntos")),
       DINERO() ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(ganado)), h("span", {}, "para fichar")) : null,
-      mejor && mejor.pts > 0 ? h("div", { class: "rep-total" }, h("strong", {}, (pj.get(mejor.id) || { nombre: "" }).nombre.split(" ")[0]), h("span", {}, "mejor jugador")) : null),
+      mejor && mejor.pts > 0 ? h("div", { class: "rep-total" }, h("strong", {}, (pj.get(mejor.id) || { nombre: "" }).nombre.split(" ")[0]), h("span", {}, "mejor jugador")) : null,
+      (() => { const u = sesion && tablaPos("tot").find(x => x.id === sesion.user.id); return u ? h("div", { class: "rep-total" }, h("strong", {}, u.pos + "º ", chipCambio(cambioPuesto(u.id))), h("span", {}, "en la sala")) : null; })()),
     h("ul", { class: "rep-filas" }, datos.map(fila)));
+}
+
+/* Ventana con contenido libre (alineaciones, ficha de jugador, resumen). Escape cierra solo la de encima. */
+function abrirPanel(titulo, cuerpo, { ancho = true } = {}) {
+  const previo = document.activeElement;
+  const cerrar = () => { fondo.remove(); document.removeEventListener("keydown", tecla); if (previo && previo.focus) previo.focus(); };
+  const tecla = e => { if (e.key === "Escape" && document.body.lastElementChild === fondo) cerrar(); };
+  const x = h("button", { type: "button", class: "btn small cerrar", "aria-label": "Cerrar", onclick: cerrar }, "Cerrar");
+  const fondo = h("div", { class: "modal-fondo", onclick: e => { if (e.target === fondo) cerrar(); } },
+    h("div", { class: "modal" + (ancho ? " ancho" : ""), role: "dialog", "aria-modal": "true", "aria-label": titulo },
+      h("div", { class: "modal-cab" }, h("h2", {}, titulo), x), cuerpo));
+  document.body.appendChild(fondo); document.addEventListener("keydown", tecla); x.focus();
+  return cerrar;
 }
 
 /* Ventana informativa sencilla (se cierra con el botón, con Escape o pulsando fuera). */
@@ -1106,28 +1191,140 @@ function panelSubastas(lleno) {
     res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
 
+/* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
+const claveResumen = () => "fantasy-resumen-" + (sesion ? sesion.user.id : "");
+function comprobarResumen() {
+  if (!sesion || !perfil || !perfil.sala_id || !D.aj) return;
+  const js = jugadasCla(); if (!js.length) return;
+  const ult = js[js.length - 1];
+  let visto = 0; try { visto = Number(localStorage.getItem(claveResumen())) || 0; } catch (e) {}
+  if (visto >= ult) return;
+  try { localStorage.setItem(claveResumen(), String(ult)); } catch (e) {}
+  if (visto === 0 && !(mis[ult] || []).length) return;   // quien no jugó esa jornada no necesita el resumen
+  const ef = efectivo(ult), yo = tablaPos("tot").find(u => u.id === sesion.user.id), de = tablaPos(ult).find(u => u.id === sesion.user.id);
+  const activos = [...ef.tit, ...Object.keys(ef.sustituye)], mejor = activos.slice().sort((a, b) => ptsJug(ult, b) - ptsJug(ult, a))[0];
+  const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
+  const lider = tablaPos("tot")[0];
+  const cuerpo = h("div", { class: "ficha-cuerpo" },
+    h("div", { class: "fdatos" },
+      dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato("+" + eur(de ? de.euros : 0), "para fichar") : null,
+      yo ? dato(yo.pos + "º", "en la sala") : null, mejor && ptsJug(ult, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "mejor jugador · " + ptsJug(ult, mejor) + " pts") : null),
+    yo ? h("p", { class: "fdueno" }, (cambioPuesto(yo.id) > 0 ? "Subes " + cambioPuesto(yo.id) + (cambioPuesto(yo.id) === 1 ? " puesto" : " puestos") + " respecto a la jornada anterior. " : cambioPuesto(yo.id) < 0 ? "Bajas " + (-cambioPuesto(yo.id)) + (cambioPuesto(yo.id) === -1 ? " puesto" : " puestos") + " respecto a la jornada anterior. " : "") + (lider && lider.id !== yo.id ? "Lidera " + lider.nombre + " con " + lider.tot + " puntos." : "Vas líder de tu sala.")) : null,
+    h("button", { class: "btn primary", type: "button", onclick: () => { cerrar(); vista = "cla"; render(); } }, "Ver la clasificación"));
+  const cerrar = abrirPanel("Resumen de la J" + ult, cuerpo, { ancho: false });
+}
+
+/* ---------- Ficha de jugador ---------- */
+function abrirFicha(pid) {
+  const p = pj.get(pid); if (!p) return;
+  const v = valDe(pid), t = ptsTemporada(pid), hon = catDe(p.equipo_id) === "H";
+  const dueno = plant.includes(pid) ? "Tú" : (ocupados[pid] || null);
+  const filas = D.jornadas.filter(j => stats(j.n, pid)).map(j => ({ n: j.n, ...stats(j.n, pid) }));
+  const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
+  const cuerpo = h("div", { class: "ficha-cuerpo" },
+    h("div", { class: "ficha-id" }, escudo(p.equipo_id, true), h("div", {}, h("strong", {}, nomEq(p.equipo_id)), h("small", {}, (sexoDe(pid) === "F" ? "Femenino" : "Masculino") + " · " + (hon ? "División de Honor" : "Superdivisión")))),
+    h("div", { class: "fdatos" },
+      dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,
+      dato(t.jug ? Math.round(100 * t.gan / t.jug) + " %" : "–", "Victorias"), dato(String(t.pts), "Puntos de juego")),
+    h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala.") : "Está libre en tu sala."),
+    filas.length ? h("div", { class: "tw" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),
+      h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, "J" + f.n), h("td", {}, f.jug), h("td", {}, f.gan), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
+    h("p", { class: "muted", style: "margin:8px 0 0" }, "Los puntos cuentan desde la jornada " + INI() + "."));
+  abrirPanel(p.nombre, cuerpo);
+}
+
+/* ---------- Alineación de otro entrenador (solo jornadas ya cerradas; lo exige la base de datos) ---------- */
+const aliAjenas = {};
+function efectivoDeFilas(n, filas) {
+  const rol = r => filas.filter(x => x.rol === r).map(x => x.jugador_id);
+  const tit = rol("titular"), reservas = rol("reserva"), cap = (filas.find(x => x.capitan && x.rol === "titular") || {}).jugador_id || null;
+  const ausentes = tit.filter(id => { const p = pj.get(id); const st = stats(n, id); return p && equipoJugo(n, p.equipo_id) && !(st && st.jug > 0); });
+  const sustituye = {};
+  for (const r of reservas) { const a = ausentes.find(x => sexoDe(x) === sexoDe(r)); if (a) sustituye[r] = a; }
+  const pts = id => { const st = stats(n, id); return st ? st.pts * (cap === id ? 2 : 1) : 0; };
+  const total = [...tit, ...Object.keys(sustituye)].reduce((t, id) => t + pts(id), 0);
+  return { tit, reservas, cap, ausentes, sustituye, pts, total };
+}
+function verAli(uid, nombre) {
+  const cerr = jornadasJuego().filter(j => cerrada(j));
+  if (!cerr.length) { toast("Las alineaciones de los demás se ven cuando la jornada se cierra."); return; }
+  const conRes = cerr.filter(j => tieneRes(j.n));
+  let n = claSel !== "tot" && cerr.some(j => j.n === claSel) ? claSel : (conRes.length ? conRes : cerr).slice(-1)[0].n;
+  const cuerpo = h("div", { class: "ali-ajena" });
+  const pinta = async () => {
+    const clave = uid + "-" + n;
+    const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
+      cerr.map(x => h("button", { class: "jchip", type: "button", "aria-pressed": String(x.n === n), onclick: () => { n = x.n; pinta(); } }, "J" + x.n)));
+    cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "Cargando…"));
+    if (!aliAjenas[clave]) {
+      const r = await sb.from("alineaciones").select("jugador_id,rol,capitan").eq("user_id", uid).eq("jornada", n);
+      if (r.error) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "No se pudo cargar la alineación.")); return; }
+      aliAjenas[clave] = r.data;
+    }
+    const filas = aliAjenas[clave];
+    if (!filas.length) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, nombre + " no puso alineación en la J" + n + ".")); return; }
+    const ef = efectivoDeFilas(n, filas);
+    const nota = (id, rolx) => {
+      if (rolx === "titular") return ef.ausentes.includes(id) ? "No jugó" : tieneRes(n) ? ef.pts(id) + " pts" : "Sin resultados aún";
+      return ef.sustituye[id] ? "Entra por " + (pj.get(ef.sustituye[id]) || { nombre: "un titular" }).nombre + " · " + ef.pts(id) + " pts" : "Reserva";
+    };
+    const cartas = [...ef.tit.map(id => [id, "titular"]), ...ef.reservas.map(id => [id, "reserva"])].map(([id, rolx]) =>
+      carta(id, { esCap: ef.cap === id, nota: nota(id, rolx), apagada: rolx === "reserva" && !ef.sustituye[id] }));
+    cuerpo.replaceChildren(chips,
+      h("p", { class: "ali-total" }, tieneRes(n) ? h("span", {}, h("strong", {}, String(ef.total)), " puntos en la J" + n) : "La J" + n + " aún no tiene resultados."),
+      h("div", { class: "list cartas" }, cartas));
+  };
+  abrirPanel("Alineación de " + nombre, cuerpo); pinta();
+}
+
 /* ---------- Clasificación ---------- */
+let claSel = "tot", claVis = 5;
+/* Puntos por entrenador: de toda la temporada (sel "tot") o de una jornada; "hasta" corta en esa jornada. Los empates comparten puesto. */
+function tablaPos(sel, hasta) {
+  const por = new Map();
+  for (const r of clasif) {
+    if (hasta != null && r.jornada > hasta) continue;
+    if (sel !== "tot" && r.jornada !== sel) continue;
+    const u = por.get(r.user_id) || { id: r.user_id, nombre: r.nombre, tot: 0, euros: 0, j: {} };
+    u.j[r.jornada] = Number(r.puntos); u.tot += Number(r.puntos); u.euros += Number(r.euros || 0); por.set(r.user_id, u);
+  }
+  const rows = [...por.values()].sort((a, b) => b.tot - a.tot || a.nombre.localeCompare(b.nombre, "es"));
+  rows.forEach((u, i) => { u.pos = i > 0 && u.tot === rows[i - 1].tot ? rows[i - 1].pos : i + 1; });
+  return rows;
+}
+const jugadasCla = () => jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n);
+/* Cambio de puesto en la general tras la última jornada con resultados (positivo = sube). */
+function cambioPuesto(uid) {
+  const js = jugadasCla(); if (js.length < 2) return null;
+  const ahora = tablaPos("tot").find(u => u.id === uid), antes = tablaPos("tot", js[js.length - 2]).find(u => u.id === uid);
+  return ahora && antes ? antes.pos - ahora.pos : null;
+}
+const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la jornada anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la jornada anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
 function vistaCla() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
-  const js = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n);
-  const por = new Map();
-  for (const r of clasif) {
-    const u = por.get(r.user_id) || { id: r.user_id, nombre: r.nombre, tot: 0, j: {} };
-    u.j[r.jornada] = Number(r.puntos); u.tot += Number(r.puntos); por.set(r.user_id, u);
-  }
-  const rows = [...por.values()].sort((a, b) => b.tot - a.tot || a.nombre.localeCompare(b.nombre, "es"));
+  const js = jugadasCla();
+  if (claSel !== "tot" && !js.includes(claSel)) claSel = "tot";
+  const rows = tablaPos(claSel), yo = sesion.user.id;
   const btn = h("button", { class: "btn small", type: "button", onclick: async () => { await refrescarClasif(); render(); toast("Clasificación actualizada"); } }, "Actualizar");
-  if (!rows.length) return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn),
-    h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la jornada " + INI() + " para empezar."));
-  const t = h("table", {},
-    h("thead", {}, h("tr", {}, h("th", {}, "Usuario"), js.map(n => h("th", {}, "J" + n)), h("th", {}, "Total"))),
-    h("tbody", {}, rows.map((u, i) => h("tr", { class: u.id === sesion.user.id ? "me" : "" },
-      h("td", {}, h("div", { class: "celda" }, h("span", { class: "rank r" + (i + 1) }, i + 1), avatar(u.nombre), h("span", { style: "font-weight:600" }, u.nombre))), js.map(n => h("td", {}, u.j[n] != null ? u.j[n] : "–")), h("td", { class: "tot" }, u.tot)))));
-  return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn),
-    h("div", { class: "tw" }, t), h("p", { class: "muted", style: "margin:10px 0 0" }, "Un guion significa que no pusiste alineación esa jornada."));
+  const cab = h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn);
+  if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la jornada " + INI() + " para empezar."));
+  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Clasificación por" },
+    h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Total"),
+    js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = n; render(); } }, "J" + n)));
+  const cambios = claSel === "tot" ? new Map(rows.map(u => [u.id, cambioPuesto(u.id)])) : new Map();
+  const fila = u => h("button", { class: "fila" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => verAli(u.id, u.nombre) },
+    h("span", { class: "rank r" + u.pos }, String(u.pos)), avatar(u.nombre),
+    h("span", { class: "nm" }, u.nombre, u.id === yo ? h("small", {}, " (tú)") : null),
+    chipCambio(cambios.get(u.id)), h("span", { class: "pts" }, String(u.tot)));
+  const visibles = rows.slice(0, claVis), miIdx = rows.findIndex(u => u.id === yo);
+  const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
+  if (miIdx >= claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
+  const mas = claVis < rows.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (rows.length - claVis) + ")") : null;
+  return h("div", { class: "panel" }, cab, chips, lista, mas,
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "Toca un entrenador para ver su alineación en las jornadas ya cerradas. " + (claSel === "tot" ? "Las flechas comparan con la clasificación anterior a la última jornada." : "Puntos de la J" + claSel + ".")));
 }
-
 /* ---------- Liga ---------- */
 function calcLiga(liga, cat, grupo) {
   const delaLiga = id => ligaDe(id) === liga && catDe(id) === cat && (cat === "S" || grupoDe(id) === grupo);
@@ -1306,7 +1503,7 @@ function render() {
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
 }
 async function irA(v) {
-  $("#ajustes").open = false;
+  document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0);
   if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
