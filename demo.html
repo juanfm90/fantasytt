@@ -121,12 +121,19 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .jug .acc button:hover:not([disabled]){border-color:#1f66b8}
 .jug .acc button[disabled]{opacity:.45}
 .jug .acc .peligro{color:#a02020}
-.sillabox{margin-top:16px;display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
-.silla{flex:1 1 220px;max-width:340px;position:relative;padding-top:10px}
-.silla::before{content:"Silla de reserva";position:absolute;top:-8px;left:12px;z-index:2;background:#0e1a2c;border:1px solid #2c4366;border-radius:999px;padding:1px 10px;font:700 .7rem var(--font);color:#b9c8de}
+.sillabox{margin-top:18px}
+.reservas-cab{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+.reservas-cab h3{margin:0;font:800 1.05rem var(--font);color:#fff}
+.info{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #9fb3cf;background:transparent;color:#d4e0f1;font:italic 800 .85rem/1 Georgia,serif;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.info:hover{background:rgba(255,255,255,.15)}
+.info:focus-visible{outline:2px solid #ffb36b;outline-offset:2px}
+.sillas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.silla{display:flex;justify-content:center;min-width:0}.silla>*{width:100%;max-width:230px}
 .silla .carta{filter:drop-shadow(0 6px 0 #5b6f8c)}
-.silla{display:flex;justify-content:center}.silla>*{width:100%;max-width:230px}
-.sillabox .nota{flex:2 1 200px;font-size:.82rem;color:#b9c8de;align-self:center;margin:0}
+.modal-fondo{position:fixed;inset:0;z-index:100;background:rgba(8,16,30,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;color:#0B1B33;border-radius:16px;padding:20px 22px;max-width:420px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.modal h2{margin:0 0 10px}.modal p{margin:0 0 10px;line-height:1.45}
+.modal-acc{display:flex;justify-content:flex-end;margin-top:14px}
 .banco{margin-top:6px}
 .banco .rot{display:inline-block;background:#6b4423;color:#fff;font:800 .74rem var(--font);letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:6px 6px 0 0}
 .banco .asientos{background:linear-gradient(#e9eef6,#dce4f0);border:1px solid var(--line);border-radius:0 12px 0 0;padding:12px 12px 22px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(128px,230px));justify-content:center;gap:14px;position:relative}
@@ -457,15 +464,16 @@ const equipoJugo = (n, eqId) => D.partidos.some(m => m.jornada === n && m.goles_
 const enRol = (n, rol) => (mis[n] || []).filter(x => x.rol === rol).map(x => x.id);
 /* Titular ausente: su equipo ya jugó la jornada y él no disputó ningún individual. El reserva entra por uno de su mismo sexo. */
 function efectivo(n) {
-  const tit = enRol(n, "titular"), res = enRol(n, "reserva")[0] || null;
+  const tit = enRol(n, "titular"), reservas = enRol(n, "reserva");
   const ausentes = tit.filter(id => { const p = pj.get(id); const s = stats(n, id); return p && equipoJugo(n, p.equipo_id) && !(s && s.jug > 0); });
-  const entra = res && ausentes.find(a => sexoDe(a) === sexoDe(res)) ? res : null;
-  const por = entra ? ausentes.find(a => sexoDe(a) === sexoDe(res)) : null;
-  return { tit, res, ausentes, entra, por };
+  const resDe = sx => reservas.find(id => sexoDe(id) === sx) || null;
+  const sustituye = {};   // reserva -> titular al que sustituye (uno por reserva, de su mismo sexo)
+  for (const r of reservas) { const a = ausentes.find(x => sexoDe(x) === sexoDe(r)); if (a) sustituye[r] = a; }
+  return { tit, reservas, resDe, ausentes, sustituye };
 }
 const capitanDe = n => ((mis[n] || []).find(x => x.cap && x.rol === "titular") || {}).id || null;
 const ptsJug = (n, id) => { const s = stats(n, id); return s ? s.pts * (capitanDe(n) === id ? 2 : 1) : 0; };
-const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...(e.entra ? [e.entra] : [])].reduce((s, id) => s + ptsJug(n, id), 0); };
+const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...Object.keys(e.sustituye)].reduce((s, id) => s + ptsJug(n, id), 0); };
 /* Racha: resultado de sus últimos 4 partidos individuales (G ganado, P perdido), en orden cronológico. */
 const rachaDe = pid => { let t = ""; for (const j of D.jornadas) { const r = (D.res[j.n] || {})[pid]; if (r && r[2]) t += r[2]; } return t.slice(-4); };
 const SVG_RACHA = {
@@ -668,7 +676,7 @@ async function despedir(pid) {
 }
 async function poner(n, pid, rol) {
   const tit = enRol(n, "titular");
-  if (rol === "reserva" && enRol(n, "reserva").length) { toast("Ya tienes un reserva."); return; }
+  if (rol === "reserva" && enRol(n, "reserva").some(x => sexoDe(x) === sexoDe(pid))) { toast("Ya tienes un reserva " + (sexoDe(pid) === "F" ? "femenino" : "masculino") + "."); return; }
   if (rol === "titular") {
     if (tit.length >= 4) { toast("Ya tienes 4 titulares."); return; }
     if (tit.filter(x => sexoDe(x) === sexoDe(pid)).length >= 2) { toast("Ya tienes 2 titulares " + (sexoDe(pid) === "F" ? "femeninas" : "masculinos") + "."); return; }
@@ -751,8 +759,19 @@ function entrenador() {
       dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la J" + ult : "de la J" + INI() + " a la J" + ult) : "desde la J" + INI()),
       dato("Plantilla", plant.length + " de " + MAXP(), valorPlantilla != null ? "valor " + eur(valorPlantilla) : null)),
     h("div", { class: "medallas" }, h("span", { class: "lab" }, "Medallas"),
-      h("div", { class: "huecos", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => h("i", {}))),
-      h("small", {}, "Aquí irán tus logros.")));
+      h("div", { class: "huecos", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => h("i", {})))));
+}
+
+/* Ventana informativa sencilla (se cierra con el botón, con Escape o pulsando fuera). */
+function abrirModal(titulo, parrafos) {
+  const previo = document.activeElement;
+  const cerrar = () => { fondo.remove(); document.removeEventListener("keydown", tecla); if (previo && previo.focus) previo.focus(); };
+  const tecla = e => { if (e.key === "Escape") cerrar(); };
+  const ok = h("button", { type: "button", class: "btn primary", onclick: cerrar }, "Entendido");
+  const fondo = h("div", { class: "modal-fondo", onclick: e => { if (e.target === fondo) cerrar(); } },
+    h("div", { class: "modal", role: "dialog", "aria-modal": "true", "aria-label": titulo },
+      h("h2", {}, titulo), parrafos.map(t => h("p", {}, t)), h("div", { class: "modal-acc" }, ok)));
+  document.body.appendChild(fondo); document.addEventListener("keydown", tecla); ok.focus();
 }
 
 function vistaAli() {
@@ -769,9 +788,9 @@ function vistaAli() {
     if (!done) return null;
     const s = stats(n, id), p = pj.get(id);
     const jugoEq = p && equipoJugo(n, p.equipo_id);
-    if (rol === "reserva") return ef.entra === id ? h("span", { class: "pts win" }, (s ? s.pts : 0) + " pts · entra por " + (pj.get(ef.por) || { nombre: "un titular" }).nombre)
+    if (rol === "reserva") return ef.sustituye[id] ? h("span", { class: "pts win" }, (s ? s.pts : 0) + " pts · entra por " + (pj.get(ef.sustituye[id]) || { nombre: "un titular" }).nombre)
       : h("span", { class: "t" }, "No puntúa: ningún titular " + (sexoDe(id) === "F" ? "femenino" : "masculino") + " faltó");
-    if (ef.ausentes.includes(id)) return h("span", { class: "t" }, "No jugó" + (ef.entra && ef.por === id ? " (lo sustituye el reserva)" : ""));
+    if (ef.ausentes.includes(id)) return h("span", { class: "t" }, "No jugó" + (Object.values(ef.sustituye).includes(id) ? " (lo sustituye el reserva)" : ""));
     const doble = capitanDe(n) === id;
     return h("span", { class: "pts " + (s && s.pts ? "win" : "zero") }, ptsJug(n, id) + " pts" + (doble ? " (×2)" : "") + (s ? " · " + s.gan + " de " + s.jug : ""));
   };
@@ -785,7 +804,7 @@ function vistaAli() {
       } else if (modo === "banco") {
         const lleno = sx === "F" ? tit.filter(x => sexoDe(x) === "F").length >= 2 : tit.filter(x => sexoDe(x) === "M").length >= 2;
         acc.push(h("button", { type: "button", disabled: busy || lleno || tit.length >= 4, onclick: () => poner(n, id, "titular") }, "Titular"));
-        acc.push(h("button", { type: "button", disabled: busy || !!ef.res, onclick: () => poner(n, id, "reserva") }, "Reserva"));
+        acc.push(h("button", { type: "button", disabled: busy || !!ef.resDe(sx), onclick: () => poner(n, id, "reserva") }, "Reserva"));
         acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => DINERO() ? (confVenta = id, render()) : despedir(id) }, DINERO() ? "Vender" : "Quitar"));
       } else acc.push(h("button", { type: "button", disabled: busy, onclick: () => sacar(n, id) }, "Al banquillo"));
     }
@@ -799,15 +818,16 @@ function vistaAli() {
   const vacio = txt => h("div", { class: "jug vacio" }, txt);
   const lado = sx => {
     const ids = tit.filter(x => sexoDe(x) === sx), cel = [];
-    for (let i = 0; i < 2; i++) cel.push(ids[i] ? tarjeta(ids[i], "campo") : vacio(sx === "F" ? "Chica libre" : "Chico libre"));
-    return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Chicas" : "Chicos"), cel);
+    for (let i = 0; i < 2; i++) cel.push(ids[i] ? tarjeta(ids[i], "campo") : vacio(sx === "F" ? "Jugadora libre" : "Jugador libre"));
+    return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Jugadoras" : "Jugadores"), cel);
   };
   const cancha = h("div", { class: "cancha" },
-    h("div", { class: "rotulo" }, h("span", {}, "2 chicos, 2 chicas y 1 capitán (×2)"), h("span", {}, tit.length + " de 4")),
+    h("div", { class: "rotulo" }, h("span", {}, "2 jugadores, 2 jugadoras y 1 capitán (×2)"), h("span", {}, tit.length + " de 4")),
     h("div", { class: "mesa" }, lado("M"), lado("F")),
     h("div", { class: "sillabox" },
-      h("div", { class: "silla" }, ef.res ? tarjeta(ef.res, "silla") : vacio("Reserva libre")),
-      h("p", { class: "nota" }, "El reserva solo puntúa si un titular de su mismo sexo no juega ningún individual esa jornada. Sustituye a uno.")));
+      h("div", { class: "reservas-cab" }, h("h3", {}, "Jugadores de reserva"),
+        h("button", { type: "button", class: "info", "aria-label": "Cómo puntúa el reserva", title: "Cómo puntúa el reserva", onclick: () => abrirModal("Jugadores de reserva", ["El reserva solo puntúa si un titular de su mismo sexo no juega ningún individual esa jornada. Sustituye a uno solo.", "Tienes un puesto de reserva para jugadores y otro para jugadoras."]) }, "i")),
+      h("div", { class: "sillas" }, ["M", "F"].map(sx => h("div", { class: "silla " + sx }, ef.resDe(sx) ? tarjeta(ef.resDe(sx), "silla") : vacio(sx === "F" ? "Reserva jugadora libre" : "Reserva jugador libre"))))));
 
   const asientos = banquillo.length ? banquillo.map(id => tarjeta(id, "banco"))
     : [h("p", { class: "reglita", style: "margin:0;grid-column:1/-1" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en el mercado de fichajes y aparecerán aquí.")];

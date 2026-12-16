@@ -162,7 +162,7 @@ class Q {
           if (!db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("Ese jugador no está en tu plantilla");
           if (db.ali.some(a => a.user_id === r.user_id && a.jornada === r.jornada && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
           const rol = r.rol || "titular", mias = db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada);
-          if (rol === "reserva") { if (mias.some(a => a.rol === "reserva")) return E("Ya tienes un reserva en esta jornada"); }
+          if (rol === "reserva") { if (mias.some(a => a.rol === "reserva" && liga(a.jugador_id) === liga(r.jugador_id))) return E("Ya tienes un reserva " + (liga(r.jugador_id) === "F" ? "femenino" : "masculino") + " en esta jornada"); }
           else {
             const tit = mias.filter(a => a.rol === "titular");
             if (tit.length >= 4) return E("Máximo 4 titulares por jornada");
