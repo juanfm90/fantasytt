@@ -516,6 +516,7 @@ td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:t
 .tj{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
 .tj.titular{border-color:var(--good);color:var(--good)}.tj.reserva{border-color:#E8B93E;color:#E8B93E}.tj.sin{border-color:var(--bad);color:var(--bad)}
 .panel.aplazados{opacity:.7}
+.pila-cal{display:flex;flex-direction:column;gap:22px}
 .cargando{display:grid;gap:14px;justify-items:center;padding:46px 0;color:var(--muted)}
 .mini-mesa{position:relative;width:min(260px,70%);aspect-ratio:2/1;border:3px solid var(--edge);border-radius:10px;background:var(--soft)}
 .mini-mesa::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--edge)}
@@ -1860,9 +1861,10 @@ function vistaPar() {
     h("button", { class: "btn small", type: "button", disabled: i === 0, "aria-label": "Semana anterior", onclick: () => { jPar = js[i - 1].n; render(); } }, "‹"),
     h("div", { class: "par-tit" }, h("strong", {}, wDe(n)), h("span", {}, rangoJ(j))),
     h("button", { class: "btn small", type: "button", disabled: i === js.length - 1, "aria-label": "Semana siguiente", onclick: () => { jPar = js[i + 1].n; render(); } }, "›"));
-  return h("div", {}, h("div", { class: "panel" }, h("h2", {}, "Próximos partidos"), nav, aviso, bloqueo,
+  return h("div", { class: "pila-cal" }, h("div", { class: "panel" }, h("h2", {}, "Próximos partidos"), nav, aviso, bloqueo,
       (parSoloMios ? !finde.some(m => suyos(m.local).length || suyos(m.visitante).length) : !finde.length) ? h("div", { class: "empty" }, parSoloMios ? "Ninguno de tus jugadores juega de viernes a domingo en esta semana." : "No hay partidos programados de viernes a domingo en esta semana.", proxima ? h("div", { style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", onclick: () => { jPar = proxima.n; render(); } }, "Ir a la próxima con partidos (" + wDe(proxima.n) + ")")) : null) : grupos(finde)),
-    apl.length ? h("div", { class: "panel aplazados" }, h("h3", { style: "margin:0 0 4px" }, "Entre semana: no puntúan"), h("p", { class: "muted", style: "margin:0 0 6px" }, "Partidos aplazados o sueltos de lunes a jueves. Cuentan para la clasificación de la liga y las estadísticas de los jugadores, pero no dan puntos."), grupos(apl)) : null);
+    apl.length ? h("div", { class: "panel aplazados" }, h("div", { class: "reservas-cab", style: "margin:0 0 6px" }, h("h3", {}, "Entre semana: no puntúan"),
+      h("button", { type: "button", class: "info", "aria-label": "Qué son estos partidos", title: "Qué son estos partidos", onclick: () => abrirModal("Entre semana: no puntúan", ["Partidos aplazados o sueltos de lunes a jueves. Cuentan para las estadísticas de los jugadores, pero no dan puntos de victoria."]) }, "i")), grupos(apl)) : null);
 }
 
 /* ---------- Liga ---------- */
