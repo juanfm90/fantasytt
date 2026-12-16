@@ -971,7 +971,7 @@ function vistaMer() {
   const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"),
     comps.map(([c, l, g]) => { const ts = D.equipos.filter(t => catDe(t.id) === c && ligaDe(t.id) === l && (c === "S" || grupoDe(t.id) === g)); return ts.length ? h("optgroup", { label: nomComp(c, l, g) }, ts.map(t => h("option", { value: t.id }, t.corto))) : null; }));
   fs.value = fEq;
-  const sx = h("select", { id: "fsx", "aria-label": "Categoría" }, h("option", { value: "" }, "Chicos y chicas"), h("option", { value: "M" }, "Solo chicos"), h("option", { value: "F" }, "Solo chicas"));
+  const sx = h("select", { id: "fsx", "aria-label": "Categoría" }, h("option", { value: "" }, "Jugadores y jugadoras"), h("option", { value: "M" }, "Solo jugadores"), h("option", { value: "F" }, "Solo jugadoras"));
   sx.value = fSx;
   const fc = hayHonor ? h("select", { id: "fcat", "aria-label": "Liga" }, h("option", { value: "" }, "Superdivisión y Honor"), h("option", { value: "S" }, "Solo Superdivisión"), h("option", { value: "H" }, "Solo División de Honor")) : null;
   if (fc) fc.value = fCat;
