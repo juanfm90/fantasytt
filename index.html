@@ -197,7 +197,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  --bgx:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1.5px) 0 0/8px 8px,radial-gradient(120% 60% at 18% 0%,rgba(150,185,235,.35),transparent 55%),linear-gradient(165deg,#5d6f88,#3c4859 60%,#2c3643)}
 .carta{position:relative;display:flex;flex-direction:column;gap:5px;width:100%;max-width:none;min-width:0;box-sizing:border-box;padding:8px;color:var(--tx);background:var(--bgx);border-radius:18px;overflow:hidden}
 .carta::before{content:"";position:absolute;inset:4px;border:1.5px solid var(--ln);border-radius:14px;pointer-events:none}
-.carta::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.5) 41%,rgba(255,255,255,.12) 48%,transparent 56%);pointer-events:none}
+.carta::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.17) 41%,rgba(255,255,255,.05) 48%,transparent 56%);pointer-events:none}
 .carta.oro::before,.carta.plata::before{border-width:2px}
 .carta.capi::before{border:3px solid #ff9f1a;inset:3px}
 .carta.azul.capi::before{border-color:#ffd24d}
@@ -359,9 +359,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .pan-cab span{font:600 .68rem var(--font);color:var(--muted)}
 .pan-sx .cards{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:640px){.pan-sx .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.libre{display:grid;place-content:center;gap:2px;text-align:center;min-height:150px;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);padding:10px}
+.libre{display:grid;place-content:center;gap:2px;text-align:center;min-height:217px;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);padding:10px}
 .libre strong{font:800 .85rem var(--font);color:var(--fg)}.libre small{font:500 .72rem var(--font)}
-.libre.mini{min-height:90px}
+.libre.mini{min-height:153px}
 .sup-box{position:relative;margin-top:8px;border:1.5px dashed #3A7A62;border-radius:14px;padding:12px 4px 4px;min-width:0}
 .sup-leg{position:absolute;top:-10px;left:10px;padding:0 6px;background:var(--surface);display:flex;align-items:center;gap:5px;color:var(--muted);font:700 .74rem/1.2 var(--font)}
 .sem-nav .btn{min-width:44px;min-height:44px}
@@ -1275,7 +1275,7 @@ function entrenador() {
 function reporte() {
   const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
   const panel = (...kids) => h("div", { class: "panel reporte" }, ...kids);
-  if (ult == null) return panel(h("h2", {}, "Resultados de la última semana"), h("div", { class: "empty" }, "Cuando haya resultados de la primera semana verás aquí cómo ha rendido tu alineación."));
+  if (ult == null) return null;   // sin resultados todavía: no se muestra la sección
   const ef = efectivo(ult);
   const filas = [...ef.tit.map(id => ({ id, rol: "titular" })), ...ef.reservas.map(id => ({ id, rol: "reserva" }))];
   const sig = D.jornadas.find(j => j.n > ult);
