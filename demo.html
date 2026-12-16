@@ -106,20 +106,15 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .mesa{position:relative;background:linear-gradient(#1f66b8,#184f94);border:4px solid #e9f0fa;border-radius:8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);box-shadow:0 10px 0 -4px #0a1424,0 14px 24px rgba(0,0,0,.35)}
 .mesa::before{content:"";position:absolute;left:50%;top:-10px;bottom:-10px;width:4px;transform:translateX(-50%);background:repeating-linear-gradient(#fff 0 3px,#9fb3cf 3px 6px);z-index:2;pointer-events:none;border-radius:2px}
 .mesa::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,255,255,.45);z-index:0;pointer-events:none}
-.lado{position:relative;z-index:1;display:grid;gap:10px;padding:12px 12px 14px;align-content:start;min-width:0;overflow:hidden}
-.mesa .jug{max-width:100%;box-sizing:border-box;overflow:hidden}
-.mesa .jug .top>div,.mesa .jug .t{min-width:0;overflow-wrap:anywhere}
-.mesa .jug .acc button{white-space:normal;text-align:left}
+.lado{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding:12px 12px 16px;align-content:start;min-width:0;overflow:hidden}
+.lado h3{grid-column:1/-1}
 .lado h3{margin:0;font:800 .78rem var(--font);letter-spacing:.06em;text-transform:uppercase;display:flex;gap:6px;align-items:center;color:#fff}
 .lado.M h3::before,.lado.F h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--cat)}
 .lado.M{--cat:hsl(215 90% 68%);padding-right:18px}.lado.F{--cat:hsl(330 90% 72%);padding-left:18px}
 .jug{--cat:hsl(215 80% 52%);position:relative;background:rgba(255,255,255,.96);color:#0B1B33;border-radius:10px;border-left:5px solid var(--cat);padding:9px 10px;display:grid;gap:5px;min-width:0;align-content:start}
 .jug.F{--cat:hsl(330 75% 52%)}
-.jug.vacio{background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.55);border-left:5px dashed var(--cat);color:#fff;min-height:74px;align-content:center;font-size:.85rem}
-.jug .top{display:flex;gap:8px;align-items:center;min-width:0}
-.jug .n{font-weight:700;line-height:1.2;overflow-wrap:anywhere;font-size:1.04rem}
-.jug .t{font-size:.76rem;color:#566782}
-.jug .pts{font:800 .84rem/1.25 var(--font);font-stretch:100%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.jug.vacio{background:rgba(255,255,255,.12);border:1.5px dashed rgba(255,255,255,.55);border-left:5px dashed var(--cat);color:#fff;min-height:150px;align-content:center;text-align:center;font-size:.85rem;max-width:230px;width:100%;justify-self:center;box-sizing:border-box}
+.carta .pts,.jug .pts{font:800 .84rem/1.25 var(--font);font-stretch:100%;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .jug .pts.win{color:#0e7a4f}.jug .pts.zero{color:#566782}
 .jug .acc{display:flex;gap:6px;flex-wrap:wrap}
 .jug .acc button{background:#eef3fa;border:1px solid #cdd8e8;color:#0B1B33;border-radius:7px;padding:5px 8px;font:600 .76rem var(--font);min-height:32px}
@@ -129,12 +124,12 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sillabox{margin-top:16px;display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
 .silla{flex:1 1 220px;max-width:340px;position:relative;padding-top:10px}
 .silla::before{content:"Silla de reserva";position:absolute;top:-8px;left:12px;z-index:2;background:#0e1a2c;border:1px solid #2c4366;border-radius:999px;padding:1px 10px;font:700 .7rem var(--font);color:#b9c8de}
-.silla .jug{border-radius:10px 10px 4px 4px;box-shadow:0 6px 0 -2px #5b6f8c}
+.silla .carta{filter:drop-shadow(0 6px 0 #5b6f8c)}
+.silla{display:flex;justify-content:center}.silla>*{width:100%;max-width:230px}
 .sillabox .nota{flex:2 1 200px;font-size:.82rem;color:#b9c8de;align-self:center;margin:0}
 .banco{margin-top:6px}
 .banco .rot{display:inline-block;background:#6b4423;color:#fff;font:800 .74rem var(--font);letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:6px 6px 0 0}
-.banco .asientos{background:linear-gradient(#e9eef6,#dce4f0);border:1px solid var(--line);border-radius:0 12px 0 0;padding:12px 12px 22px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));position:relative}
-.banco .asientos .jug{background:#fff;border:1px solid #cdd8e8;border-left:5px solid var(--cat)}
+.banco .asientos{background:linear-gradient(#e9eef6,#dce4f0);border:1px solid var(--line);border-radius:0 12px 0 0;padding:12px 12px 22px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(128px,230px));justify-content:center;gap:14px;position:relative}
 .banco .asientos .jug.vacio{background:transparent;border:1.5px dashed #9fb0c9;border-left:5px dashed var(--cat);color:#566782}
 .banco .tablon{height:16px;background:linear-gradient(#b27a43,#8d5a2b);border-radius:4px;margin:-14px 8px 0;position:relative;z-index:1;box-shadow:0 3px 0 #5a3a1c}
 .banco .patas{display:flex;justify-content:space-between;padding:0 28px;margin-top:-1px}
@@ -143,27 +138,64 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
  .mesa{grid-template-columns:minmax(0,1fr)}
  .mesa::before{left:-10px;right:-10px;top:50%;bottom:auto;width:auto;height:4px;transform:translateY(-50%);background:repeating-linear-gradient(90deg,#fff 0 3px,#9fb3cf 3px 6px)}
  .mesa::after{left:50%;right:auto;top:0;bottom:0;width:2px;height:auto}
- .lado{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px 10px 12px}
+ .lado{padding:10px 10px 12px;gap:12px 8px}
  .lado h3{grid-column:1/-1}
  .lado.M{padding-right:10px;padding-bottom:16px}.lado.F{padding-left:10px;padding-top:16px}
- .mesa .jug{padding:8px}.mesa .jug .esc{width:30px;height:30px;font-size:.7rem}
- .mesa .jug .n{font-size:.95rem}
- .mesa .jug .top{flex-direction:column;align-items:flex-start;gap:6px}
- .mesa .jug.tienecap .top{padding-right:0}
  .lado.F{padding-top:24px}
+ .carta .est b{font-size:.8rem}.carta .nom{font-size:.82rem;hyphens:auto}.carta .val{font-size:2rem}.carta .eqc{overflow-wrap:normal;max-width:60px;font-size:.58rem}
  .lado.M{padding-bottom:22px}
 }
 .jug .pie{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;min-width:0}
 .jug .pie .acc{flex:1 1 auto;min-width:0}
 .racha{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#eef3fa;margin-left:auto}
 .racha svg{width:14px;height:14px;display:block}
-.cap{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:1.5px solid #b8c5da;background:#fff;color:#7a889f;font:800 .78rem/1 var(--font);padding:0;display:inline-flex;align-items:center;justify-content:center}
+.cap{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35);background:rgba(255,255,255,.7);color:#5a4a1a;font:800 .72rem/1 var(--font);padding:0;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .cap:hover:not([disabled]):not(.on){border-color:#e0a100;color:#a77500}
 .cap.on{background:#f2b400;border-color:#c98f00;color:#3a2900}
 .cap[disabled]{cursor:default}
-.jug.capi{background:linear-gradient(135deg,#fff6d6,#ffffff 70%);box-shadow:inset 0 0 0 2px #f2b400}
-.jug.capi .cinta{font:800 .66rem var(--font);letter-spacing:.05em;text-transform:uppercase;color:#8a6200}
-.jug.tienecap .top{padding-right:30px}
+/* ---- Carta de jugador ---- */
+.carta{--b1:#f6dc7e;--b2:#c9962a;--tx:#2a1f00;--soft:rgba(255,255,255,.5);--ln:rgba(60,40,0,.4);--win:#0b6b45;--cat:hsl(215 80% 40%);
+ position:relative;display:flex;flex-direction:column;gap:7px;width:100%;max-width:230px;justify-self:center;min-width:0;box-sizing:border-box;padding:11px 11px 10px;color:var(--tx);
+ background:radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.55),transparent 60%),linear-gradient(165deg,var(--b1),var(--b2));
+ clip-path:polygon(0 14px,14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px))}
+.carta::before{content:"";position:absolute;inset:5px;border:1.5px solid var(--ln);border-radius:6px;pointer-events:none;clip-path:polygon(0 11px,11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px))}
+.carta.F{--cat:hsl(330 70% 42%)}
+.carta.oro{--b1:#f6dc7e;--b2:#c9962a;--tx:#2a1f00}
+.carta.plata{--b1:#eef2f7;--b2:#9fadc0;--tx:#18222f;--ln:rgba(20,35,60,.35);--win:#0b6b45}
+.carta.bronce{--b1:#efcfae;--b2:#b27447;--tx:#2e1a0a;--ln:rgba(60,30,10,.4)}
+.carta.elite{--b1:#1f4f8f;--b2:#0a1b36;--tx:#fff;--soft:rgba(255,255,255,.14);--ln:rgba(125,220,255,.6);--win:#7dffc4;--cat:#9fe3ff;
+ background:radial-gradient(120% 70% at 20% 0%,rgba(120,210,255,.35),transparent 60%),linear-gradient(165deg,var(--b1),var(--b2))}
+.carta .cab2{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;min-width:0;padding:2px 3px 0}
+.carta .izq{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.carta .val{font:900 2.3rem/.95 var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.carta .cat{font:800 .62rem var(--font);letter-spacing:.1em;padding:1px 6px;border-radius:999px;background:var(--cat);color:#fff}
+.carta .der{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.carta .der .esc{width:36px;height:36px;border:2px solid var(--ln)}
+.carta .eqc{font:800 .62rem var(--font);letter-spacing:.04em;text-align:center;overflow-wrap:anywhere;max-width:70px}
+.carta .nom{text-align:center;font:800 .92rem/1.15 var(--font);overflow-wrap:anywhere;min-height:2.3em;display:flex;align-items:center;justify-content:center;padding:5px 4px;border-top:1.5px solid var(--ln);border-bottom:1.5px solid var(--ln);margin:0 3px}
+.carta .ests{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 3px}
+.carta .est{display:flex;flex-direction:column;align-items:center;gap:1px;padding:1px 0}
+.carta .est+.est{border-left:1px solid var(--ln)}
+.carta .est b{font:800 .92rem/1.1 var(--font);font-variant-numeric:tabular-nums}
+.carta .est span{font:700 .58rem var(--font);letter-spacing:.06em;opacity:.75}
+.carta .cinta{align-self:center;font:800 .62rem var(--font);letter-spacing:.05em;text-transform:uppercase;background:#f2b400;color:#3a2900;border-radius:999px;padding:2px 9px}
+.carta.capi::before{border:3px solid #ff9f1a;inset:4px}
+.carta.elite.capi::before{border-color:#ffd24d}
+.carta .strip{background:var(--soft);border-radius:7px;padding:3px 6px;text-align:center;font-size:.74rem;line-height:1.25;margin:0 3px;min-width:0;overflow-wrap:anywhere}
+.carta .strip .t{color:inherit;opacity:.8}.carta .strip .stop{font-weight:700;color:#a02020}
+.carta.elite .strip .stop{color:#ffb4b4}
+.carta .pts.win{color:var(--win)}.carta .pts.zero{color:inherit;opacity:.75}
+.carta .pie{margin:auto 3px 0;padding-top:2px}
+.carta .acc button{background:var(--soft);border:1px solid var(--ln);color:var(--tx);border-radius:7px;padding:4px 7px;font:700 .72rem var(--font);min-height:30px;cursor:pointer;white-space:normal;text-align:center}
+.carta .acc button:hover:not([disabled]){background:rgba(255,255,255,.85);color:#0B1B33}
+.carta .acc button[disabled]{opacity:.45;cursor:default}
+.carta .acc .peligro{color:#8a1d1d}.carta.elite .acc .peligro{color:#ffb4b4}
+.carta .acc .fichar{background:#0B1B33;color:#fff;border-color:#0B1B33}
+.carta.elite .acc .fichar{background:#fff;color:#0B1B33;border-color:#fff}
+.carta .cap.on{background:#f2b400;border-color:#8a6200;color:#3a2900}
+.carta .cap[disabled]{cursor:default}
+.leyenda{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.8rem;color:var(--muted)}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 details.mercado>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px;padding:2px;border-radius:10px}
 details.mercado>summary::-webkit-details-marker{display:none}
 details.mercado>summary h2{margin:0}
@@ -187,6 +219,8 @@ details.mercado .cuerpo{margin-top:12px}
 
 /* ---- Lista de jugadores ---- */
 .list{display:grid;gap:2px;margin-top:12px;max-height:440px;overflow-y:auto}
+.list.cartas{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;padding:6px 4px 10px;max-height:560px}
+.list.cartas .carta{max-width:none}
 .prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:10px}
 .prow:hover{background:var(--soft)}
 .prow .nm{display:grid;gap:1px;min-width:0}
@@ -354,6 +388,23 @@ const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
 const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV() } : null; };
 const ptsDesdeInicio = pid => { let t = 0; for (const j of jornadasJuego()) { const s = stats(j.n, pid); if (s) t += s.pts; } return t; };
 const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug; gan += s.gan; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
+/* Valoración 0-100: % de victorias de toda la liga, suavizado con K partidos "medios" para que 1 o 2 partidos no disparen la nota,
+   y escalado entre el peor (0) y el mejor (100) jugador de la liga. Servirá de base para el precio. */
+const K_VAL = 8;
+let valCache = null, valRef = null;
+function valoraciones() {
+  if (valCache && valRef === D.res && valCache.n === D.jugadores.length) return valCache.m;
+  const st = D.jugadores.map(p => [p.id, ptsTemporada(p.id)]);
+  const tj = st.reduce((a, [, s]) => a + s.jug, 0), tg = st.reduce((a, [, s]) => a + s.gan, 0), mu = tj ? tg / tj : 0.5;
+  const raw = st.map(([id, s]) => [id, (s.gan + K_VAL * mu) / (s.jug + K_VAL)]);
+  const lo = Math.min(...raw.map(r => r[1])), hi = Math.max(...raw.map(r => r[1])), m = new Map();
+  for (const [id, r] of raw) m.set(id, hi > lo ? Math.round(100 * (r - lo) / (hi - lo)) : 50);
+  valCache = { m, n: D.jugadores.length }; valRef = D.res;
+  return m;
+}
+const valDe = pid => { const v = valoraciones().get(pid); return v == null ? 0 : v; };
+const nivelDe = v => v >= 85 ? "elite" : v >= 70 ? "oro" : v >= 40 ? "plata" : "bronce";
+const NIVEL_TXT = { elite: "Élite (85-100)", oro: "Oro (70-84)", plata: "Plata (40-69)", bronce: "Bronce (0-39)" };
 const sexoDe = pid => { const p = pj.get(pid); return p ? ligaDe(p.equipo_id) : "M"; };
 const equipoJugo = (n, eqId) => D.partidos.some(m => m.jornada === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
 const enRol = (n, rol) => (mis[n] || []).filter(x => x.rol === rol).map(x => x.id);
@@ -579,6 +630,27 @@ async function copiar(n) {
   if (await op(async () => (await sb.from("alineaciones").insert(prev.map(x => ({ user_id: sesion.user.id, jornada: n, jugador_id: x.id, rol: x.rol, capitan: !!x.cap })))).error)) { mis[n] = prev.map(x => ({ ...x })); render(); toast("Alineación copiada de la jornada " + (n - 1)); }
 }
 
+/* Carta de jugador (sin foto): valoración, categoría, equipo, nombre, estadísticas de liga y racha. */
+function carta(id, o = {}) {
+  const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
+  const pct = s.jug ? Math.round(100 * s.gan / s.jug) : null;
+  const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, val), h("span", {}, lab));
+  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.botonCap ? " tienecap" : ""), "data-nivel": niv },
+    h("div", { class: "cab2" },
+      h("div", { class: "izq" },
+        h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] }, String(v)),
+        h("div", { class: "cat" }, sx === "F" ? "FEM" : "MASC"),
+        o.botonCap || null),
+      h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null, h("span", { class: "eqc" }, p ? eq.get(p.equipo_id).corto : ""))),
+    h("div", { class: "nom" }, p ? p.nombre : id),
+    h("div", { class: "ests" },
+      est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
+      est(pct == null ? "–" : pct, "%V", "Porcentaje de victorias"), est(s.pts, "PTS", "Puntos de juego desde la jornada " + INI())),
+    o.esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
+    o.nota ? h("div", { class: "strip" }, o.nota) : null,
+    h("div", { class: "pie" }, o.acc && o.acc.length ? h("div", { class: "acc" }, o.acc) : h("span"), iconoRacha(id)));
+}
+
 function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -615,13 +687,7 @@ function vistaAli() {
       type: "button", class: "cap" + (esCap ? " on" : ""), "aria-pressed": String(esCap), disabled: cierr || busy,
       title: esCap ? "Capitán: sus puntos valen el doble" : "Nombrar capitán: sus puntos valen el doble", "aria-label": esCap ? "Quitar capitanía" : "Nombrar capitán",
       onclick: () => ponerCapitan(n, id) }, "C"));
-    return h("div", { class: "jug " + sx + (esCap ? " capi" : "") + (botonCap ? " tienecap" : "") },
-      botonCap,
-      h("div", { class: "top" }, p ? escudo(p.equipo_id, true) : null,
-        h("div", { style: "min-width:0" }, h("div", { class: "n" }, p ? p.nombre : id), h("div", { class: "t" }, p ? nomEq(p.equipo_id) : "", p ? etqLiga(p.equipo_id) : null))),
-      esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
-      modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular"),
-      h("div", { class: "pie" }, acc.length ? h("div", { class: "acc" }, acc) : h("span"), iconoRacha(id)));
+    return carta(id, { esCap, botonCap, acc, nota: modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular") });
   };
   const vacio = txt => h("div", { class: "jug vacio" }, txt);
   const lado = sx => {
@@ -666,18 +732,16 @@ function picker() {
   fs.value = fEq;
   const sx = h("select", { id: "fsx", "aria-label": "Categoría" }, h("option", { value: "" }, "Chicos y chicas"), h("option", { value: "M" }, "Solo chicos"), h("option", { value: "F" }, "Solo chicas"));
   sx.value = fSx;
-  const lst = h("div", { class: "list" });
+  const lst = h("div", { class: "list cartas" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
     const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
-      .map(p => ({ p, s: ptsTemporada(p.id) })).sort((a, b) => b.s.pts - a.s.pts || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p, s }) => {
-      const on = false, tope = topeEquipo(p.id);
-      return h("div", { class: "prow" }, escudo(p.equipo_id, true),
-        h("div", { class: "nm" }, h("strong", {}, p.nombre, etqLiga(p.equipo_id), iconoRacha(p.id)), h("small", {}, nomEq(p.equipo_id) + ": " + s.gan + " victorias en " + s.jug + " partidos. " + s.pts + " pts de juego."), tope ? h("small", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null),
-        on ? h("span", { class: "muted" }, "En tu plantilla")
-           : h("button", { class: "btn small primary", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Fichar"));
-    }) : [h("div", { class: "empty" }, "Ningún jugador coincide.")]));
+      .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
+    lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
+      const tope = topeEquipo(p.id);
+      return carta(p.id, { nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
+        acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Fichar")] });
+    }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
   };
   inp.oninput = e => { q = e.target.value; fill(); };
   fs.onchange = e => { fEq = e.target.value; fill(); };
@@ -686,7 +750,9 @@ function picker() {
   const det = h("details", { class: "mercado" }, 
     h("summary", {}, h("h2", {}, "Mercado de fichajes"), h("span", { class: "sub" }, plant.length + " de " + MAXP() + " en plantilla")),
     h("div", { class: "cuerpo" },
-      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo."),
+      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)."),
+      h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
+        [["bronce", "#b27447"], ["plata", "#9fadc0"], ["oro", "#c9962a"], ["elite", "#1f4f8f"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
       h("div", { class: "row" }, inp, sx, fs), lst));
   det.open = mercadoAbierto;
   det.addEventListener("toggle", () => { mercadoAbierto = det.open; });
@@ -775,14 +841,14 @@ function vistaLiga() {
 /* ---------- Jugadores ---------- */
 function vistaJug() {
   const rows = D.jugadores.map(p => ({ p, s: ptsTemporada(p.id) }));
-  const cmp = { pts: (a, b) => b.s.pts - a.s.pts, jug: (a, b) => b.s.jug - a.s.jug, pct: (a, b) => (b.s.jug ? b.s.gan / b.s.jug : -1) - (a.s.jug ? a.s.gan / a.s.jug : -1) };
+  const cmp = { pts: (a, b) => b.s.pts - a.s.pts, jug: (a, b) => b.s.jug - a.s.jug, val: (a, b) => valDe(b.p.id) - valDe(a.p.id), pct: (a, b) => (b.s.jug ? b.s.gan / b.s.jug : -1) - (a.s.jug ? a.s.gan / a.s.jug : -1) };
   rows.sort((a, b) => cmp[orden](a, b) || a.p.nombre.localeCompare(b.p.nombre, "es"));
-  const sel = h("select", { id: "ord", "aria-label": "Ordenar" }, h("option", { value: "pts" }, "Más puntos"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
+  const sel = h("select", { id: "ord", "aria-label": "Ordenar" }, h("option", { value: "pts" }, "Más puntos"), h("option", { value: "val" }, "Mejor valoración"), h("option", { value: "pct" }, "Mejor % de victorias"), h("option", { value: "jug" }, "Más partidos"));
   sel.value = orden; sel.onchange = e => { orden = e.target.value; render(); };
-  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
-    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { style: "font-weight:600" }, p.nombre))), h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
+  const t = h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Jugador"), h("th", { class: "l" }, "Equipo"), h("th", {}, "Val"), h("th", {}, "PJ"), h("th", {}, "PG"), h("th", {}, "%"), h("th", {}, "Pts J" + INI() + "+"))),
+    h("tbody", {}, rows.map(({ p, s }) => h("tr", {}, h("td", {}, h("div", { class: "celda" }, escudo(p.equipo_id), h("span", { style: "font-weight:600" }, p.nombre))), h("td", { class: "l" }, eq.get(p.equipo_id).corto, etqLiga(p.equipo_id)), h("td", { style: "font-weight:700" }, valDe(p.id)), h("td", {}, s.jug), h("td", {}, s.gan), h("td", {}, s.jug ? Math.round(100 * s.gan / s.jug) + "%" : "–"), h("td", { class: "tot" }, s.pts)))));
   return h("div", { class: "panel" }, h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel), h("div", { class: "tw" }, t),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, "PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los resultados de toda la liga (% de victorias ajustado por partidos jugados). PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la jornada " + INI() + "."));
 }
 
 /* ---------- Admin ---------- */
