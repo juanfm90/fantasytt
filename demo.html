@@ -55,7 +55,7 @@ h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white
 .aviso.nuevo{border-color:var(--accent)}
 .aviso i{width:8px;height:8px;border-radius:50%;margin-top:6px;background:var(--muted)}
 .aviso.nuevo i{background:var(--accent)}
-.aviso.tanda i{background:#6cb6ff}.aviso.puja i{background:#E8B93E}.aviso.cierre i{background:var(--bad)}.aviso.resultados i{background:var(--good)}
+.aviso.traspaso i{background:var(--accent)}.aviso.tanda i{background:#6cb6ff}.aviso.puja i{background:#E8B93E}.aviso.cierre i{background:var(--bad)}.aviso.resultados i{background:var(--good)}
 .aviso strong{font-size:.92rem;line-height:1.25}.aviso p{margin:0;grid-column:2;color:var(--muted);font-size:.84rem;line-height:1.4}.aviso small{grid-column:2;color:var(--muted);font-size:.74rem}
 .menu{position:absolute;right:0;top:48px;z-index:40;width:min(21rem,calc(100vw - 2rem));max-height:calc(100dvh - 5rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);display:grid;gap:8px}
 .menu h2{font-size:1rem;margin:0}
@@ -358,6 +358,15 @@ tr.me td{background:var(--ball-soft)}
 .buscar-jug::placeholder{color:var(--muted)}.buscar-jug:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
 .cuenta-jug{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.traspasos{margin:18px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.traspasos h3{margin:0 0 6px}.traspasos h4{margin:16px 0 8px;font-size:.95rem}
+.mis-jug{display:grid;gap:8px}
+.mj{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.mj.en-venta{border-color:var(--accent)}
+.mj .celda{min-width:0;flex:1 1 200px}.mj .nom{min-width:0;display:grid}.mj .nom .club{color:var(--muted);font-size:.78rem}
+.of-acc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.precio-of{width:7.5rem;height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:600 16px var(--font);font-variant-numeric:tabular-nums;text-align:right}
+.precio-of:focus{outline:2px solid var(--focus);outline-offset:1px}
 .nj{font-weight:600;cursor:pointer}.nj:hover{text-decoration:underline}
 .rank{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font:800 .8rem var(--font);color:var(--muted)}
 .rank.r1{background:#E8B93E;color:#0B1B33}.rank.r2{background:#C6CFDA;color:#0B1B33}.rank.r3{background:#D9A075;color:#0B1B33}
@@ -676,6 +685,7 @@ async function cargarPrivado() {
   if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
   await cargarOcupados();
   setTimeout(comprobarResumen, 0);
+  cargarOfertas().then(() => { if (vista === "mer") render(); });
   cargarAvisos();
 }
 async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
@@ -1164,7 +1174,7 @@ function vistaMer() {
       DINERO() && dinero ? h("div", { class: "rep-total din" }, h("strong", {}, eur(dinero.saldo)), h("span", {}, "dinero disponible")) : null,
       h("div", { class: "rep-total" }, h("strong", {}, plant.length + " de " + MAXP()), h("span", {}, "jugadores en plantilla"))),
     h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Vende a alguien de tu banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Cada jugador solo puede estar en un equipo de tu sala. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
-    bannerMercado(), panelSubastas(lleno),
+    bannerMercado(), panelSubastas(lleno), panelTraspasos(lleno),
     h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
       [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
     h("div", { class: "row" }, inp, fc, sx, fs), vo, nota, lst);
@@ -1177,6 +1187,68 @@ function bannerMercado() {
     ? n + " jugadores siguen ocultos. " + (merc.proxima ? "Próxima liberación: " + fmtCorta(merc.proxima) + " (un 10 % más de los jugadores)." : "")
     : "Todos los jugadores ya están liberados.");
 }
+/* ---------- Traspasos entre entrenadores ---------- */
+let ofertas = [], precioOferta = {};
+async function cargarOfertas() {
+  if (!sesion || !perfil || !perfil.sala_id) { ofertas = []; return; }
+  const r = await sb.rpc("ofertas_sala");
+  if (!r.error && Array.isArray(r.data)) ofertas = r.data;   // sin el SQL 18 simplemente no hay módulo
+}
+const limitesOferta = pid => { const n = precioJ(pid); return { min: Math.ceil(n / 2), max: n * 3 }; };
+async function ofrecerJugador(pid, valor) {
+  const precio = Math.round(Number(String(valor).replace(/\./g, "").replace(",", ".")));
+  const { min, max } = limitesOferta(pid);
+  if (!isFinite(precio) || precio < min || precio > max) { toast("El precio tiene que estar entre " + eur(min) + " y " + eur(max) + "."); return; }
+  if (busy) return; busy = true;
+  const { error } = await sb.rpc("ofrecer_jugador", { p_jugador: pid, p_precio: precio });
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  await cargarOfertas(); toast("Oferta publicada: " + eur(precio)); render();
+}
+async function retirarOferta(pid) {
+  if (busy) return; busy = true;
+  const { error } = await sb.rpc("retirar_oferta", { p_jugador: pid });
+  busy = false;
+  if (error) { toast(msg(error)); return; }
+  await cargarOfertas(); toast("Oferta retirada"); render();
+}
+async function comprarOferta(o) {
+  if (busy) return; busy = true;
+  const { error } = await sb.rpc("comprar_jugador", { p_oferta: o.id });
+  busy = false;
+  if (error) { toast(msg(error)); await cargarOfertas(); render(); return; }
+  await Promise.all([cargarOfertas(), cargarPlantilla(), cargarSaldo(), cargarOcupados()]);
+  const p = pj.get(o.jugador_id); toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio)); render();
+}
+function panelTraspasos(lleno) {
+  if (!DINERO() || !sesion || !perfil || perfil.es_admin) return null;
+  const mias = new Map(ofertas.filter(o => o.vendedor_id === sesion.user.id).map(o => [o.jugador_id, o]));
+  const ajenas = ofertas.filter(o => o.vendedor_id !== sesion.user.id);
+  const compra = o => {
+    const p = pj.get(o.jugador_id); if (!p) return null;
+    const falta = dinero ? o.precio - dinero.saldo : 0, tope = topeEquipo(o.jugador_id);
+    return carta(o.jugador_id, { reservaNota: true, coste: h("span", {}, eur(o.precio)), apagada: falta > 0,
+      nota: h("span", {}, "Lo vende " + o.vendedor + (falta > 0 ? " · te faltan " + eur(falta) : tope ? " · ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : "")),
+      acc: [(() => { const b = dosPasos("oc" + o.id, "Comprar", "¿Seguro? Pagar " + eur(o.precio), () => comprarOferta(o), "fichar"); b.disabled = busy || lleno || tope || falta > 0; return b; })()] });
+  };
+  const fila = id => {
+    const p = pj.get(id); if (!p) return null;
+    const of = mias.get(id), { min, max } = limitesOferta(id);
+    const inp = h("input", { type: "text", inputmode: "numeric", class: "precio-of", "aria-label": "Precio de venta de " + p.nombre, value: String(precioOferta[id] != null ? precioOferta[id] : precioJ(id)), placeholder: String(precioJ(id)), title: "Entre " + eur(min) + " y " + eur(max) });
+    inp.oninput = () => { precioOferta[id] = inp.value; };
+    return h("div", { class: "mj" + (of ? " en-venta" : "") },
+      h("div", { class: "celda" }, escudo(p.equipo_id), h("div", { class: "nom ficha", role: "button", tabindex: "0", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter") abrirFicha(id); } }, h("span", { class: "n" }, p.nombre), h("span", { class: "club" }, eq.get(p.equipo_id).corto + " · valor " + eur(precioJ(id))))),
+      of ? h("div", { class: "of-acc" }, h("span", { class: "pill open" }, "En venta · " + eur(of.precio)), h("button", { class: "btn small", type: "button", disabled: busy, onclick: () => retirarOferta(id) }, "Retirar"))
+         : h("div", { class: "of-acc" }, inp, h("button", { class: "btn small primary", type: "button", disabled: busy, onclick: () => ofrecerJugador(id, inp.value) }, "Poner en venta")));
+  };
+  return h("section", { class: "traspasos" },
+    h("h3", {}, "Mercado entre entrenadores"),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, "Ofrece a uno de tus jugadores al resto de tu sala: el primero que pague tu precio se lo queda y tú cobras el importe completo. El precio va de la mitad al triple de su valor."),
+    ajenas.length ? h("div", {}, h("h4", {}, "A la venta en tu sala"), h("div", { class: "list cartas" }, ajenas.map(compra))) : h("p", { class: "muted" }, "Ahora mismo nadie de tu sala vende a ningún jugador."),
+    h("h4", {}, "Tus jugadores"),
+    plant.length ? h("div", { class: "mis-jug" }, plant.map(fila)) : h("p", { class: "muted" }, "Todavía no tienes jugadores que ofrecer."));
+}
+
 function panelSubastas(lleno) {
   if (!merc.ok || (!merc.subastas.length && !merc.mis.length)) return null;
   const reservado = merc.subastas.reduce((t, s) => t + (s.mi_puja || 0), 0);
@@ -1535,7 +1607,7 @@ function render() {
 async function irA(v) {
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0);
-  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo()]); await cargarOcupados(); if (vista === v) render(); }
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
