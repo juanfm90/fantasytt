@@ -253,6 +253,12 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.mini .coste{margin:0}
 .carta.mini .strip{min-height:0;font-size:.7rem}
 /* Resumen del entrenador */
+.panel.head-ali{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:16px}
+.head-ali .entr{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;gap:12px}
+.head-ali .sem-nav{margin:0 0 14px}
+.head-ali .sem-tit{gap:6px}
+.head-ali .sem-tit .rg{color:#D5E8DF}
+.pill-est svg{margin-right:5px;flex:none}
 .entr{display:flex;flex-direction:column;gap:10px}
 .entr .quien{display:flex;align-items:center;gap:12px;padding:0 2px;min-width:0}
 .entr .id{min-width:0}
@@ -1343,7 +1349,7 @@ function vistaAli() {
   const estado = !cierr ? "Se cierra en " + quedan(j.cierre) : actual ? "Bloqueada" : done ? "Jugada" : "Cerrada";
   const chips = h("div", { class: "sem-nav" },
     h("button", { class: "btn small", type: "button", disabled: pos <= 0, "aria-label": "Semana anterior", onclick: () => irSem(-1) }, "‹"),
-    h("div", { class: "sem-tit", "aria-live": "polite" }, h("strong", {}, wDe(n), h("span", { class: "rg" }, " · " + rangoJ(j))), h("em", { class: "pill-est " + (!cierr ? "abierta" : "cerrada") }, estado)),
+    h("div", { class: "sem-tit", "aria-live": "polite" }, h("strong", {}, wDe(n), h("span", { class: "rg" }, " · " + rangoJ(j))), h("em", { class: "pill-est " + (!cierr ? "abierta" : "cerrada") }, !cierr ? icoH("clock", 13) : null, estado)),
     h("button", { class: "btn small", type: "button", disabled: pos >= hastaHoy.length - 1, "aria-label": "Semana siguiente", onclick: () => irSem(1) }, "›"));
   /* Deslizar hacia la derecha = semana anterior; hacia la izquierda = la siguiente. Solo si el gesto es claramente horizontal y no empieza en el borde (gesto «atrás» de Android). */
   const gesto = el => { let x0 = null, y0 = 0;
@@ -1425,11 +1431,11 @@ function vistaAli() {
     banquillo.length ? h("div", { class: "fb-lista" }, banquillo.map(filaBanco))
       : h("p", { class: "reglita", style: "margin:0" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en la pestaña Mercado y aparecerán aquí."));
 
-  const head = h("div", { class: "panel" },
+  const head = h("div", { class: "panel head-ali" },
     entrenador(),
     !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
-    gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:12px 0 0" }, chips, cancha)),
-    cierr ? null : h("div", { class: "row", style: "margin-top:12px" },
+    gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
+    cierr ? null : h("div", { class: "row", style: "margin-top:0" },
       h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
   return h("div", {}, head, bancoPanel, reporte());
 }
