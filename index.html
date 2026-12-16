@@ -609,6 +609,7 @@ function derivarMis() {
 }
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
+let miembros = [];     // entrenadores de la sala (sin el administrador): salen en el ranking aunque tengan 0 puntos
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let ocupados = {};     // ocupados[jugador_id] = entrenador de tu sala que ya lo ha fichado (supabase/15_exclusividad.sql)
@@ -744,7 +745,7 @@ async function cargarPublico() {
   if (jSel == null) jSel = (jActual() || { n: INI() }).n;   // la semana en curso
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; misFij = {}; fij = new Set(); plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl, fj] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
@@ -806,13 +807,14 @@ async function refrescarClasif() {
   const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros");
   if (c.error) return;
   // La cuenta de administrador es solo para pruebas: no cuenta en la clasificación de la sala.
-  let admins = new Set();
+  let admins = new Set(), todos = [];
   if (perfil && perfil.sala_id) {
-    const a = await sb.from("perfiles").select("id").eq("sala_id", perfil.sala_id).eq("es_admin", true);
-    if (!a.error) admins = new Set(a.data.map(x => x.id));
+    const a = await sb.from("perfiles").select("id,nombre,es_admin").eq("sala_id", perfil.sala_id);
+    if (!a.error) { admins = new Set(a.data.filter(x => x.es_admin).map(x => x.id)); todos = a.data; }
   }
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
+  miembros = todos.filter(x => !admins.has(x.id));
 }
 
 /* ---------- Avisos (la campana) ---------- */
@@ -1494,6 +1496,7 @@ let claSel = "tot", claVis = 5;
 /* Puntos por entrenador: de toda la temporada (sel "tot") o de una jornada; "hasta" corta en esa jornada. Los empates comparten puesto. */
 function tablaPos(sel, hasta) {
   const por = new Map();
+  for (const m of miembros) por.set(m.id, { id: m.id, nombre: m.nombre, tot: 0, euros: 0, j: {} });   // todos los de la sala, tengan puntos o no
   for (const r of clasif) {
     if (hasta != null && r.jornada > hasta) continue;
     if (sel !== "tot" && r.jornada !== sel) continue;
@@ -1520,7 +1523,7 @@ function vistaCla() {
   const rows = tablaPos(claSel), yo = sesion.user.id;
   const btn = h("button", { class: "btn small", type: "button", onclick: async () => { await refrescarClasif(); render(); toast("Clasificación actualizada"); } }, "Actualizar");
   const cab = h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn);
-  if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía nadie de tu sala tiene puntos. Pon tu alineación en la " + wDe(INI()) + " para empezar."));
+  if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía no hay entrenadores en tu sala."));
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Clasificación por" },
     h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Total"),
     js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = n; render(); } }, wDe(n))));
