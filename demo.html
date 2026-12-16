@@ -492,6 +492,15 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
  .tab{font-size:.6rem}
  .tab span{letter-spacing:-.01em}
 }
+
+.sem-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.sem-tit{display:grid;text-align:center;line-height:1.25}.sem-tit strong{font-size:1.05rem}.sem-tit span{color:var(--muted);font-size:.82rem}
+.sem-nav .btn{min-width:44px;min-height:40px;font-size:1.3rem;line-height:1}
+.zona-sem{touch-action:pan-y}
+.zona-sem.entra-der{animation:entraDer .24s ease-out}.zona-sem.entra-izq{animation:entraIzq .24s ease-out}
+@keyframes entraDer{from{opacity:.2;transform:translateX(34px)}to{opacity:1;transform:none}}
+@keyframes entraIzq{from{opacity:.2;transform:translateX(-34px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.zona-sem.entra-der,.zona-sem.entra-izq{animation:none}}
 </style>
 </head>
 <body>
@@ -609,7 +618,7 @@ let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null
 let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
-let jPar = null, parSoloMios = false, jugSoloMios = false;
+let dirSemana = 0, jPar = null, parSoloMios = false, jugSoloMios = false;
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
@@ -1155,8 +1164,17 @@ function vistaAli() {
   const ef = efectivo(n), usados = new Set((mis[n] || []).map(x => x.id));
   const tit = ef.tit, banquillo = plant.filter(id => !usados.has(id));
   const hastaHoy = jornadasJuego().filter(x => x.n <= jActual().n);   // semana en curso y pasadas; las futuras no se programan
-  const chips = h("div", { class: "jchips", role: "group", "aria-label": "Semana" },
-    hastaHoy.map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, wDe(x.n))));
+  const pos = hastaHoy.findIndex(x => x.n === n);
+  const irSem = d => { const t = hastaHoy[pos + d]; if (!t) return; dirSemana = d; jSel = t.n; render(); };
+  const chips = h("div", { class: "sem-nav" },
+    h("button", { class: "btn small", type: "button", disabled: pos <= 0, "aria-label": "Semana anterior", onclick: () => irSem(-1) }, "‹"),
+    h("div", { class: "sem-tit", "aria-live": "polite" }, h("strong", {}, wDe(n)), h("span", {}, rangoJ(j))),
+    h("button", { class: "btn small", type: "button", disabled: pos >= hastaHoy.length - 1, "aria-label": "Semana siguiente", onclick: () => irSem(1) }, "›"));
+  /* Deslizar hacia la derecha = semana anterior; hacia la izquierda = la siguiente. Solo si el gesto es claramente horizontal y no empieza en el borde (gesto «atrás» de Android). */
+  const gesto = el => { let x0 = null, y0 = 0;
+    el.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX > 24 && t.clientX < innerWidth - 24 ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+    el.addEventListener("touchend", e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null; if (Math.abs(dx) > 70 && Math.abs(dx) > 1.8 * Math.abs(dy)) irSem(dx > 0 ? -1 : 1); }, { passive: true });
+    return el; };
 
   const tarjeta = (id, modo) => {
     const p = pj.get(id), sx = sexoDe(id);
@@ -1186,7 +1204,10 @@ function vistaAli() {
     return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Jugadoras" : "Jugadores"), cel);
   };
   const cancha = h("div", { class: "cancha" },
-    h("div", { class: "rotulo" }, h("span", {}, "2 jugadores, 2 jugadoras y 1 capitán (×2)")),
+    h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
+      h("button", { type: "button", class: "info", "aria-label": "Cómo se elige la alineación titular", title: "Cómo se elige la alineación titular", onclick: () => abrirModal("Alineación titular", [
+        "Elige 4 titulares de tu plantilla: 2 jugadores y 2 jugadoras. Además puedes nombrar capitán a uno de ellos (botón C): sus puntos valen el doble.",
+        !cierr ? "Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente. Desliza hacia la derecha para ver semanas anteriores." : actual ? "Ahora está bloqueada. Podrás cambiarla desde el lunes a las 00:00 (hora de Madrid)." : "Esta semana ya está cerrada: solo puedes consultarla. Desliza o usa las flechas para cambiar de semana."]) }, "i")),
     h("div", { class: "mesa" }, lado("M"), lado("F")),
     h("div", { class: "sillabox" },
       h("div", { class: "reservas-cab" }, h("h3", {}, "Jugadores de reserva"),
@@ -1204,8 +1225,8 @@ function vistaAli() {
       h("div", {}, h("h2", {}, wDe(n)),
         h("div", { class: "row" }, h("span", { class: "pill " + (!cierr ? "open" : "done") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
     entrenador(),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, !cierr ? "Tu alineación de la " + wDe(n) + ". Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente." : actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
-    h("div", { style: "margin:12px 0" }, chips), cancha,
+    !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
+    gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:12px 0 0" }, chips, cancha)),
     h("div", { class: "row", style: "margin-top:12px" },
       h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
       cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
@@ -1765,6 +1786,7 @@ function render() {
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, par: vistaPar, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+  dirSemana = 0;   // la animación de cambio de semana solo se usa una vez
 }
 async function irA(v) {
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
