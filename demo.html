@@ -454,6 +454,17 @@ tr.tuyo td{background:rgba(255,138,43,.14)}tr.tuyo td:first-child{box-shadow:ins
 
 /* ---- Acceso, salas, avisos ---- */
 .auth{max-width:440px;margin-inline:auto}
+body.portada .top,body.portada .navbar{display:none}
+body.portada #main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:max(24px,env(safe-area-inset-top,0px)) 0 max(24px,env(safe-area-inset-bottom,0px))}
+.portada-in{width:100%;max-width:440px;margin-inline:auto;display:grid;gap:18px}
+.hero-login{text-align:center;display:grid;justify-items:center;gap:8px}
+.hero-login h2{font-size:1.9rem;margin:6px 0 0;line-height:1.1}
+.hero-login p{color:var(--fg);opacity:.85;max-width:34ch;text-wrap:balance}
+.ball.grande{width:76px;height:76px;box-shadow:0 8px 0 rgba(0,0,0,.22),0 16px 28px rgba(0,0,0,.25)}
+.portada-in .auth{width:100%;margin:0}
+.portada-in .auth .banner{margin:0 0 14px}
+.link-reglas{justify-self:center;background:none;border:0;color:var(--fg);opacity:.85;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;cursor:pointer;border-radius:8px}
+.link-reglas:hover{opacity:1}
 .auth form{display:grid;gap:12px;margin-top:14px}
 .auth label{font-size:.85rem;font-weight:600;color:var(--muted);display:grid;gap:5px}
 .auth input{width:100%}
@@ -913,8 +924,14 @@ function panelAuth() {
   const seg = h("div", { class: "seg" },
     h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "entrar"), onclick: () => { modoAuth = "entrar"; errAuth = ""; render(); } }, "Entrar"),
     h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "crear"), onclick: () => { modoAuth = "crear"; errAuth = ""; render(); } }, "Crear cuenta"));
-  return h("div", { class: "panel auth" }, h("h2", {}, "Accede para jugar"),
-    salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form);
+  return h("div", { class: "portada-in" },
+    h("div", { class: "hero-login" },
+      h("span", { class: "ball grande", "aria-hidden": "true" }),
+      h("h2", {}, "Table Tenis Fantasy"),
+      h("p", {}, "Ficha a los jugadores reales del tenis de mesa español y compite con tu sala.")),
+    h("div", { class: "panel auth" },
+      salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form),
+    h("button", { class: "link-reglas", type: "button", onclick: () => irA("reg") }, "Ver las reglas del juego"));
 }
 function panelPerfil() {
   let ini = ""; try { ini = localStorage.getItem("fantasy-nombre-pendiente") || ""; } catch (e) {}
@@ -1786,6 +1803,7 @@ function vistaReg() {
 function render() {
   renderHead();
   const main = $("#main");
+  document.body.classList.toggle("portada", cargado && !errCarga && !sesion && vista !== "reg");   // sin sesión: pantalla de acceso a pantalla completa
   if (!cargado) { main.replaceChildren(h("div", { class: "cargando", role: "status" }, h("div", { class: "mini-mesa", "aria-hidden": "true" }, h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))), h("span", {}, "Cargando…"))); return; }
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
