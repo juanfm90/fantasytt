@@ -207,10 +207,27 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.azul .acc .fichar{background:#fff;color:#0B1B33;border-color:#fff}
 .carta .cap.on{background:#f2b400;border-color:#8a6200;color:#3a2900}
 .carta .cap[disabled]{cursor:default}
-.bolsa{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#e8f6ee;border:1px solid #b9e2cb;color:#0b3d27}
-.bolsa .lab{display:block;font-size:.76rem;font-weight:700;color:#256a4a}
-.bolsa strong{font:900 1.5rem/1.1 var(--font);font-variant-numeric:tabular-nums}
-.bolsa small{flex:1 1 220px;font-size:.8rem;color:#256a4a}
+.entrenador{margin:14px 0 4px;border-radius:16px;padding:14px 16px;color:#fff;display:grid;gap:12px 18px;grid-template-columns:auto minmax(0,1fr);align-items:center;
+ background:radial-gradient(90% 120% at 0% 0%,rgba(31,102,184,.55),transparent 60%),linear-gradient(160deg,#16263d,#0e1a2c)}
+.entrenador .quien{display:flex;align-items:center;gap:12px;min-width:0}
+.entrenador .figura{flex:none;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#2d5d9c,#183a66);border:3px solid #e9f0fa;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.entrenador .figura svg{width:118%;max-width:none;height:auto;display:block;margin:0 0 -14px}
+.entrenador .id{display:grid;gap:1px;min-width:0}
+.entrenador .rol{font:800 .66rem var(--font);letter-spacing:.1em;text-transform:uppercase;color:#ffb36b}
+.entrenador .id strong{font:800 1.15rem/1.2 var(--font);overflow-wrap:anywhere}
+.entrenador .id small{color:#b9c8de;font-size:.8rem;overflow-wrap:anywhere}
+.entrenador .datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.entrenador .dato{display:grid;gap:1px;align-content:start;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.08);min-width:0}
+.entrenador .lab{font-size:.72rem;font-weight:700;color:#b9c8de}
+.entrenador .dato strong{font:900 1.3rem/1.15 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.entrenador .dato small{font-size:.72rem;color:#b9c8de}
+.entrenador .dato.verde{background:rgba(63,200,130,.18);box-shadow:inset 0 0 0 1px rgba(63,200,130,.5)}
+.entrenador .dato.verde strong{color:#8ff0bf}
+.entrenador .medallas{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid rgba(255,255,255,.14)}
+.entrenador .huecos{display:flex;gap:6px}
+.entrenador .huecos i{width:26px;height:26px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.4)}
+.entrenador .medallas small{color:#b9c8de;font-size:.78rem}
+@media (max-width:640px){.entrenador{grid-template-columns:minmax(0,1fr)}.entrenador .figura{width:68px;height:68px}}
 .carta .coste{text-align:center;font:800 .86rem/1.2 var(--font);font-variant-numeric:tabular-nums;margin:0 3px;padding:3px 4px;border-radius:7px;background:rgba(0,0,0,.12)}
 .carta .coste small{font-weight:600;font-size:.7rem;opacity:.85}
 .carta.azul .coste{background:rgba(255,255,255,.14)}
@@ -690,6 +707,45 @@ function carta(id, o = {}) {
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null);
 }
 
+/* ---------- Entrenador: resumen global de tu equipo ---------- */
+const SVG_ENTRENADOR = `<svg viewBox="0 0 120 130" aria-hidden="true">
+  <path d="M14 130c0-30 20-44 46-44s46 14 46 44z" fill="#e8742a"/>
+  <path d="M48 86l12 18 12-18z" fill="#fff"/>
+  <path d="M60 104v26" stroke="#c75a14" stroke-width="3"/>
+  <rect x="48" y="70" width="24" height="18" rx="6" fill="#e7b48c"/>
+  <ellipse cx="60" cy="50" rx="23" ry="26" fill="#f1c6a3"/>
+  <path d="M35 46c0-18 11-28 25-28s25 10 25 28c-6-8-14-11-25-11s-19 3-25 11z" fill="#0f2a4d"/>
+  <path d="M32 44h56c4 0 7 2 9 5-6 2-12 2-18 1H41c-5 0-8-2-9-6z" fill="#0f2a4d"/>
+  <circle cx="51" cy="54" r="2.6" fill="#2a1a10"/><circle cx="69" cy="54" r="2.6" fill="#2a1a10"/>
+  <path d="M52 65c5 5 11 5 16 0" fill="none" stroke="#9a5a3a" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M60 86c9 0 14 6 14 16" fill="none" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="74" cy="104" r="5.5" fill="#ffd166"/><circle cx="74" cy="104" r="2" fill="#b98a14"/>
+  <rect x="86" y="92" width="26" height="34" rx="3" fill="#fff" stroke="#0f2a4d" stroke-width="2.5" transform="rotate(8 99 109)"/>
+  <path d="M91 103h16M91 110h16M91 117h10" stroke="#8ba2c4" stroke-width="2.4" stroke-linecap="round" transform="rotate(8 99 109)"/>
+</svg>`;
+function entrenador() {
+  const por = new Map();
+  for (const r of clasif) por.set(r.user_id, (por.get(r.user_id) || 0) + Number(r.puntos));
+  const uid = sesion ? sesion.user.id : null, mios = por.get(uid) || 0;
+  if (uid && !por.has(uid)) por.set(uid, 0);
+  const pos = 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = Math.max(por.size, 1);
+  const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
+  const valorPlantilla = DINERO() ? plant.reduce((t, id) => t + precioDe(valDe(id)), 0) : null;
+  const dato = (lab, val, sub, cls) => h("div", { class: "dato" + (cls ? " " + cls : "") }, h("span", { class: "lab" }, lab), h("strong", {}, val), sub ? h("small", {}, sub) : null);
+  const fig = h("div", { class: "figura", role: "img", "aria-label": "Entrenador" }); fig.innerHTML = SVG_ENTRENADOR;
+  return h("section", { class: "entrenador", "aria-label": "Entrenador" },
+    h("div", { class: "quien" }, fig,
+      h("div", { class: "id" }, h("span", { class: "rol" }, "Entrenador"), h("strong", {}, perfil ? perfil.nombre : ""), h("small", {}, sala ? "Sala " + sala.nombre : ""))),
+    h("div", { class: "datos" },
+      DINERO() && dinero ? dato("Dinero disponible", eur(dinero.saldo), eur(dinero.ingresos) + " ganados con puntos", "verde") : null,
+      dato("Posición en la sala", mios || por.size > 1 ? pos + "º" : "–", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
+      dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la J" + ult : "de la J" + INI() + " a la J" + ult) : "desde la J" + INI()),
+      dato("Plantilla", plant.length + " de " + MAXP(), valorPlantilla != null ? "valor " + eur(valorPlantilla) : null)),
+    h("div", { class: "medallas" }, h("span", { class: "lab" }, "Medallas"),
+      h("div", { class: "huecos", "aria-hidden": "true" }, [0, 1, 2, 3, 4].map(() => h("i", {}))),
+      h("small", {}, "Aquí irán tus logros.")));
+}
+
 function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -756,8 +812,7 @@ function vistaAli() {
       h("div", {}, h("h2", {}, "Jornada " + n),
         h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, fmtF(j.fecha)))),
       h("div", { class: "tr" }, h("div", { class: "total" }, done ? ptsMiJornada(n) : "–"), h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
-    DINERO() && dinero ? h("div", { class: "bolsa" }, h("div", {}, h("span", { class: "lab" }, "Dinero disponible"), h("strong", {}, eur(dinero.saldo))),
-      h("small", {}, eur(dinero.ingresos) + " ganados con los puntos de tus jugadores. Al vender recibes la mitad de lo que pagaste.")) : null,
+    entrenador(),
     h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
