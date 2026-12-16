@@ -454,7 +454,7 @@ tr.tuyo td{background:rgba(255,138,43,.14)}tr.tuyo td:first-child{box-shadow:ins
 
 /* ---- Acceso, salas, avisos ---- */
 .auth{max-width:440px;margin-inline:auto}
-body.portada .top,body.portada .navbar{display:none}
+body.portada .top,body.sinnav .navbar{display:none}
 body.portada #main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:max(24px,env(safe-area-inset-top,0px)) 0 max(24px,env(safe-area-inset-bottom,0px))}
 .portada-in{width:100%;max-width:440px;margin-inline:auto;display:grid;gap:18px}
 .hero-login{text-align:center;display:grid;justify-items:center;gap:8px}
@@ -514,7 +514,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @media (prefers-reduced-motion:reduce){.zona-sem.entra-der,.zona-sem.entra-izq{animation:none}}
 </style>
 </head>
-<body>
+<body class="sinnav">
 <header class="top">
   <div class="wrap topin">
     <h1 class="brand"><button type="button" id="inicio" title="Ir a Mi equipo"><span class="ball" aria-hidden="true"></span><span>Table Tenis Fantasy</span></button></h1>
@@ -1771,7 +1771,9 @@ function vistaAdm() {
 /* ---------- Reglas ---------- */
 function vistaReg() {
   return h("div", {},
-    h("div", { class: "panel" }, h("h2", {}, "Reglas"),
+    h("div", { class: "panel" },
+      h("div", { class: "row", style: "justify-content:space-between;align-items:center" }, h("h2", {}, "Reglas"),
+        h("button", { class: "btn small", type: "button", "aria-label": "Cerrar las reglas", onclick: () => irA("ali") }, "Cerrar")),
       h("ul", { class: "rules" },
         h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
         h("li", {}, "Tu alineación son 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
@@ -1801,6 +1803,7 @@ function vistaReg() {
 function render() {
   renderHead();
   const main = $("#main");
+  document.body.classList.toggle("sinnav", !sesion || !cargado);   // sin sesión (o cargando) no hay barra inferior
   document.body.classList.toggle("portada", cargado && !errCarga && !sesion && vista !== "reg");   // sin sesión: pantalla de acceso a pantalla completa
   if (!cargado) { main.replaceChildren(h("div", { class: "cargando", role: "status" }, h("div", { class: "mini-mesa", "aria-hidden": "true" }, h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))), h("span", {}, "Cargando…"))); return; }
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
