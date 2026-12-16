@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v11";
+const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -443,6 +443,10 @@ async function rpc(fn, a = {}) {
     db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
   }
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "patrimonios_sala") {
+    if (!yoId()) return E("Inicia sesión");
+    return OK(db.perfiles.filter(u => u.sala_id && u.sala_id === miSala()).map(u => ({ user_id: u.id, patrimonio: saldoDe(u.id).saldo + db.plant.filter(r => r.user_id === u.id).reduce((x, r) => x + precioJ(r.jugador_id), 0) })));
+  }
   if (fn === "fijar_alineacion") {
     if (!yoId()) return E("Inicia sesión");
     if (!editable(a.p_jornada)) return E(VENTANA);
