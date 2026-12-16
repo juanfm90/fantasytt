@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Table Tenis Fantasy (demo)</title>
+<title>Table Tennis Fantasy (demo)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" media="print" onload="this.media='all'">
@@ -661,7 +661,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <body class="sinnav">
 <header class="top">
   <div class="wrap topin">
-    <h1 class="brand"><button type="button" id="inicio" title="Ir a Mi equipo"><span class="ball" aria-hidden="true"></span><span>Table Tenis Fantasy</span></button></h1>
+    <h1 class="brand"><button type="button" id="inicio" title="Ir a Mi equipo"><span class="ball" aria-hidden="true"></span><span>Table Tennis Fantasy</span></button></h1>
     <div class="acciones">
       <details class="dd campana" id="campana" hidden>
         <summary aria-label="Avisos"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="n" id="campana-n" hidden></span></summary>
@@ -1009,7 +1009,7 @@ function renderHead() {
     : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la " + wDe(INI()) + ".";
   const item = (txt, v, extra) => h("button", { class: "item" + (extra || ""), type: "button", onclick: () => irA(v) }, h("span", {}, txt), h("span", { "aria-hidden": "true" }, "→"));
   menu.replaceChildren(...[
-    h("h2", {}, sesion && perfil ? perfil.nombre : "Table Tenis Fantasy"),
+    h("h2", {}, sesion && perfil ? perfil.nombre : "Table Tennis Fantasy"),
     sesion && perfil && sala ? h("div", { class: "quien" }, h("span", { class: "badge" }, "Sala: " + sala.nombre)) : null,
     h("p", { class: "sub" }, sub),
     item("Reglas", "reg"),
@@ -1031,7 +1031,7 @@ document.addEventListener("toggle", e => {
 /* Cabecera de la portada: la misma en la carga y en el acceso, para que al terminar de cargar solo cambie el texto de debajo. */
 const heroPortada = texto => h("div", { class: "hero-login" },
   h("div", { class: "mini-mesa", "aria-hidden": "true" }, h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))),
-  h("h2", {}, "Table Tenis Fantasy"),
+  h("h2", {}, "Table Tennis Fantasy"),
   h("p", {}, texto));
 function panelAuth() {
   const email = h("input", { id: "em", type: "email", autocomplete: "email", required: true, placeholder: "tu@correo.com" });
