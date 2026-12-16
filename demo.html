@@ -350,6 +350,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 /* ---- Mi equipo: paneles por sexo con su suplente ---- */
 .cancha{background:none;border-radius:0;padding:0;color:inherit}
 .cancha .reservas-cab{display:flex;align-items:center;gap:6px}
+.cancha .reservas-cab h3{color:#072820}
+.cancha .reservas-cab .info{border-color:#0b3a2d;color:#072820}
+.cancha .reservas-cab .info:hover{background:rgba(7,40,32,.12)}
 .cancha .reservas-cab .guardado{margin-left:auto;font:600 .78rem var(--font);color:var(--good)}
 .eq-sx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
 @media (max-width:359px){.eq-sx{grid-template-columns:minmax(0,1fr)}}
@@ -1453,18 +1456,17 @@ function vistaAli() {
       acc, cierr ? null : h("button", { type: "button", class: "fb-menu", "aria-label": "Acciones de " + nom(id), onclick: () => abrirAcciones(id, "banco") }, "⋯"));
   };
   const valorPl = DINERO() ? plant.reduce((t, id) => t + precioJ(id), 0) : null;
-  const bancoPanel = h("div", { class: "panel banq" }, h("div", { class: "rep-cab" }, h("h2", {}, "Banquillo ", h("span", { class: "muted" }, String(banquillo.length))),
-    plant.length < MAXP() ? h("button", { class: "btn small", type: "button", onclick: () => irA("mer") }, "Ir al mercado") : null),
-    h("p", { class: "reglita", style: "margin:0 0 6px" }, "Tu plantilla tiene " + plant.length + " de " + MAXP() + " jugadores" + (valorPl != null ? " (valor " + eur(valorPl) + ")" : "") + ". Los del banquillo son tuyos pero no puntúan, ni aunque falte un titular."),
-    banquillo.length ? h("div", { class: "fb-lista" }, banquillo.map(filaBanco))
-      : h("p", { class: "reglita", style: "margin:0" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en la pestaña Mercado y aparecerán aquí."));
+  const infoBanq = "Tu plantilla tiene " + plant.length + " de " + MAXP() + " jugadores" + (valorPl != null ? " (valor " + eur(valorPl) + ")" : "") + ". Los jugadores del banquillo son tuyos pero no puntúan. Asígnalos al equipo titular para conseguir puntos en la próxima jornada.";
+  const bancoPanel = !banquillo.length ? null : h("div", { class: "panel banq" }, h("div", { class: "rep-cab" }, h("h2", {}, "Banquillo"),
+    h("button", { type: "button", class: "info", "aria-label": "Qué es el banquillo", title: "Qué es el banquillo", onclick: () => abrirModal("Banquillo", [infoBanq]) }, "i")),
+    h("div", { class: "fb-lista" }, banquillo.map(filaBanco)));
 
   const head = h("div", { class: "panel head-ali" },
     entrenador(),
     !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
-    cierr ? null : h("div", { class: "row", style: "margin-top:0" },
-      h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
+    cierr ? null : h("div", { class: "row", style: "margin-top:0;justify-content:center" },
+      h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
   return h("div", {}, head, bancoPanel, reporte());
 }
 
