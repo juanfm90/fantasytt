@@ -253,9 +253,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.mini .coste{margin:0}
 .carta.mini .strip{min-height:0;font-size:.7rem}
 /* Resumen del entrenador */
-.panel.head-ali{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:16px}
+.panel.head-ali{background:none;border:0;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:26px}
 .head-ali .entr{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;gap:12px}
-.head-ali .sem-nav{margin:0 0 14px}
+.head-ali .sem-nav{margin:0 0 22px}
 .head-ali .sem-tit{gap:6px}
 .head-ali .sem-tit .rg{color:#D5E8DF}
 .pill-est svg{margin-right:5px;flex:none}
@@ -1408,7 +1408,7 @@ function vistaAli() {
         "Elige 4 titulares de tu plantilla: 2 jugadores y 2 jugadoras. Además puedes nombrar capitán a uno de ellos: sus puntos valen el doble.",
         "El suplente solo puntúa si un titular de su mismo sexo no juega ningún individual esa semana. Sustituye a uno solo. Tienes un puesto de suplente para jugadores y otro para jugadoras.",
         !cierr ? "Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente. Desliza hacia la derecha para ver semanas anteriores." : actual ? "Ahora está bloqueada. Podrás cambiarla desde el lunes a las 00:00 (hora de Madrid)." : "Esta semana ya está cerrada: solo puedes consultarla. Desliza o usa las flechas para cambiar de semana."]) }, "i"),
-      cierr ? null : h("span", { class: "guardado" }, "✓ Guardado")),
+      null),
     h("div", { class: "eq-sx" }, panelSx("M"), panelSx("F")));
 
   /* Banquillo: los jugadores tuyos que no están en la alineación de esta semana. */
