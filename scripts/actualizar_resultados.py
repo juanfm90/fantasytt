@@ -288,7 +288,9 @@ def main():
             urllib.request.urlopen(rq, timeout=60)
         post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b, "racha": c} for j, p, a_, b, c in filas], "jornada,jugador_id")
         print("Aplicado en Supabase.")
-    if informe and any("OMITIDO" in x or "no se pudo" in x for x in informe): sys.exit(2)
+    # "sin partidos individuales" = partido aplazado o no jugado: es un aviso, no un error.
+    graves = [x for x in informe if ("OMITIDO" in x and "sin partidos individuales" not in x) or "no se pudo" in x]
+    if graves: sys.exit(2)
 
 
 if __name__ == "__main__":
