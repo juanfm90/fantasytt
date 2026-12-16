@@ -1457,7 +1457,7 @@ function vistaAli() {
   };
   const valorPl = DINERO() ? plant.reduce((t, id) => t + precioJ(id), 0) : null;
   const infoBanq = "Tu plantilla tiene " + plant.length + " de " + MAXP() + " jugadores" + (valorPl != null ? " (valor " + eur(valorPl) + ")" : "") + ". Los jugadores del banquillo son tuyos pero no puntúan. Asígnalos al equipo titular para conseguir puntos en la próxima jornada.";
-  const bancoPanel = !banquillo.length ? null : h("div", { class: "panel banq" }, h("div", { class: "rep-cab" }, h("h2", {}, "Banquillo"),
+  const bancoPanel = !banquillo.length ? null : h("div", { class: "panel banq" }, h("div", { class: "reservas-cab", style: "margin:0 0 10px" }, h("h2", { style: "margin:0" }, "Banquillo"),
     h("button", { type: "button", class: "info", "aria-label": "Qué es el banquillo", title: "Qué es el banquillo", onclick: () => abrirModal("Banquillo", [infoBanq]) }, "i")),
     h("div", { class: "fb-lista" }, banquillo.map(filaBanco)));
 
