@@ -3,10 +3,12 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v2";
+const D = window.DATOS, KEY = "fantasy-demo-db-v3";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27 };
+const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
+const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M" }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion }));
@@ -19,14 +21,15 @@ for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object
 const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
   const top = jugadores.slice().sort((a, b) => (resultados.filter(r => r.jugador_id === b.id).reduce((s, r) => s + r.ganados, 0)) - (resultados.filter(r => r.jugador_id === a.id).reduce((s, r) => s + r.ganados, 0)));
-  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [] };
+  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [], ventas: [] };
   db.usuarios["admin@demo.es"] = { id: "u-admin", pw: "admin123" };
   db.perfiles.push({ id: "u-admin", nombre: "Admin", sala_id: null, es_admin: true });
   db.salas.push({ id: "s-demo", nombre: "Peña de prueba", codigo: "demo12345678", creado: new Date().toISOString() });
   db.usuarios["pedro@demo.es"] = { id: "u-pedro", pw: "demo1234" };
   db.perfiles.push({ id: "u-pedro", nombre: "Pedro (demo)", sala_id: "s-demo", es_admin: false });
   const H = top.filter(p => liga(p.id) === "M").slice(10, 16), M = top.filter(p => liga(p.id) === "F").slice(0, 4);
-  [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id }));
+  [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id, precio_pagado: precioDe(p.valoracion || 0) }));
+  const gas = db.plant.reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
   [H[0], H[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   [M[0], M[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
@@ -34,7 +37,7 @@ function semilla() {
 }
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-if (!db || !db.perfiles) db = semilla();
+if (!db || !db.perfiles || !db.ventas) db = semilla();
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 const clone = x => JSON.parse(JSON.stringify(x));
 const E = message => ({ data: null, error: { message } });
@@ -88,6 +91,12 @@ function puntos() {
   }
   return Object.values(o);
 }
+function saldoDe(uid) {
+  const ing = puntos().filter(r => r.user_id === uid).reduce((t, r) => t + r.puntos, 0) * AJ.euros_por_punto;
+  const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0);
+  const per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
+  return { saldo: AJ.dinero_inicial + ing - gas - per, ingresos: ing, gastado: gas, perdido: per };
+}
 function leer(t) {
   switch (t) {
     case "equipos": return equipos; case "jugadores": return jugadores; case "jornadas": return jornadas;
@@ -138,7 +147,9 @@ class Q {
           if (db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
           const eqN = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
           if (db.plant.filter(a => a.user_id === r.user_id && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqN).length >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo en tu plantilla");
-          db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id });
+          const precio = precioDe(valDe(r.jugador_id)), sd = saldoDe(r.user_id).saldo;
+          if (precio > sd) return E("No tienes dinero suficiente: cuesta " + precio + " € y tienes " + sd + " €");
+          db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id, precio_pagado: precio });
         }
         guardar(); return OK(null);
       }
@@ -167,6 +178,7 @@ class Q {
     if (this.op === "delete") {
       if (t === "plantilla") {
         const q = this.filtrar(db.plant.filter(a => a.user_id === yoId()));
+        q.forEach(x => db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - Math.floor((x.precio_pagado || 0) / 2) }));
         db.plant = db.plant.filter(a => !q.includes(a));
         db.ali = db.ali.filter(a => !(q.some(x => x.jugador_id === a.jugador_id) && a.user_id === yoId() && !cerrada(a.jornada)));
         guardar(); return OK(null);
@@ -183,6 +195,7 @@ const from = t => new Q(t);
 const solo = () => esAdmin() ? null : E("Solo el administrador");
 async function rpc(fn, a = {}) {
   const norm = c => String(c || "").trim().toLowerCase();
+  if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
   if (fn === "poner_capitan") {
     if (!yoId()) return E("Inicia sesión");
     if (cerrada(a.p_jornada)) return E("La jornada " + a.p_jornada + " está cerrada");

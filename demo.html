@@ -207,6 +207,13 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.azul .acc .fichar{background:#fff;color:#0B1B33;border-color:#fff}
 .carta .cap.on{background:#f2b400;border-color:#8a6200;color:#3a2900}
 .carta .cap[disabled]{cursor:default}
+.bolsa{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#e8f6ee;border:1px solid #b9e2cb;color:#0b3d27}
+.bolsa .lab{display:block;font-size:.76rem;font-weight:700;color:#256a4a}
+.bolsa strong{font:900 1.5rem/1.1 var(--font);font-variant-numeric:tabular-nums}
+.bolsa small{flex:1 1 220px;font-size:.8rem;color:#256a4a}
+.carta .coste{text-align:center;font:800 .86rem/1.2 var(--font);font-variant-numeric:tabular-nums;margin:0 3px;padding:3px 4px;border-radius:7px;background:rgba(0,0,0,.12)}
+.carta .coste small{font-weight:600;font-size:.7rem;opacity:.85}
+.carta.azul .coste{background:rgba(255,255,255,.14)}
 .leyenda{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.8rem;color:var(--muted)}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 details.mercado>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px;padding:2px;border-radius:10px}
@@ -392,6 +399,9 @@ let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
 let mercadoAbierto = false;
+let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
+let pagado = {};       // pagado[jugador_id] = euros que pagaste
+let confVenta = null;  // jugador pendiente de confirmar venta
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
@@ -417,6 +427,11 @@ function valoraciones() {
 }
 /* La valoración es fija: se guarda en jugadores.valoracion (supabase/11_valoracion.sql). Solo si falta se usa el cálculo en vivo. */
 const valDe = pid => { const p = pj.get(pid); if (p && p.valoracion != null) return p.valoracion; const v = valoraciones().get(pid); return v == null ? 0 : v; };
+/* Dinero: el precio sale de la valoración (fija). Si el SQL de dinero aún no está aplicado, no se muestra nada de dinero. */
+const DINERO = () => D.aj.dinero_inicial != null;
+const precioDe = v => Math.round(D.aj.precio_base * Math.exp(D.aj.precio_pendiente / 1000 * v) / 100) * 100;
+const eur = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+const ventaDe = pid => Math.floor((pagado[pid] || 0) / 2);
 const nivelDe = v => v >= 75 ? "oro" : v >= 55 ? "plata" : v >= 30 ? "bronce" : "azul";
 const NIVEL_TXT = { azul: "Nivel 1 (0-29)", bronce: "Bronce (30-54)", plata: "Plata (55-74)", oro: "Oro (75-100)" };
 const sexoDe = pid => { const p = pj.get(pid); return p ? ligaDe(p.equipo_id) : "M"; };
@@ -481,16 +496,17 @@ async function cargarPublico() {
   }
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; clasif = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; dinero = null; clasif = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos"),
-    sb.from("plantilla").select("jugador_id").eq("user_id", uid)
+    sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid)
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
-  plant = pl.data.map(r => r.jugador_id);
+  plant = pl.data.map(r => r.jugador_id); pagado = Object.fromEntries(pl.data.map(r => [r.jugador_id, r.precio_pagado || 0]));
+  await cargarSaldo();
   perfil = p.data; perfilCargado = true; sala = null;
   if (perfil && perfil.sala_id) {
     const sr = await sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle();
@@ -499,6 +515,11 @@ async function cargarPrivado() {
   mis = {};
   for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
   clasif = c.data;
+}
+async function cargarSaldo() {
+  if (!DINERO()) { dinero = null; return; }
+  const r = await sb.rpc("mi_saldo");
+  dinero = !r.error && r.data && r.data[0] ? r.data[0] : null;
 }
 async function refrescarClasif() {
   const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
@@ -608,11 +629,15 @@ async function op(fn) {
 async function fichar(pid) {
   if (plant.length >= MAXP()) { toast("Tu plantilla ya tiene " + MAXP() + " jugadores."); return; }
   if (topeEquipo(pid)) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo en tu plantilla."); return; }
-  if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) { plant.push(pid); render(); }
+  if (dinero && precioDe(valDe(pid)) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
+  if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) {
+    plant.push(pid); pagado[pid] = precioDe(valDe(pid)); await cargarSaldo(); render();
+  }
 }
 async function despedir(pid) {
   if (await op(async () => (await sb.from("plantilla").delete().eq("user_id", sesion.user.id).eq("jugador_id", pid)).error)) {
-    plant = plant.filter(x => x !== pid);
+    const cobro = ventaDe(pid); plant = plant.filter(x => x !== pid); delete pagado[pid]; confVenta = null; await cargarSaldo();
+    if (DINERO()) toast("Vendido por " + eur(cobro));
     for (const j of D.jornadas) if (!cerrada(j) && mis[j.n]) mis[j.n] = mis[j.n].filter(x => x.id !== pid);
     render();
   }
@@ -659,6 +684,7 @@ function carta(id, o = {}) {
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la jornada " + INI())),
+    o.coste ? h("div", { class: "coste" }, o.coste) : null,
     o.esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
     o.nota ? h("div", { class: "strip" }, o.nota) : null,
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null);
@@ -688,11 +714,14 @@ function vistaAli() {
     const p = pj.get(id), sx = sexoDe(id);
     const acc = [];
     if (!cierr) {
-      if (modo === "banco") {
+      if (modo === "banco" && DINERO() && confVenta === id) {
+        acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => despedir(id) }, "Vender por " + eur(ventaDe(id))));
+        acc.push(h("button", { type: "button", onclick: () => { confVenta = null; render(); } }, "Cancelar"));
+      } else if (modo === "banco") {
         const lleno = sx === "F" ? tit.filter(x => sexoDe(x) === "F").length >= 2 : tit.filter(x => sexoDe(x) === "M").length >= 2;
         acc.push(h("button", { type: "button", disabled: busy || lleno || tit.length >= 4, onclick: () => poner(n, id, "titular") }, "Titular"));
         acc.push(h("button", { type: "button", disabled: busy || !!ef.res, onclick: () => poner(n, id, "reserva") }, "Reserva"));
-        acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => despedir(id) }, "Quitar"));
+        acc.push(h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => DINERO() ? (confVenta = id, render()) : despedir(id) }, DINERO() ? "Vender" : "Quitar"));
       } else acc.push(h("button", { type: "button", disabled: busy, onclick: () => sacar(n, id) }, "Al banquillo"));
     }
     const esCap = modo === "campo" && capitanDe(n) === id;
@@ -700,7 +729,7 @@ function vistaAli() {
       type: "button", class: "cap" + (esCap ? " on" : ""), "aria-pressed": String(esCap), disabled: cierr || busy,
       title: esCap ? "Capitán: sus puntos valen el doble" : "Nombrar capitán: sus puntos valen el doble", "aria-label": esCap ? "Quitar capitanía" : "Nombrar capitán",
       onclick: () => ponerCapitan(n, id) }, "C"));
-    return carta(id, { esCap, botonCap, acc, nota: modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular") });
+    return carta(id, { esCap, botonCap, acc, coste: modo === "banco" && DINERO() ? h("span", {}, "Pagado " + eur(pagado[id] || 0), h("small", {}, " · si vendes: " + eur(ventaDe(id)))) : null, nota: modo === "banco" ? null : nota(id, modo === "silla" ? "reserva" : "titular") });
   };
   const vacio = txt => h("div", { class: "jug vacio" }, txt);
   const lado = sx => {
@@ -727,6 +756,8 @@ function vistaAli() {
       h("div", {}, h("h2", {}, "Jornada " + n),
         h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, fmtF(j.fecha)))),
       h("div", { class: "tr" }, h("div", { class: "total" }, done ? ptsMiJornada(n) : "–"), h("div", { class: "muted" }, done ? "puntos en la jornada" : "se puntúa al terminar"))),
+    DINERO() && dinero ? h("div", { class: "bolsa" }, h("div", {}, h("span", { class: "lab" }, "Dinero disponible"), h("strong", {}, eur(dinero.saldo))),
+      h("small", {}, eur(dinero.ingresos) + " ganados con los puntos de tus jugadores. Al vender recibes la mitad de lo que pagaste.")) : null,
     h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
@@ -751,9 +782,10 @@ function picker() {
     const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
-      const tope = topeEquipo(p.id);
-      return carta(p.id, { nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
-        acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope, onclick: () => fichar(p.id) }, "Fichar")] });
+      const tope = topeEquipo(p.id), precio = DINERO() ? precioDe(valDe(p.id)) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
+      return carta(p.id, { coste: DINERO() ? h("span", {}, eur(precio)) : null,
+        nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : falta > 0 ? h("span", { class: "stop" }, "Te faltan " + eur(falta)) : null,
+        acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0, onclick: () => fichar(p.id) }, "Fichar")] });
     }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
   };
   inp.oninput = e => { q = e.target.value; fill(); };
@@ -761,9 +793,9 @@ function picker() {
   sx.onchange = e => { fSx = e.target.value; fill(); };
   fill();
   const det = h("details", { class: "mercado" }, 
-    h("summary", {}, h("h2", {}, "Mercado de fichajes"), h("span", { class: "sub" }, plant.length + " de " + MAXP() + " en plantilla")),
+    h("summary", {}, h("h2", {}, "Mercado de fichajes"), h("span", { class: "sub" }, plant.length + " de " + MAXP() + " en plantilla" + (DINERO() && dinero ? " · " + eur(dinero.saldo) : ""))),
     h("div", { class: "cuerpo" },
-      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)."),
+      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
       h("div", { class: "row" }, inp, sx, fs), lst));
@@ -933,14 +965,17 @@ function vistaReg() {
         h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
-        h("li", {}, "El banquillo no puntúa nunca. Más adelante servirá para los fichajes."),
+        h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
         h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
         h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
         h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
         h("li", {}, "Varios usuarios pueden tener a los mismos jugadores."),
-        h("li", {}, "De momento no hay presupuesto, mercado ni fichajes."))),
+        DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + "). No puedes gastar más de lo que tienes.") : null,
+        DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble.") : null,
+        DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él.") : null,
+        DINERO() ? null : h("li", {}, "De momento no hay presupuesto, mercado ni fichajes."))),
     h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),
       h("p", { style: "margin:0" }, "Resultados individuales de las actas oficiales de la RFETM. Proyecto de aficionados, sin relación con la federación y sin premios.")));
 }

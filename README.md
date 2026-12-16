@@ -68,3 +68,14 @@ no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar e
 - Cada jugador muestra un icono de **racha** con sus últimos 4 partidos individuales: flecha verde si ganó los 4, roja si perdió los 4, gris en cualquier otro caso (también con menos de 4 partidos jugados).
 - Para activarlo, ejecuta `supabase/10_capitan_racha.sql` (después del 9). Rellena la racha de las jornadas 1 a 8 de los jugadores que ya existen.
 - Para que las jugadoras tengan su historial completo, lanza el workflow Actualizar resultados con las jornadas `1 2 3 4 5 6 7 8`, primero sin "aplicar" y revisando el informe.
+
+## Dinero y mercado de fichajes
+
+`supabase/12_dinero.sql` (ejecutar después de `11_valoracion.sql`; **borra plantillas y alineaciones**).
+
+- Cada usuario empieza con 100.000 € (`ajustes.dinero_inicial`).
+- Precio de un jugador = `precio_base × e^(precio_pendiente/1000 × valoración)`, redondeado a 100 € (8.000 € con valoración 0, 119.000 € con 100). La valoración es fija, así que el precio no cambia.
+- Cada punto de un jugador de tu alineación da `euros_por_punto` (1.000 €) para fichar. El capitán cuenta doble.
+- Vender devuelve la mitad de lo pagado. El saldo nunca puede ser negativo: lo comprueba un trigger en la base de datos.
+- Saldo = dinero inicial + dinero por puntos − precio pagado de la plantilla actual − pérdidas por ventas. Se consulta con `mi_saldo()`.
+- Si el SQL todavía no está aplicado, la web funciona como antes (sin dinero).
