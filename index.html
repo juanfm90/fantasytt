@@ -1521,12 +1521,10 @@ function vistaCla() {
   const js = jugadasCla();
   if (claSel !== "tot" && !js.includes(claSel)) claSel = "tot";
   const rows = tablaPos(claSel), yo = sesion.user.id;
-  const btn = h("button", { class: "btn small", type: "button", onclick: async () => { await refrescarClasif(); render(); toast("Clasificación actualizada"); } }, "Actualizar");
-  const cab = h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")), btn);
+  const cab = h("div", { class: "row" }, h("h2", {}, "Clasificación" + (sala ? " de " + sala.nombre : "")));
   if (!rows.length) return h("div", { class: "panel" }, cab, h("div", { class: "empty" }, "Todavía no hay entrenadores en tu sala."));
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Clasificación por" },
-    h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Total"),
-    js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = n; render(); } }, wDe(n))));
+    js.map(n => h("button", { class: "jchip", type: "button", "aria-pressed": String(claSel === n), onclick: () => { claSel = claSel === n ? "tot" : n; render(); } }, wDe(n))));
   const cambios = claSel === "tot" ? new Map(rows.map(u => [u.id, cambioPuesto(u.id)])) : new Map();
   const fila = u => h("button", { class: "fila" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => verAli(u.id, u.nombre) },
     h("span", { class: "rank r" + u.pos }, String(u.pos)), avatar(u.nombre),
