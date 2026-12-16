@@ -44,7 +44,23 @@ def slug(n):
 
 
 def norm(t):
+    t = re.sub(r"[´`’']", " ", t)
     return re.sub(r"[^a-z0-9 ]+", " ", unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower())
+
+
+def equipo_por_nombre(nombre, cands, eqs):
+    """Equipo de cands que mejor encaja con el nombre de la página: cuenta las palabras distintivas del equipo (las raras pesan más)
+    que aparecen en el nombre. Devuelve (id, puntuación 0-1) o (None, 0)."""
+    pal = lambda x: {w for w in norm(x).split() if len(w) > 2}
+    toks = {e: pal(eqs[e]["nombre"]) for e in cands}
+    df = collections.Counter(w for t in toks.values() for w in t)
+    n = len(cands); peso = lambda w: 1 + (n / df[w]) if df[w] else 1
+    t = pal(nombre); mejor = (None, 0.0)
+    for e, ws in toks.items():
+        if not ws: continue
+        sc = sum(peso(w) for w in ws & t) / sum(peso(w) for w in ws)
+        if sc > mejor[1] + 1e-9: mejor = (e, sc)
+    return mejor if mejor[1] >= 0.5 else (None, 0.0)
 
 
 # ---------------- descarga ----------------
@@ -141,7 +157,7 @@ def set_ok(a, b):
     return w >= 11 and w - l >= 2 and (w == 11 or w - l == 2)
 
 
-def validar(juegos):
+def validar(juegos, completo=False):
     """Devuelve (lista de errores, juegos con ganador, marcador A-X)."""
     err, ra, rx, out = [], 0, 0, []
     if not juegos: return ["sin partidos individuales (¿no jugado?)"], [], (0, 0)
@@ -157,9 +173,9 @@ def validar(juegos):
         ra, rx = ra + (wa > wx), rx + (wa < wx)
         if run != (ra, rx): err.append(f"G{n+1} acumulado {run} != {(ra, rx)}")
         fin = max(ra, rx) == 4
-        if fin and n != len(juegos) - 1: err.append(f"G{n+1} sigue tras llegar a 4")
+        if fin and not completo and n != len(juegos) - 1: err.append(f"G{n+1} sigue tras llegar a 4")
         out.append((g, wa > wx))
-    if max(ra, rx) < 4 and len(juegos) != 6: err.append(f"termina en {ra}-{rx} con {len(juegos)} juegos")
+    if (max(ra, rx) < 4 or completo) and len(juegos) != 6: err.append(f"termina en {ra}-{rx} con {len(juegos)} juegos")
     return err, out, (ra, rx)
 
 
@@ -257,7 +273,7 @@ def leer_calendario(pagina, cands, eqs):
     for k, m in enumerate(anclas):
         fin = anclas[k + 1].start() if k + 1 < len(anclas) else len(t)
         seg = t[m.end():fin]
-        seg = re.split(r"\s(?:Lugar|Árbitro|Arbitro)\b|\s[Nn]ota\b|\s\(nota|\sJornada\s+\d+", seg)[0]
+        seg = re.split(r"\s(?:Lugar|Árbitro|Arbitro|CAMBIO)\b|\s[Nn]ota\b|\s\(nota|\sJornada\s+\d+", seg)[0]
         am = re.search(r"@@ACTA(\d+)@@", seg)
         acta = int(am.group(1)) if am else None
         seg = re.sub(r"@@ACTA\d+@@", " ", seg).strip()
@@ -266,13 +282,14 @@ def leer_calendario(pagina, cands, eqs):
         if pm:
             a_, gl, gv, b_ = pm.group(1), int(pm.group(2)), int(pm.group(3)), pm.group(4)
         else:
-            a_ = b_ = None
+            a_ = b_ = None; mejor = 0
             for h_ in re.finditer(r"\s[-–]\s", seg):
                 x, y = seg[:h_.start()], seg[h_.end():]
-                if id_equipo(x, cands, eqs) and id_equipo(y, cands, eqs): a_, b_ = x, y; break
+                (ex, sx), (ey, sy) = equipo_por_nombre(x, cands, eqs), equipo_por_nombre(y, cands, eqs)
+                if ex and ey and ex != ey and sx + sy > mejor: a_, b_, mejor = x, y, sx + sy
         if not a_:
             avisos.append("no entiendo la fila: " + m.group(0) + seg[:80]); continue
-        loc, vis = id_equipo(a_.strip(), cands, eqs), id_equipo(b_.strip(), cands, eqs)
+        loc, vis = equipo_por_nombre(a_.strip(), cands, eqs)[0], equipo_por_nombre(b_.strip(), cands, eqs)[0]
         if not loc or not vis or loc == vis:
             avisos.append(f"equipo no reconocido en: {a_!r} / {b_!r}"); continue
         nom = next((n for pos, n in reversed(cabeceras) if pos < m.start()), 0)
@@ -346,8 +363,11 @@ def main():
         try: txt = descargar(i, a.guardar_html)
         except Exception as e: informe.append(f"[{i}] {etq}: no se pudo descargar ({e})"); continue
         texto, juegos = leer_acta(txt)
-        err, out, (ra, rx) = validar(juegos)
-        if err: informe.append(f"[{i}] {etq}: OMITIDO: " + "; ".join(err)); continue
+        err, out, (ra, rx) = validar(juegos, completo=bool(t.get("oficial")))
+        if err:
+            informe.append(f"[{i}] {etq}: OMITIDO: " + "; ".join(err))
+            informe += ["      " + g["par"] + " " + g["na"] + " / " + g["nx"] + " " + " ".join(map(str, g["tok"])) for g in juegos[:7]]
+            continue
         fx = t["fx"]
         par = None
         if getattr(juegos, "abc", None):
