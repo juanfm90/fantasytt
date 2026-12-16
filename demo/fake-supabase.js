@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v4";
+const D = window.DATOS, KEY = "fantasy-demo-db-v5";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50 };
@@ -101,7 +101,10 @@ function semilla() {
   const sup = top.filter(p => catEq(p.equipo_id) === "S"), hon = jugadores.filter(p => catEq(p.equipo_id) === "H").sort((a, b) => b.valoracion - a.valoracion);
   const H = [...sup.filter(p => liga(p.id) === "M").slice(10, 14), hon.find(p => liga(p.id) === "M")], M = [...sup.filter(p => liga(p.id) === "F").slice(0, 3), hon.find(p => liga(p.id) === "F")];
   [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id, precio_pagado: precioJ(p.id) }));
-  const gas = db.plant.reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
+  db.usuarios["lucia@demo.es"] = { id: "u-lucia", pw: "demo1234" };
+  db.perfiles.push({ id: "u-lucia", nombre: "Lucía (demo)", sala_id: "s-demo", es_admin: false });
+  [...sup.filter(p => liga(p.id) === "M").slice(0, 3), sup.find(p => liga(p.id) === "F" && !M.includes(p))].forEach(p => db.plant.push({ user_id: "u-lucia", jugador_id: p.id, precio_pagado: precioJ(p.id) }));
+  const gas = db.plant.filter(r => r.user_id === "u-pedro").reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
   [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
@@ -223,6 +226,10 @@ class Q {
           if (db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
           const eqN = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
           if (db.plant.filter(a => a.user_id === r.user_id && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqN).length >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo en tu plantilla");
+          if (!esAdmin()) {   // un jugador solo puede estar en un equipo de la sala (los fichajes del admin no cuentan)
+            const o = db.plant.find(a => a.jugador_id === r.jugador_id && a.user_id !== r.user_id && mismaSala(a.user_id) && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin);
+            if (o) return E("Ese jugador ya ha sido fichado por " + db.perfiles.find(x => x.id === o.user_id).nombre + " en tu sala");
+          }
           const precio = precioJ(r.jugador_id), sd = saldoDe(r.user_id).saldo;
           if (precio > sd) return E("No tienes dinero suficiente: cuesta " + precio + " € y tienes " + sd + " €");
           db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id, precio_pagado: precio });
@@ -271,6 +278,7 @@ const from = t => new Q(t);
 const solo = () => esAdmin() ? null : E("Solo el administrador");
 async function rpc(fn, a = {}) {
   const norm = c => String(c || "").trim().toLowerCase();
+  if (fn === "fichados_sala") return !yoId() || !miSala() ? OK([]) : OK(db.plant.filter(a => mismaSala(a.user_id) && !(db.perfiles.find(x => x.id === a.user_id) || {}).es_admin).map(a => ({ jugador_id: a.jugador_id, entrenador: db.perfiles.find(x => x.id === a.user_id).nombre })));
   if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
   if (fn === "poner_capitan") {
     if (!yoId()) return E("Inicia sesión");
