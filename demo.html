@@ -569,7 +569,15 @@ async function cargarSaldo() {
 }
 async function refrescarClasif() {
   const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
-  if (!c.error) clasif = c.data;
+  if (c.error) return;
+  // La cuenta de administrador es solo para pruebas: no cuenta en la clasificación de la sala.
+  let admins = new Set();
+  if (perfil && perfil.sala_id) {
+    const a = await sb.from("perfiles").select("id").eq("sala_id", perfil.sala_id).eq("es_admin", true);
+    if (!a.error) admins = new Set(a.data.map(x => x.id));
+  }
+  if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
+  clasif = c.data.filter(r => !admins.has(r.user_id));
 }
 
 /* ---------- Cabecera ---------- */
@@ -757,7 +765,8 @@ function entrenador() {
   const uid = sesion ? sesion.user.id : null;
   for (const r of clasif) por.set(r.user_id, (por.get(r.user_id) || 0) + Number(r.puntos));
   const mios = por.get(uid) || 0;
-  if (uid && !por.has(uid)) por.set(uid, 0);
+  const soyAdmin = !!(perfil && perfil.es_admin);
+  if (uid && !soyAdmin && !por.has(uid)) por.set(uid, 0);
   const pos = 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = Math.max(por.size, 1);
   const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
   const valorPlantilla = DINERO() ? plant.reduce((t, id) => t + precioDe(valDe(id)), 0) : null;
@@ -768,7 +777,7 @@ function entrenador() {
       h("div", { class: "id" }, h("span", { class: "rol" }, "Entrenador"), h("strong", {}, perfil ? perfil.nombre : ""), h("small", {}, sala ? "Sala " + sala.nombre : ""))),
     h("div", { class: "datos" },
       DINERO() && dinero ? dato("Dinero disponible", eur(dinero.saldo), eur(dinero.ingresos) + " ganados con puntos", "verde") : null,
-      dato("Posición en la sala", pos + "º", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
+      soyAdmin ? dato("Posición en la sala", "–", "cuenta de pruebas: no compite") : dato("Posición en la sala", pos + "º", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
       dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la J" + ult : "de la J" + INI() + " a la J" + ult) : "desde la J" + INI()),
       dato("Plantilla", plant.length + " de " + MAXP(), valorPlantilla != null ? "valor " + eur(valorPlantilla) : null)),
     h("div", { class: "medallas" }, h("span", { class: "lab" }, "Medallas"),
