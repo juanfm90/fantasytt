@@ -169,12 +169,14 @@ def validar(juegos, completo=False):
         sets, tot, run = pr[:-2], pr[-2], pr[-1]
         if not 3 <= len(sets) <= 5 or not all(set_ok(*s) for s in sets): err.append(f"G{n+1} sets {sets}"); continue
         wa = sum(1 for s in sets if s[0] > s[1]); wx = len(sets) - wa
-        if (wa, wx) != tot or max(tot) != 3: err.append(f"G{n+1} total sets {tot}")
-        ra, rx = ra + (wa > wx), rx + (wa < wx)
+        # A veces el texto del PDF pierde un set (p. ej. 1-3 con solo 3 sets leídos): si falta exactamente uno y el resto cuadra, se da por bueno el total del acta.
+        falta1 = wa <= tot[0] and wx <= tot[1] and (tot[0] - wa) + (tot[1] - wx) == 1 and len(sets) == sum(tot) - 1 and min(tot) < 3
+        if ((wa, wx) != tot and not falta1) or max(tot) != 3 or min(tot) == 3: err.append(f"G{n+1} total sets {tot}")
+        ra, rx = ra + (tot[0] > tot[1]), rx + (tot[0] < tot[1])
         if run != (ra, rx): err.append(f"G{n+1} acumulado {run} != {(ra, rx)}")
         fin = max(ra, rx) == 4
         if fin and not completo and n != len(juegos) - 1: err.append(f"G{n+1} sigue tras llegar a 4")
-        out.append((g, wa > wx))
+        out.append((g, tot[0] > tot[1]))
     if (max(ra, rx) < 4 or completo) and len(juegos) != 6: err.append(f"termina en {ra}-{rx} con {len(juegos)} juegos")
     return err, out, (ra, rx)
 
