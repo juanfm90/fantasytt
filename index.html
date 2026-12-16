@@ -466,7 +466,7 @@ let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let ocupados = {};     // ocupados[jugador_id] = entrenador de tu sala que ya lo ha fichado (supabase/15_exclusividad.sql)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
-let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
@@ -977,27 +977,29 @@ function vistaMer() {
   if (fc) fc.value = fCat;
   const hayOcupados = Object.keys(ocupados).length > 0;
   const vo = hayOcupados ? h("label", { class: "chk" }, h("input", { id: "vocu", type: "checkbox", checked: verOcupados }), " Ver también los ya fichados") : null;
-  if (vo) vo.querySelector("input").onchange = e => { verOcupados = e.target.checked; fill(); };
-  const lst = h("div", { class: "list cartas" });
+  if (vo) vo.querySelector("input").onchange = e => { verOcupados = e.target.checked; mostrados = 60; fill(); };
+  const lst = h("div", { class: "list cartas" }), cnt = h("span", { class: "muted", style: "margin-left:6px" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
     const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (verOcupados || !ocupados[p.id]) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
+    lst.replaceChildren(...(rows.length ? rows.slice(0, mostrados).map(({ p }) => {
       const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
       const dueno = ocupados[p.id];
       return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0, fichada: !!dueno,
         nota: dueno ? h("span", { class: "stop" }, "Fichado por " + dueno) : tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
         acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0 || !!dueno, onclick: () => fichar(p.id) }, dueno ? "Ocupado" : "Fichar")] });
     }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
+    if (rows.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (rows.length - mostrados) + " restantes)"));
+    cnt.textContent = rows.length + (rows.length === 1 ? " jugador" : " jugadores");
   };
-  inp.oninput = e => { q = e.target.value; fill(); };
-  fs.onchange = e => { fEq = e.target.value; fill(); };
-  sx.onchange = e => { fSx = e.target.value; fill(); };
-  if (fc) fc.onchange = e => { fCat = e.target.value; fill(); };
+  inp.oninput = e => { q = e.target.value; mostrados = 60; fill(); };
+  fs.onchange = e => { fEq = e.target.value; mostrados = 60; fill(); };
+  sx.onchange = e => { fSx = e.target.value; mostrados = 60; fill(); };
+  if (fc) fc.onchange = e => { fCat = e.target.value; mostrados = 60; fill(); };
   fill();
   return h("div", { class: "panel" },
-    h("div", { class: "rep-cab" }, h("h2", {}, "Mercado de fichajes")),
+    h("div", { class: "rep-cab" }, h("h2", {}, "Mercado de fichajes", cnt)),
     h("div", { class: "rep-res" },
       DINERO() && dinero ? h("div", { class: "rep-total din" }, h("strong", {}, eur(dinero.saldo)), h("span", {}, "dinero disponible")) : null,
       h("div", { class: "rep-total" }, h("strong", {}, plant.length + " de " + MAXP()), h("span", {}, "jugadores en plantilla"))),
