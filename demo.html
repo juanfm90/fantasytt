@@ -1186,7 +1186,10 @@ function vistaAli() {
     return h("div", { class: "lado " + sx }, h("h3", {}, sx === "F" ? "Jugadoras" : "Jugadores"), cel);
   };
   const cancha = h("div", { class: "cancha" },
-    h("div", { class: "rotulo" }, h("span", {}, "2 jugadores, 2 jugadoras y 1 capitán (×2)")),
+    h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
+      h("button", { type: "button", class: "info", "aria-label": "Cómo se elige la alineación titular", title: "Cómo se elige la alineación titular", onclick: () => abrirModal("Alineación titular", [
+        "Elige 4 titulares de tu plantilla: 2 jugadores y 2 jugadoras. Además puedes nombrar capitán a uno de ellos (botón C): sus puntos valen el doble.",
+        !cierr ? "Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente." : actual ? "Ahora está bloqueada. Podrás cambiarla desde el lunes a las 00:00 (hora de Madrid)." : "Esta semana ya está cerrada: solo puedes consultarla."]) }, "i")),
     h("div", { class: "mesa" }, lado("M"), lado("F")),
     h("div", { class: "sillabox" },
       h("div", { class: "reservas-cab" }, h("h3", {}, "Jugadores de reserva"),
