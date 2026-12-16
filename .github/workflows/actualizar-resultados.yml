@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       jornadas:
-        description: "Jornadas separadas por espacios (vacío = última jugada y la siguiente)"
+        description: "Jornadas DEL JUEGO (semanas) separadas por espacios (vacío = la semana actual y la anterior)"
         required: false
         default: ""
+      categoria:
+        description: "S = Superdivisión, H = División de Honor (separadas por espacios)"
+        required: false
+        default: "S H"
       aplicar:
         description: "Escribir en Supabase (si no, solo genera el SQL y el informe)"
         type: boolean
@@ -23,7 +27,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
-          ARGS="--liga M F --guardar-html html"
+          ARGS="--liga M F --categoria ${{ inputs.categoria }} --guardar-html html"
           if [ -n "${{ inputs.jornadas }}" ]; then ARGS="$ARGS --jornadas ${{ inputs.jornadas }}"; fi
           if [ "${{ inputs.aplicar }}" = "true" ]; then ARGS="$ARGS --aplicar"; fi
           python3 scripts/actualizar_resultados.py $ARGS

@@ -191,6 +191,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .cat{font:800 .62rem var(--font);letter-spacing:.1em;padding:1px 6px;border-radius:999px;background:var(--cat);color:#fff}
 .carta .der{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
 .carta .der .esc{width:34px;height:34px;border:2px solid var(--ln)}
+.carta .der .hon{font:800 .5rem var(--font);letter-spacing:.08em;color:var(--ln);border:1px solid var(--ln);border-radius:4px;padding:1px 3px;opacity:.85}
 .carta.v3 .val{font-size:1.75rem}
 .carta .nom{flex:1 1 auto;text-align:center;font:800 .92rem/1.15 var(--font);overflow-wrap:anywhere;min-height:3.6em;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:5px 4px;border-top:1.5px solid var(--ln);border-bottom:1.5px solid var(--ln);margin:0 3px}
 .mesa .carta .nom{min-height:5.4em}
@@ -320,6 +321,7 @@ tr.me td{background:var(--ball-soft)}
 .enc .w span:not(.esc){font-weight:800}
 .enc .m{font:800 1.15rem var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--soft);border-radius:8px;padding:3px 11px;min-width:3.4em;text-align:center}
 .lt{display:inline-block;flex:none;font:800 .62rem/1 var(--font);letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:middle;background:var(--soft);color:var(--muted)}
+.lt.hon{background:hsl(38 90% 88%);color:hsl(30 70% 26%)}
 .lt.F{background:hsl(330 70% 92%);color:hsl(330 60% 28%)}
 .lt.M{background:hsl(215 70% 92%);color:hsl(215 60% 28%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .lt.F{background:hsl(330 40% 24%);color:hsl(330 80% 88%)}:root:not([data-theme="light"]) .lt.M{background:hsl(215 40% 24%);color:hsl(215 80% 88%)}}
@@ -409,6 +411,11 @@ const h = (tag, attrs, ...kids) => {
 };
 const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
 const fmtF = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+const rangoJ = j => {   // "16 - 17 ene 2027" si la jornada es un fin de semana; si no, solo el primer día
+  if (!j.fin || j.fin <= j.fecha || (new Date(j.fin) - new Date(j.fecha)) > 4 * 864e5) return fmtF(j.fecha);
+  const a = new Date(j.fecha + "T12:00:00"), b = new Date(j.fin + "T12:00:00");
+  return a.getMonth() === b.getMonth() ? a.getDate() + " - " + fmtF(j.fin) : a.toLocaleDateString("es-ES", { day: "numeric", month: "short" }) + " - " + fmtF(j.fin);
+};
 const fmtC = iso => new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
 const hash = t => { let x = 0; for (const c of String(t)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
 const ini = t => {
@@ -420,7 +427,11 @@ const tonoEquipo = id => { const i = D.equipos.findIndex(e => e.id === id); retu
 const escudo = (id, grande) => { const e = eqMap.get(id); return h("span", { class: "esc" + (grande ? " lg" : ""), "data-i": ini(e ? e.corto : id), style: "--h:" + tonoEquipo(id), "aria-hidden": "true" }); };
 const LIGAS = { M: "Superdivisión masculina", F: "Superdivisión femenina" };
 const ligaDe = id => { const e = eq.get(id); return e && e.liga === "F" ? "F" : "M"; };
-const etqLiga = id => h("span", { class: "lt " + ligaDe(id), title: LIGAS[ligaDe(id)] }, ligaDe(id) === "F" ? "Fem" : "Masc");
+const catDe = id => { const e = eq.get(id); return e && e.categoria === "H" ? "H" : "S"; };      // S Superdivisión, H División de Honor
+const grupoDe = id => { const e = eq.get(id); return e && e.grupo ? e.grupo : 0; };
+const nomComp = (cat, sx, g) => (cat === "H" ? "División de Honor " : "Superdivisión ") + (sx === "F" ? "femenina" : "masculina") + (cat === "H" ? " · Grupo " + g : "");
+const etqSexo = id => h("span", { class: "lt " + ligaDe(id), title: LIGAS[ligaDe(id)] }, ligaDe(id) === "F" ? "Fem" : "Masc");
+const etqLiga = id => catDe(id) === "H" ? [etqSexo(id), h("span", { class: "lt hon", title: "División de Honor" }, "Honor")] : etqSexo(id);
 const nomEq = id => { const e = eq.get(id); return e ? e.corto + (ligaDe(id) === "F" ? " (Fem)" : "") : id; };
 const avatar = n => h("span", { class: "esc user", "data-i": ini(n), style: "--h:" + (hash(n) % 360), "aria-hidden": "true" });
 const msg = e => (e && e.message) ? e.message : "Error desconocido";
@@ -445,7 +456,8 @@ let clasif = [];       // filas de puntos_usuario
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let confVenta = null;  // jugador pendiente de confirmar venta
-let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
+let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
@@ -460,11 +472,14 @@ const K_VAL = 8;
 let valCache = null, valRef = null;
 function valoraciones() {
   if (valCache && valRef === D.res && valCache.n === D.jugadores.length) return valCache.m;
-  const st = D.jugadores.map(p => [p.id, ptsTemporada(p.id)]);
-  const tj = st.reduce((a, [, s]) => a + s.jug, 0), tg = st.reduce((a, [, s]) => a + s.gan, 0), mu = tj ? tg / tj : 0.5;
-  const raw = st.map(([id, s]) => [id, (s.gan + K_VAL * mu) / (s.jug + K_VAL)]);
-  const lo = Math.min(...raw.map(r => r[1])), hi = Math.max(...raw.map(r => r[1])), m = new Map();
-  for (const [id, r] of raw) m.set(id, hi > lo ? Math.round(100 * (r - lo) / (hi - lo)) : 50);
+  const st = D.jugadores.map(p => [p.id, ptsTemporada(p.id), catDe(p.equipo_id)]), m = new Map();
+  for (const cat of ["S", "H"]) {   // cada categoría tiene su propia escala de 0 a 100
+    const g = st.filter(x => x[2] === cat); if (!g.length) continue;
+    const tj = g.reduce((a, [, s]) => a + s.jug, 0), tg = g.reduce((a, [, s]) => a + s.gan, 0), mu = tj ? tg / tj : 0.5;
+    const raw = g.map(([id, s]) => [id, (s.gan + K_VAL * mu) / (s.jug + K_VAL)]);
+    const lo = Math.min(...raw.map(r => r[1])), hi = Math.max(...raw.map(r => r[1]));
+    for (const [id, r] of raw) m.set(id, hi > lo ? Math.round(100 * (r - lo) / (hi - lo)) : 50);
+  }
   valCache = { m, n: D.jugadores.length }; valRef = D.res;
   return m;
 }
@@ -473,12 +488,16 @@ const valDe = pid => { const p = pj.get(pid); if (p && p.valoracion != null) ret
 /* Dinero: el precio sale de la valoración (fija). Si el SQL de dinero aún no está aplicado, no se muestra nada de dinero. */
 const DINERO = () => D.aj.dinero_inicial != null;
 const precioDe = v => Math.round(D.aj.precio_base * Math.exp(D.aj.precio_pendiente / 1000 * v) / 100) * 100;
+/* División de Honor: precio y dinero por punto son un % del de Superdivisión (ajustes honor_precio_pct y honor_puntos_pct). */
+const PCT_H = clave => D.aj[clave] != null ? D.aj[clave] : 100;
+const precioJ = pid => { const p = pj.get(pid), b = precioDe(valDe(pid)); return p && catDe(p.equipo_id) === "H" ? Math.round(b * PCT_H("honor_precio_pct") / 100 / 100) * 100 : b; };
+const eppDe = pid => { const p = pj.get(pid); return D.aj.euros_por_punto * (p && catDe(p.equipo_id) === "H" ? PCT_H("honor_puntos_pct") / 100 : 1); };
 const eur = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
 const ventaDe = pid => Math.floor((pagado[pid] || 0) / 2);
 const nivelDe = v => v >= 75 ? "oro" : v >= 55 ? "plata" : v >= 30 ? "bronce" : "azul";
 const NIVEL_TXT = { azul: "Nivel 1 (0-29)", bronce: "Bronce (30-54)", plata: "Plata (55-74)", oro: "Oro (75-100)" };
 const sexoDe = pid => { const p = pj.get(pid); return p ? ligaDe(p.equipo_id) : "M"; };
-const equipoJugo = (n, eqId) => D.partidos.some(m => m.jornada === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
+const equipoJugo = (n, eqId) => D.partidos.some(m => (m.semana != null ? m.semana : m.jornada) === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
 const enRol = (n, rol) => (mis[n] || []).filter(x => x.rol === rol).map(x => x.id);
 /* Titular ausente: su equipo ya jugó la jornada y él no disputó ningún individual. El reserva entra por uno de su mismo sexo. */
 function efectivo(n) {
@@ -517,15 +536,32 @@ const setPend = c => { try { c ? localStorage.setItem(PEND, c) : localStorage.re
 const enlaceSala = c => location.href.split("#")[0] + "#sala=" + c;
 
 /* ---------- Carga de datos ---------- */
+/* Lee una tabla entera de 1.000 en 1.000 filas (la API devuelve como mucho 1.000 por petición). */
+async function leerTodo(tabla, cols, orden) {
+  let todo = [];
+  for (let d = 0; ; d += 1000) {
+    let q = sb.from(tabla).select(cols);
+    for (const o of orden) q = q.order(o);
+    const r = await q.range(d, d + 999);
+    if (r.error) return r;
+    todo = todo.concat(r.data);
+    if (r.data.length < 1000) break;
+  }
+  return { data: todo, error: null };
+}
 async function cargarPublico() {
-  const [a, b, c, d, e, f] = await Promise.all([
-    sb.from("equipos").select("id,corto,nombre,liga"),
-    sb.from("jugadores").select("id,nombre,equipo_id,valoracion").order("nombre"),
-    sb.from("jornadas").select("n,fecha,cierre").order("n"),
-    sb.from("resultados").select("jornada,jugador_id,jugados,ganados,racha").limit(5000),
+  let [a, b, c, d, e, f] = await Promise.all([
+    sb.from("equipos").select("id,corto,nombre,liga,categoria,grupo"),
+    leerTodo("jugadores", "id,nombre,equipo_id,valoracion", ["nombre", "id"]),
+    sb.from("jornadas").select("n,fecha,cierre,fin").order("n"),
+    leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha", ["jornada", "jugador_id"]),
     sb.from("ajustes").select("clave,valor"),
-    sb.from("partidos").select("jornada,fecha,local,visitante,goles_local,goles_visitante").limit(1000)
+    leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante,semana", ["jornada", "local"])
   ]);
+  // Si aún no se ha ejecutado supabase/14_division_honor.sql, las columnas nuevas no existen: se piden las de siempre.
+  if (a.error) a = await sb.from("equipos").select("id,corto,nombre,liga");
+  if (c.error) c = await sb.from("jornadas").select("n,fecha,cierre").order("n");
+  if (f.error) f = await leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante", ["jornada", "local"]);
   for (const r of [a, b, c, d, e, f]) if (r.error) throw r.error;
   D.partidos = f.data;
   D.equipos = a.data; D.jugadores = b.data; D.jornadas = c.data;
@@ -582,7 +618,7 @@ async function refrescarClasif() {
 /* ---------- Cabecera ---------- */
 function renderHead() {
   $("#sub").textContent = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
-    : "Superdivisión masculina 2026-27. El juego puntúa desde la jornada " + INI() + ".";
+    : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la jornada " + INI() + ".";
   const who = $("#who"); who.replaceChildren();
   if (sesion && perfil) {
     who.append(h("span", { class: "nom" }, perfil.nombre), ...(sala ? [h("span", { class: "badge" }, "Sala: " + sala.nombre)] : []),
@@ -682,9 +718,9 @@ async function op(fn) {
 async function fichar(pid) {
   if (plant.length >= MAXP()) { toast("Tu plantilla ya tiene " + MAXP() + " jugadores."); return; }
   if (topeEquipo(pid)) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo en tu plantilla."); return; }
-  if (dinero && precioDe(valDe(pid)) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
+  if (dinero && precioJ(pid) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
   if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) {
-    plant.push(pid); pagado[pid] = precioDe(valDe(pid)); await cargarSaldo(); render();
+    plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); render();
   }
 }
 async function despedir(pid) {
@@ -732,7 +768,7 @@ function carta(id, o = {}) {
         h("div", { class: "vr" }, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] }, String(v)), iconoRacha(id)),
         h("div", { class: "cat" }, sx === "F" ? "FEM" : "MASC"),
         o.botonCap || null),
-      h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null)),
+      h("div", { class: "der" }, p ? escudo(p.equipo_id, true) : null, p && catDe(p.equipo_id) === "H" ? h("span", { class: "hon", title: "División de Honor" }, "HONOR") : null)),
     h("div", { class: "nom" }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
@@ -768,7 +804,7 @@ function entrenador() {
   if (uid && !soyAdmin && !por.has(uid)) por.set(uid, 0);
   const pos = 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = Math.max(por.size, 1);
   const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
-  const valorPlantilla = DINERO() ? plant.reduce((t, id) => t + precioDe(valDe(id)), 0) : null;
+  const valorPlantilla = DINERO() ? plant.reduce((t, id) => t + precioJ(id), 0) : null;
   const dato = (lab, val, sub, cls) => h("div", { class: "dato" + (cls ? " " + cls : "") }, h("span", { class: "lab" }, lab), h("strong", {}, val), sub ? h("small", {}, sub) : null);
   const fig = h("div", { class: "figura", role: "img", "aria-label": "Entrenador" }); fig.innerHTML = SVG_ENTRENADOR;
   return h("section", { class: "entrenador", "aria-label": "Entrenador" },
@@ -805,7 +841,7 @@ function reporte() {
     return { pts, det, activo: rol === "titular" || !!entra };
   };
   const datos = filas.map(f => ({ ...f, ...info(f) })), max = Math.max(1, ...datos.map(d => d.pts));
-  const total = ptsMiJornada(ult), mejor = datos.slice().sort((a, b) => b.pts - a.pts)[0];
+  const total = ptsMiJornada(ult), ganado = datos.filter(d => d.activo).reduce((t, d) => t + d.pts * eppDe(d.id), 0), mejor = datos.slice().sort((a, b) => b.pts - a.pts)[0];
   const fila = d => {
     const p = pj.get(d.id), sx = sexoDe(d.id);
     return h("li", { class: "rf " + sx + (d.activo ? "" : " off") },
@@ -817,7 +853,7 @@ function reporte() {
   return panel(cab,
     h("div", { class: "rep-res" },
       h("div", { class: "rep-total" }, h("strong", {}, String(total)), h("span", {}, "puntos")),
-      DINERO() ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(total * D.aj.euros_por_punto)), h("span", {}, "para fichar")) : null,
+      DINERO() ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(ganado)), h("span", {}, "para fichar")) : null,
       mejor && mejor.pts > 0 ? h("div", { class: "rep-total" }, h("strong", {}, (pj.get(mejor.id) || { nombre: "" }).nombre.split(" ")[0]), h("span", {}, "mejor jugador")) : null),
     h("ul", { class: "rep-filas" }, datos.map(fila)));
 }
@@ -842,7 +878,7 @@ function vistaAli() {
   const ef = efectivo(n), usados = new Set((mis[n] || []).map(x => x.id));
   const tit = ef.tit, banquillo = plant.filter(id => !usados.has(id));
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
-    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
+    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
 
   const tarjeta = (id, modo) => {
     const p = pj.get(id), sx = sexoDe(id);
@@ -889,7 +925,7 @@ function vistaAli() {
   const head = h("div", { class: "panel" },
     h("div", { class: "cab" },
       h("div", {}, h("h2", {}, "Jornada " + n),
-        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, fmtF(j.fecha))))),
+        h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
     entrenador(),
     h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
@@ -908,17 +944,22 @@ function vistaMer() {
   if (!perfil.sala_id) return panelSinSala();
   const lleno = plant.length >= MAXP();
   const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
-  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), ["M", "F"].map(l => h("optgroup", { label: LIGAS[l] }, D.equipos.filter(t => (t.liga || "M") === l).map(t => h("option", { value: t.id }, t.corto)))));
+  const hayHonor = D.equipos.some(e => e.categoria === "H");
+  const comps = [["S", "M", 0], ["S", "F", 0], ...[1, 2, 3].map(g => ["H", "M", g]), ...[1, 2, 3].map(g => ["H", "F", g])];
+  const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"),
+    comps.map(([c, l, g]) => { const ts = D.equipos.filter(t => catDe(t.id) === c && ligaDe(t.id) === l && (c === "S" || grupoDe(t.id) === g)); return ts.length ? h("optgroup", { label: nomComp(c, l, g) }, ts.map(t => h("option", { value: t.id }, t.corto))) : null; }));
   fs.value = fEq;
   const sx = h("select", { id: "fsx", "aria-label": "Categoría" }, h("option", { value: "" }, "Chicos y chicas"), h("option", { value: "M" }, "Solo chicos"), h("option", { value: "F" }, "Solo chicas"));
   sx.value = fSx;
+  const fc = hayHonor ? h("select", { id: "fcat", "aria-label": "Liga" }, h("option", { value: "" }, "Superdivisión y Honor"), h("option", { value: "S" }, "Solo Superdivisión"), h("option", { value: "H" }, "Solo División de Honor")) : null;
+  if (fc) fc.value = fCat;
   const lst = h("div", { class: "list cartas" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!nq || p.nombre.toLowerCase().includes(nq)))
+    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
-      const tope = topeEquipo(p.id), precio = DINERO() ? precioDe(valDe(p.id)) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
+      const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
       return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0,
         nota: tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
         acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0, onclick: () => fichar(p.id) }, "Fichar")] });
@@ -927,6 +968,7 @@ function vistaMer() {
   inp.oninput = e => { q = e.target.value; fill(); };
   fs.onchange = e => { fEq = e.target.value; fill(); };
   sx.onchange = e => { fSx = e.target.value; fill(); };
+  if (fc) fc.onchange = e => { fCat = e.target.value; fill(); };
   fill();
   return h("div", { class: "panel" },
     h("div", { class: "rep-cab" }, h("h2", {}, "Mercado de fichajes")),
@@ -936,7 +978,7 @@ function vistaMer() {
     h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Vende a alguien de tu banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
     h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
       [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
-    h("div", { class: "row" }, inp, sx, fs), lst);
+    h("div", { class: "row" }, inp, fc, sx, fs), lst);
 }
 
 /* ---------- Clasificación ---------- */
@@ -962,8 +1004,8 @@ function vistaCla() {
 }
 
 /* ---------- Liga ---------- */
-function calcLiga(liga) {
-  const delaLiga = id => ligaDe(id) === liga;
+function calcLiga(liga, cat, grupo) {
+  const delaLiga = id => ligaDe(id) === liga && catDe(id) === cat && (cat === "S" || grupoDe(id) === grupo);
   const c = {}; D.equipos.filter(e => delaLiga(e.id)).forEach(e => { c[e.id] = { id: e.id, j: 0, g: 0, e: 0, p: 0, pf: 0, pc: 0, pts: 0 }; });
   const pLiga = D.partidos.filter(m => delaLiga(m.local));
   const jug = pLiga.filter(m => m.goles_local != null && m.goles_visitante != null);
@@ -978,7 +1020,10 @@ function calcLiga(liga) {
   return { filas, porJ, ultima: completas.length ? completas[completas.length - 1] : 0, jugados: jug.length, total: pLiga.length };
 }
 function vistaLiga() {
-  const Ls = { M: calcLiga("M"), F: calcLiga("F") };
+  const hayHonor = D.equipos.some(e => e.categoria === "H");
+  if (!hayHonor) cLiga = "S";
+  const Ls = { M: calcLiga("M", cLiga, gLiga), F: calcLiga("F", cLiga, gLiga) };
+  const nombreL = l => nomComp(cLiga, l, gLiga);
   const totalJ = Math.max(0, ...["M", "F"].flatMap(l => Object.keys(Ls[l].porJ).map(Number)));
   if (jLiga == null) jLiga = Math.max(Ls.M.ultima, Ls.F.ultima) || 1;
   const nombre = id => eq.get(id) ? eq.get(id).corto : id;
@@ -986,14 +1031,14 @@ function vistaLiga() {
     h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", { class: "eq" }, "Equipo"), h("th", {}, "PJ"), h("th", {}, "G"), h("th", {}, "E"), h("th", {}, "P"),
       h("th", { class: "hm" }, "PF"), h("th", { class: "hm" }, "PC"), h("th", { class: "hm" }, "Dif"), h("th", {}, "Pts"))),
     h("tbody", {}, L.filas.map((r, i) => h("tr", { class: i === 0 ? "lider" : "" },
-      h("td", { class: "pos" }, i + 1), h("td", { class: "eq" }, h("div", { class: "celda" }, escudo(r.id), h("span", {}, nombre(r.id), etqLiga(r.id)))),
+      h("td", { class: "pos" }, i + 1), h("td", { class: "eq" }, h("div", { class: "celda" }, escudo(r.id), h("span", {}, nombre(r.id), etqSexo(r.id)))),
       h("td", {}, r.j), h("td", {}, r.g), h("td", {}, r.e), h("td", {}, r.p),
       h("td", { class: "hm" }, r.pf), h("td", { class: "hm" }, r.pc), h("td", { class: "hm" }, (r.pf - r.pc > 0 ? "+" : "") + (r.pf - r.pc)),
       h("td", { class: "pt" }, r.pts)))));
   const panelLiga = l => {
     const L = Ls[l], tj = Math.max(0, ...Object.keys(L.porJ).map(Number));
     return h("div", { class: "panel" },
-      h("div", { class: "ligahead" }, h("h2", { style: "margin:0" }, "Clasificación " + LIGAS[l].toLowerCase()), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")),
+      h("div", { class: "ligahead" }, h("h2", { style: "margin:0" }, "Clasificación " + nombreL(l).toLowerCase()), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")),
       h("p", { class: "muted", style: "margin:6px 0 10px" }, L.ultima ? "Tras la jornada " + L.ultima + " de " + tj + ". " + L.jugados + " de " + L.total + " encuentros jugados." : "La liga aún no ha empezado."),
       h("div", { class: "tw" }, tablaDe(L)));
   };
@@ -1010,8 +1055,15 @@ function vistaLiga() {
       h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, nombre(m.visitante))),
       hecho ? null : h("div", { class: "f" }, fmtF(m.fecha)));
   });
-  const bloques = ["M", "F"].map(l => { const e = encuentros(l); return e.length ? h("div", {}, h("h3", { class: "lgsub ligahead" }, LIGAS[l], h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")), e) : null; });
-  return h("div", {},
+  const bloques = ["M", "F"].map(l => { const e = encuentros(l); return e.length ? h("div", {}, h("h3", { class: "lgsub ligahead" }, nombreL(l), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")), e) : null; });
+  const cambiar = (c, g) => { cLiga = c; gLiga = g; jLiga = null; render(); };
+  const selector = hayHonor ? h("div", { class: "panel" },
+    h("div", { class: "seg", role: "group", "aria-label": "Categoría" },
+      h("button", { class: "btn", type: "button", "aria-pressed": String(cLiga === "S"), onclick: () => cambiar("S", 1) }, "Superdivisión"),
+      h("button", { class: "btn", type: "button", "aria-pressed": String(cLiga === "H"), onclick: () => cambiar("H", gLiga) }, "División de Honor")),
+    cLiga === "H" ? h("div", { class: "jchips", role: "group", "aria-label": "Grupo", style: "margin-top:10px" },
+      [1, 2, 3].map(g => h("button", { class: "jchip", type: "button", "aria-pressed": String(gLiga === g), onclick: () => cambiar("H", g) }, "Grupo " + g))) : null) : null;
+  return h("div", {}, selector,
     panelLiga("M"), panelLiga("F"),
     h("div", { class: "panel" }, h("h2", {}, "Resultados de la jornada " + jLiga), h("div", { style: "margin:0 0 8px" }, chips),
       bloques.some(Boolean) ? bloques : h("div", { class: "empty" }, "No hay encuentros en esta jornada."),
@@ -1096,19 +1148,20 @@ function vistaReg() {
     h("div", { class: "panel" }, h("h2", {}, "Reglas"),
       h("ul", { class: "rules" },
         h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
-        h("li", {}, "Cada jornada eliges 4 titulares (2 chicos y 2 chicas) y 1 reserva de tu plantilla. Los demás son el banquillo."),
+        h("li", {}, "Cada jornada eliges 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
         h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
         h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
+        D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de la Superdivisión y de la División de Honor, mezclados como quieras. Una jornada del juego es un fin de semana de partidos de cualquiera de las dos ligas, y cada partido cuenta en la jornada en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
         h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
         h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
         h("li", {}, "Varios usuarios pueden tener a los mismos jugadores."),
-        DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + "). No puedes gastar más de lo que tienes.") : null,
-        DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble.") : null,
+        DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
+        DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él.") : null,
         DINERO() ? null : h("li", {}, "De momento no hay presupuesto, mercado ni fichajes."))),
     h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),

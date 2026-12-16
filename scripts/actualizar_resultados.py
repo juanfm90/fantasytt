@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Actualiza resultados de la Superdivisión masculina (M) y femenina (F).
+"""Actualiza resultados de la Superdivisión y la División de Honor, masculinas (M) y femeninas (F).
 
 Lee las actas de la RFETM, valida cada partido (sets, totales, marcador acumulado y
 marcador final) y genera SQL. Con --aplicar lo escribe en Supabase.
 
-  python3 scripts/actualizar_resultados.py --liga M F --jornadas 9        # solo genera salida/actualizar.sql
-  python3 scripts/actualizar_resultados.py --jornadas 9 10 --aplicar      # además escribe en Supabase
+  python3 scripts/actualizar_resultados.py --jornadas 9                    # solo genera salida/actualizar.sql
+  python3 scripts/actualizar_resultados.py --jornadas 9 10 --aplicar       # además escribe en Supabase
+  python3 scripts/actualizar_resultados.py --categoria H --jornadas 1 2 3  # solo División de Honor
+
+Las jornadas que se piden son las DEL JUEGO (semanas, ver FIN). Un partido cuenta en la jornada del juego
+en que se disputa; las jornadas de cada liga (J10 de Honor, J10 de Superdivisión...) no coinciden con ellas.
+- Superdivisión: las actas se localizan por número (5 por jornada) y las fechas salen de datos/datos.js.
+- División de Honor: el calendario (fechas, equipos y enlace al acta) se lee de la página de resultados de cada grupo.
 
 Para --aplicar hacen falta las variables SUPABASE_URL y SUPABASE_SERVICE_KEY (clave service_role,
 NUNCA en el repositorio). Solo usa la librería estándar de Python.
@@ -13,10 +19,15 @@ NUNCA en el repositorio). Solo usa la librería estándar de Python.
 Un partido que no supera la validación se omite y se lista en el informe; el resto se procesa.
 Si el formato HTML de las actas no se reconoce, usa --guardar-html DIR y revisa el HTML guardado.
 """
-import argparse, collections, html.parser, json, os, re, sys, time, unicodedata, urllib.request
+import argparse, collections, datetime, html, html.parser, json, os, re, sys, time, unicodedata, urllib.request
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIGAS = {"M": {"base": 31913}, "F": {"base": 32003}}   # id del primer acta de la jornada 1; 5 actas por jornada
+# Último día (incluido) de cada jornada del juego. Debe coincidir con jornadas.fin de supabase/14_division_honor.sql.
+FIN = [(1, "2026-10-11"), (2, "2026-10-25"), (3, "2026-10-31"), (4, "2026-11-01"), (5, "2026-11-15"), (6, "2026-11-22"), (7, "2026-12-10"),
+       (8, "2027-01-06"), (9, "2027-01-10"), (10, "2027-01-17"), (11, "2027-01-24"), (12, "2027-01-31"), (13, "2027-02-21"), (14, "2027-02-28"),
+       (15, "2027-03-07"), (16, "2027-03-14"), (17, "2027-04-04"), (18, "2027-04-11"), (19, "2027-04-18"), (20, "2027-04-25"), (21, "2027-05-02"),
+       (22, "2027-06-30")]
 URL_ACTA = "https://clubs.rfetm.es/ligas/partido/{id}/imprimir/acta"
 ORDEN = ["AY", "BX", "CZ", "AX", "CY", "BZ"]
 PARTICULAS = {"de", "da", "del", "las", "los", "la", "do", "dos", "di"}
@@ -189,65 +200,178 @@ def equipos_del_acta(texto, fixtures, equipos):
     return None
 
 
+def semana_de(f):
+    """Jornada del juego (semana) en la que cuenta un partido jugado en la fecha f (AAAA-MM-DD)."""
+    for n, fin in FIN:
+        if f <= fin: return n
+    return FIN[-1][0]
+
+
+def cargar_honor():
+    return json.load(open(os.path.join(RAIZ, "datos", "honor.json"), encoding="utf-8"))["grupos"]
+
+
+def descargar_pagina(url, cache, nombre):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (fantasy-superdivision)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        txt = r.read().decode("utf-8", "replace")
+    if cache:
+        os.makedirs(cache, exist_ok=True)
+        open(os.path.join(cache, nombre), "w", encoding="utf-8").write(txt)
+    time.sleep(1)
+    return txt
+
+
+def texto_pagina(h):
+    """Página de resultados -> texto plano; cada enlace al acta queda como @@ACTA<id>@@."""
+    h = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", h)
+    h = re.sub(r'(?is)<a\b[^>]*href=["\'][^"\']*partido/(\d+)/imprimir/acta[^"\']*["\'][^>]*>.*?</a>', r" @@ACTA\1@@ ", h)
+    h = re.sub(r"(?s)<[^>]+>", " ", h)
+    return " ".join(html.unescape(h).split())
+
+
+RE_ANCLA = re.compile(r"(\d{2})/(\d{2})/(\d{4})\s+(\d{1,2}:\d{2})\s")
+RE_JORNADA = re.compile(r"Jornada\s+(\d+)")
+
+
+def leer_calendario(pagina, cands, eqs):
+    """Devuelve ([partidos], [avisos]). Cada partido: nominal (jornada de su liga), fecha, loc, vis, gl, gv, acta."""
+    t = texto_pagina(pagina)
+    cabeceras = [(m.start(), int(m.group(1))) for m in RE_JORNADA.finditer(t)]
+    anclas = list(RE_ANCLA.finditer(t))
+    res, avisos = [], []
+    for k, m in enumerate(anclas):
+        fin = anclas[k + 1].start() if k + 1 < len(anclas) else len(t)
+        seg = t[m.end():fin]
+        seg = re.split(r"\s(?:Lugar|Árbitro|Arbitro)\b|\s[Nn]ota\b|\s\(nota|\sJornada\s+\d+", seg)[0]
+        am = re.search(r"@@ACTA(\d+)@@", seg)
+        acta = int(am.group(1)) if am else None
+        seg = re.sub(r"@@ACTA\d+@@", " ", seg).strip()
+        pm = re.match(r"^(.+?)\s+(\d+)(?:\s*[-–:]\s*|\s+)(\d+)\s+(\D.*)$", seg)
+        gl = gv = None
+        if pm:
+            a_, gl, gv, b_ = pm.group(1), int(pm.group(2)), int(pm.group(3)), pm.group(4)
+        else:
+            a_ = b_ = None
+            for h_ in re.finditer(r"\s[-–]\s", seg):
+                x, y = seg[:h_.start()], seg[h_.end():]
+                if id_equipo(x, cands, eqs) and id_equipo(y, cands, eqs): a_, b_ = x, y; break
+        if not a_:
+            avisos.append("no entiendo la fila: " + m.group(0) + seg[:80]); continue
+        loc, vis = id_equipo(a_.strip(), cands, eqs), id_equipo(b_.strip(), cands, eqs)
+        if not loc or not vis or loc == vis:
+            avisos.append(f"equipo no reconocido en: {a_!r} / {b_!r}"); continue
+        nom = next((n for pos, n in reversed(cabeceras) if pos < m.start()), 0)
+        res.append({"nom": nom, "fecha": f"{m.group(3)}-{m.group(2)}-{m.group(1)}", "loc": loc, "vis": vis, "gl": gl, "gv": gv, "acta": acta})
+    return res, avisos
+
+
+def cargar_remoto():
+    """Jugadores que ya están en Supabase (si hay claves), para no volver a crearlos con otro nombre."""
+    url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_KEY")
+    if not url or not key: return []
+    try:
+        rq = urllib.request.Request(f"{url}/rest/v1/jugadores?select=id,nombre,equipo_id&limit=5000", headers={"apikey": key, "Authorization": "Bearer " + key})
+        return [{"id": r["id"], "nombre": r["nombre"], "equipo": r["equipo_id"]} for r in json.load(urllib.request.urlopen(rq, timeout=30))]
+    except Exception as e:
+        print("aviso: no se pudieron leer los jugadores de Supabase:", e); return []
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--liga", nargs="+", default=["M", "F"], choices=["M", "F"])
-    ap.add_argument("--jornadas", nargs="+", type=int, help="jornadas a procesar (por defecto, la última jugada y la siguiente)")
+    ap.add_argument("--liga", nargs="+", default=["M", "F"], choices=["M", "F"], help="sexo: M masculino, F femenino")
+    ap.add_argument("--categoria", nargs="+", default=["S", "H"], choices=["S", "H"], help="S Superdivisión, H División de Honor")
+    ap.add_argument("--jornadas", nargs="+", type=int, help="jornadas DEL JUEGO a procesar (por defecto, la semana actual y la anterior)")
     ap.add_argument("--aplicar", action="store_true", help="escribe en Supabase")
     ap.add_argument("--guardar-html", metavar="DIR", help="guarda/reutiliza el HTML descargado")
     ap.add_argument("--salida", default=os.path.join(RAIZ, "salida"))
     a = ap.parse_args()
-    D = cargar_datos(); eqs = {e["id"]: e for e in D["equipos"]}
+    D = cargar_datos(); eqs = {e["id"]: dict(e) for e in D["equipos"]}
     jug = {p["id"]: p for p in D["jugadores"]}
-    ultima = max((m[0] for m in D["partidos"] if m[4] is not None), default=0)
-    jornadas = a.jornadas or [ultima, ultima + 1]
+    for p in cargar_remoto(): jug.setdefault(p["id"], p)
+    honor = cargar_honor()
+    for g in honor:
+        for e in g["equipos"]: eqs[e["id"]] = {"id": e["id"], "corto": e["corto"], "nombre": e["nombre"], "liga": g["sexo"], "categoria": "H"}
+    sem_hoy = semana_de(datetime.date.today().isoformat())
+    jornadas = set(a.jornadas or [max(1, sem_hoy - 1), sem_hoy])
     informe, partidos_ok, jugadores_nuevos, res = [], {}, {}, collections.defaultdict(dict)
     nombres_completos = collections.defaultdict(set)
-    brutos = []
-    for liga in a.liga:
-        for j in jornadas:
-            fx = [(m[2], m[3]) for m in D["partidos"] if m[0] == j and (eqs[m[2]].get("liga", "M") == liga)]
-            if not fx: continue
-            for k in range(5):
-                i = LIGAS[liga]["base"] + (j - 1) * 5 + k
-                try: txt = descargar(i, a.guardar_html)
-                except Exception as e: informe.append(f"[{i}] J{j} {liga}: no se pudo descargar ({e})"); continue
-                texto, juegos = leer_acta(txt)
-                err, out, (ra, rx) = validar(juegos)
-                if err: informe.append(f"[{i}] J{j} {liga}: OMITIDO: " + "; ".join(err)); continue
-                par = None
-                if getattr(juegos, "abc", None):
-                    cands = sorted({e for pr in fx for e in pr})
-                    eA_, eX_ = id_equipo(juegos.abc, cands, eqs), id_equipo(juegos.xyz, cands, eqs)
-                    par = next(((l_, v_) for l_, v_ in fx if {l_, v_} == {eA_, eX_}), None)
-                    if par: a_lado = eA_ == par[0]
-                else:
-                    par = equipos_del_acta(texto, fx, eqs); a_lado = None
-                if not par: informe.append(f"[{i}] J{j} {liga}: OMITIDO: no reconozco los equipos del acta"); continue
-                loc, vis = par
-                # orientación: ¿el lado A es el local? Si el marcador es 3-3 se asume por orden de aparición.
-                if a_lado is not None:
-                    a_local = a_lado
-                elif ra != rx:
-                    # el local figura primero en el acta; se comprueba con el marcador oficial si lo hay
-                    oficial = next((m for m in D["partidos"] if m[0] == j and m[2] == loc and m[4] is not None), None)
-                    a_local = (ra, rx) == (oficial[4], oficial[5]) if oficial else texto.lower().find(norm(eqs[loc]["nombre"]).split()[0]) <= texto.lower().find(norm(eqs[vis]["nombre"]).split()[0])
-                else:
-                    votos = 0
-                    for g, _ in out:
-                        for lado, key in ((0, "na"), (1, "nx")):
-                            pid = buscar_conocido(g[key], loc, vis, jug)
-                            if pid: votos += (1 if jug[pid]["equipo"] == loc else -1) * (1 if lado == 0 else -1)
-                    if votos: a_local = votos > 0
-                    else:
-                        a_local = True
-                    if votos == 0: informe.append(f"[{i}] J{j} {liga}: aviso: empate, se asume que el lado A es {eqs[loc]['corto']}; revisa si algún jugador aparece en el equipo contrario")
-                eA, eX = (loc, vis) if a_local else (vis, loc)
-                brutos.append((i, j, loc, vis, eA, eX, out, (ra, rx) if a_local else (rx, ra)))
-                for g, _ in out:
-                    for eq_, key in ((eA, "na"), (eX, "nx")):
-                        if "," in g[key]: nombres_completos[eq_].add(g[key])
-    for i, j, loc, vis, eA, eX, out, (gl, gv) in brutos:
+    brutos, trabajos, honor_filas = [], [], []
+    # --- Superdivisión: las actas se localizan por número (5 por jornada de su liga) ---
+    if "S" in a.categoria:
+        for liga in a.liga:
+            sup = [m for m in D["partidos"] if eqs[m[2]].get("liga", "M") == liga]
+            for jn in sorted({m[0] for m in sup}):
+                fxs = [m for m in sup if m[0] == jn]
+                sems = {(m[2], m[3]): (jn if jn < 8 else semana_de(m[1])) for m in fxs}
+                if not (set(sems.values()) & jornadas): continue
+                for k in range(5):
+                    trabajos.append({"id": LIGAS[liga]["base"] + (jn - 1) * 5 + k, "etq": f"J{jn} {liga}", "fx": list(sems), "sems": sems, "nom": jn, "liga": liga})
+    # --- División de Honor: el calendario sale de la página de cada grupo ---
+    if "H" in a.categoria:
+        for g in honor:
+            if g["sexo"] not in a.liga: continue
+            cands = [e["id"] for e in g["equipos"]]
+            try: pagina = descargar_pagina(g["url"], a.guardar_html, f"pagina_{g['id']}.html")
+            except Exception as e: informe.append(f"[{g['id']}] no se pudo descargar la página ({e})"); continue
+            fixt, avisos = leer_calendario(pagina, cands, eqs)
+            informe += [f"[{g['id']}] aviso: {x}" for x in avisos[:10]]
+            vistos = {x for f in fixt for x in (f["loc"], f["vis"])}
+            if not fixt or len(vistos) < len(cands) - 1:
+                informe.append(f"[{g['id']}] OMITIDO: la página no se reconoce ({len(fixt)} partidos, {len(vistos)} de {len(cands)} equipos). Revisa el HTML guardado.")
+                continue
+            for f in fixt:
+                sem = semana_de(f["fecha"])
+                honor_filas.append({"jornada": f["nom"], "fecha": f["fecha"], "local": f["loc"], "visitante": f["vis"],
+                                    "goles_local": f["gl"], "goles_visitante": f["gv"], "semana": sem})
+                if f["acta"] and sem in jornadas and f["gl"] is not None:
+                    trabajos.append({"id": f["acta"], "etq": f"{g['id']} J{f['nom']}", "fx": [(f["loc"], f["vis"])], "sems": {(f["loc"], f["vis"]): sem},
+                                     "nom": f["nom"], "liga": g["sexo"], "oficial": (f["gl"], f["gv"])})
+    for t in trabajos:
+        i, j, liga, etq = t["id"], t["nom"], t["liga"], t["etq"]
+        try: txt = descargar(i, a.guardar_html)
+        except Exception as e: informe.append(f"[{i}] {etq}: no se pudo descargar ({e})"); continue
+        texto, juegos = leer_acta(txt)
+        err, out, (ra, rx) = validar(juegos)
+        if err: informe.append(f"[{i}] {etq}: OMITIDO: " + "; ".join(err)); continue
+        fx = t["fx"]
+        par = None
+        if getattr(juegos, "abc", None):
+            cands = sorted({e for pr in fx for e in pr})
+            eA_, eX_ = id_equipo(juegos.abc, cands, eqs), id_equipo(juegos.xyz, cands, eqs)
+            par = next(((l_, v_) for l_, v_ in fx if {l_, v_} == {eA_, eX_}), None)
+            if par: a_lado = eA_ == par[0]
+        else:
+            par = equipos_del_acta(texto, fx, eqs); a_lado = None
+        if not par: informe.append(f"[{i}] {etq}: OMITIDO: no reconozco los equipos del acta"); continue
+        loc, vis = par
+        sem = t["sems"][par]
+        if sem not in jornadas: continue
+        # orientación: ¿el lado A es el local? Si el marcador es 3-3 se asume por orden de aparición.
+        if a_lado is not None:
+            a_local = a_lado
+        elif ra != rx:
+            oficial = next((m for m in D["partidos"] if m[0] == j and m[2] == loc and m[4] is not None), None)
+            a_local = (ra, rx) == (oficial[4], oficial[5]) if oficial else texto.lower().find(norm(eqs[loc]["nombre"]).split()[0]) <= texto.lower().find(norm(eqs[vis]["nombre"]).split()[0])
+        else:
+            votos = 0
+            for g, _ in out:
+                for lado, key in ((0, "na"), (1, "nx")):
+                    pid = buscar_conocido(g[key], loc, vis, jug)
+                    if pid: votos += (1 if jug[pid]["equipo"] == loc else -1) * (1 if lado == 0 else -1)
+            a_local = votos > 0 if votos else True
+            if votos == 0: informe.append(f"[{i}] {etq}: aviso: empate, se asume que el lado A es {eqs[loc]['corto']}; revisa si algún jugador aparece en el equipo contrario")
+        gl, gv = (ra, rx) if a_local else (rx, ra)
+        if t.get("oficial") and not (( gl, gv) == t["oficial"] or ((gl, gv) == (3, 3) and sorted(t["oficial"]) == [3, 4])):
+            informe.append(f"[{i}] {etq}: OMITIDO: el acta da {gl}-{gv} y la página {t['oficial'][0]}-{t['oficial'][1]}"); continue
+        eA, eX = (loc, vis) if a_local else (vis, loc)
+        brutos.append((i, j, sem, loc, vis, eA, eX, out, (gl, gv)))
+        for g, _ in out:
+            for eq_, key in ((eA, "na"), (eX, "nx")):
+                if "," in g[key]: nombres_completos[eq_].add(g[key])
+    # dentro de una jornada del juego, en orden cronológico (para la racha)
+    brutos.sort(key=lambda b: (b[2], b[1], b[0]))
+    for i, j, sem, loc, vis, eA, eX, out, (gl, gv) in brutos:
         partidos_ok[(j, loc)] = (vis, gl, gv)
         for g, gana_a in out:
             for eq_, key, gana in ((eA, "na", gana_a), (eX, "nx", not gana_a)):
@@ -255,38 +379,53 @@ def main():
                 pid = buscar_conocido(nombre, eq_, eq_, jug) or slug(bonito(nombre))
                 if pid not in jug and pid not in jugadores_nuevos:
                     jugadores_nuevos[pid] = (bonito(nombre), eq_)
-                r = res[j].setdefault(pid, [0, 0, ""]); r[0] += 1; r[1] += int(gana); r[2] += "G" if gana else "P"
-    # el marcador de actas de un mismo jugador/jornada repetido en varias actas se suma (no ocurre en la práctica)
+                r = res[sem].setdefault(pid, [0, 0, ""]); r[0] += 1; r[1] += int(gana); r[2] += "G" if gana else "P"
+    honor_filas = list({(f["jornada"], f["local"]): f for f in honor_filas}.values())   # un partido por (jornada, local)
     q = lambda s: "'" + s.replace("'", "''") + "'"
+    num = lambda v: "null" if v is None else str(v)
     sql = ["-- Generado por scripts/actualizar_resultados.py", "begin;"]
     if jugadores_nuevos:
         sql.append("insert into public.jugadores (id, nombre, equipo_id) values\n" + ",\n".join(f"({q(k)}, {q(v[0])}, {q(v[1])})" for k, v in jugadores_nuevos.items()) + "\non conflict (id) do nothing;")
+    if honor_filas:
+        sql.append("insert into public.partidos (jornada, fecha, local, visitante, goles_local, goles_visitante, semana) values\n" +
+                   ",\n".join(f"({f['jornada']}, {q(f['fecha'])}, {q(f['local'])}, {q(f['visitante'])}, {num(f['goles_local'])}, {num(f['goles_visitante'])}, {f['semana']})" for f in honor_filas) +
+                   "\non conflict (jornada, local) do update set fecha = excluded.fecha, visitante = excluded.visitante, goles_local = excluded.goles_local, goles_visitante = excluded.goles_visitante, semana = excluded.semana;")
     for (j, loc), (vis, gl, gv) in sorted(partidos_ok.items()):
+        if eqs[loc].get("categoria") == "H": continue
         sql.append(f"update public.partidos set goles_local = {gl}, goles_visitante = {gv} where jornada = {j} and local = {q(loc)};")
     filas = [(j, p, v[0], v[1], v[2]) for j, d in res.items() for p, v in d.items()]
     if filas:
         sql.append("insert into public.resultados (jornada, jugador_id, jugados, ganados, racha) values\n" + ",\n".join(f"({j}, {q(p)}, {a_}, {b}, {q(c)})" for j, p, a_, b, c in sorted(filas)) +
                    "\non conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados, racha = excluded.racha;")
+    sql.append("select public.fijar_valoraciones();")
     sql.append("commit;")
     os.makedirs(a.salida, exist_ok=True)
     open(os.path.join(a.salida, "actualizar.sql"), "w", encoding="utf-8").write("\n".join(sql) + "\n")
     open(os.path.join(a.salida, "informe.txt"), "w", encoding="utf-8").write("\n".join(informe) + "\n")
-    print(f"{len(partidos_ok)} partidos validados, {len(jugadores_nuevos)} jugadores nuevos, {len(filas)} filas de resultados.")
+    print(f"Jornadas del juego: {sorted(jornadas)}. {len(partidos_ok)} partidos validados, {len(jugadores_nuevos)} jugadores nuevos, {len(filas)} filas de resultados, {len(honor_filas)} partidos de Honor en el calendario.")
     print("\n".join(informe) or "Sin incidencias.")
     if a.aplicar:
         url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_KEY")
         if not url or not key: sys.exit("Faltan SUPABASE_URL y SUPABASE_SERVICE_KEY")
-        def post(tabla, filas_, conflicto):
-            if not filas_: return
-            rq = urllib.request.Request(f"{url}/rest/v1/{tabla}?on_conflict={conflicto}", data=json.dumps(filas_).encode(), method="POST",
-                headers={"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates,return=minimal"})
-            urllib.request.urlopen(rq, timeout=60)
-        post("jugadores", [{"id": k, "nombre": v[0], "equipo_id": v[1]} for k, v in jugadores_nuevos.items()], "id")
+        cab = {"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json"}
+        def post(tabla, filas_, conflicto, ignorar=False):
+            for k in range(0, len(filas_), 500):
+                rq = urllib.request.Request(f"{url}/rest/v1/{tabla}?on_conflict={conflicto}", data=json.dumps(filas_[k:k + 500]).encode(), method="POST",
+                    headers={**cab, "Prefer": ("resolution=ignore-duplicates" if ignorar else "resolution=merge-duplicates") + ",return=minimal"})
+                urllib.request.urlopen(rq, timeout=60)
+        post("jugadores", [{"id": k, "nombre": v[0], "equipo_id": v[1]} for k, v in jugadores_nuevos.items()], "id", ignorar=True)
+        post("partidos", honor_filas, "jornada,local")
         for (j, loc), (vis, gl, gv) in partidos_ok.items():
+            if eqs[loc].get("categoria") == "H": continue
             rq = urllib.request.Request(f"{url}/rest/v1/partidos?jornada=eq.{j}&local=eq.{loc}", data=json.dumps({"goles_local": gl, "goles_visitante": gv}).encode(), method="PATCH",
-                headers={"apikey": key, "Authorization": "Bearer " + key, "Content-Type": "application/json", "Prefer": "return=minimal"})
+                headers={**cab, "Prefer": "return=minimal"})
             urllib.request.urlopen(rq, timeout=60)
         post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b, "racha": c} for j, p, a_, b, c in filas], "jornada,jugador_id")
+        try:   # valoración fija de los jugadores nuevos (solo rellena los que no tienen)
+            rq = urllib.request.Request(f"{url}/rest/v1/rpc/fijar_valoraciones", data=b"{}", method="POST", headers=cab)
+            print("Valoraciones fijadas:", urllib.request.urlopen(rq, timeout=60).read().decode())
+        except Exception as e:
+            print("aviso: no se pudo ejecutar fijar_valoraciones (ejecútala en el SQL Editor: select public.fijar_valoraciones();)", e)
         print("Aplicado en Supabase.")
     # "sin partidos individuales" = partido aplazado o no jugado: es un aviso, no un error.
     graves = [x for x in informe if ("OMITIDO" in x and "sin partidos individuales" not in x) or "no se pudo" in x]
