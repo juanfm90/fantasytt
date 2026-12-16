@@ -23,11 +23,16 @@ import argparse, collections, datetime, html, html.parser, json, os, re, sys, ti
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIGAS = {"M": {"base": 31913}, "F": {"base": 32003}}   # id del primer acta de la jornada 1; 5 actas por jornada
-# Último día (incluido) de cada jornada del juego. Debe coincidir con jornadas.fin de supabase/14_division_honor.sql.
-FIN = [(1, "2026-10-11"), (2, "2026-10-25"), (3, "2026-10-31"), (4, "2026-11-01"), (5, "2026-11-15"), (6, "2026-11-22"), (7, "2026-12-10"),
-       (8, "2027-01-06"), (9, "2027-01-10"), (10, "2027-01-17"), (11, "2027-01-24"), (12, "2027-01-31"), (13, "2027-02-21"), (14, "2027-02-28"),
-       (15, "2027-03-07"), (16, "2027-03-14"), (17, "2027-04-04"), (18, "2027-04-11"), (19, "2027-04-18"), (20, "2027-04-25"), (21, "2027-05-02"),
-       (22, "2027-06-30")]
+# Último día (incluido) de cada jornada del juego. Debe coincidir con jornadas.fin de supabase/19_semanas.sql.
+# Hasta la J7 son las jornadas antiguas. Desde la J8 cada jornada es una semana (lunes a domingo): fin = domingo.
+JUEGO_DESDE = 8
+FIN = [(1, "2026-10-11"), (2, "2026-10-25"), (3, "2026-10-31"), (4, "2026-11-01"), (5, "2026-11-15"), (6, "2026-11-22"), (7, "2026-12-13")]
+FIN += [(JUEGO_DESDE + k, (datetime.date(2026, 12, 20) + datetime.timedelta(days=7 * k)).isoformat()) for k in range(28)]   # J8 .. J35
+
+def fuera_de_franja(fecha, sem):
+    """Desde la jornada 8 solo puntúan los partidos de viernes a domingo. Los de lunes a jueves (aplazados o sueltos)
+    no dan puntos, pero sí cuentan en las estadísticas del jugador (columnas jug_ap / gan_ap de resultados)."""
+    return sem >= JUEGO_DESDE and datetime.date.fromisoformat(fecha).weekday() < 4
 URL_ACTA = "https://clubs.rfetm.es/ligas/partido/{id}/imprimir/acta"
 ORDEN = ["AY", "BX", "CZ", "AX", "CY", "BZ"]
 PARTICULAS = {"de", "da", "del", "las", "los", "la", "do", "dos", "di"}
@@ -342,7 +347,7 @@ def main():
         for e in g["equipos"]: eqs[e["id"]] = {"id": e["id"], "corto": e["corto"], "nombre": e["nombre"], "liga": g["sexo"], "categoria": "H"}
     sem_hoy = semana_de(datetime.date.today().isoformat())
     jornadas = set(a.jornadas or [max(1, sem_hoy - 1), sem_hoy])
-    informe, partidos_ok, jugadores_nuevos, res = [], {}, {}, collections.defaultdict(dict)
+    informe, partidos_ok, jugadores_nuevos, res, res_ap = [], {}, {}, collections.defaultdict(dict), collections.defaultdict(dict)
     nombres_completos = collections.defaultdict(set)
     brutos, trabajos, honor_filas = [], [], []
     # --- Superdivisión: las actas se localizan por número (5 por jornada de su liga) ---
@@ -354,7 +359,8 @@ def main():
                 sems = {(m[2], m[3]): (jn if jn < 8 else semana_de(m[1])) for m in fxs}
                 if not (set(sems.values()) & jornadas): continue
                 for k in range(5):
-                    trabajos.append({"id": LIGAS[liga]["base"] + (jn - 1) * 5 + k, "etq": f"J{jn} {liga}", "fx": list(sems), "sems": sems, "nom": jn, "liga": liga})
+                    trabajos.append({"id": LIGAS[liga]["base"] + (jn - 1) * 5 + k, "etq": f"J{jn} {liga}", "fx": list(sems), "sems": sems, "nom": jn, "liga": liga,
+                                     "fechas": {(m[2], m[3]): m[1] for m in fxs}})
     # --- División de Honor: el calendario sale de la página de cada grupo ---
     if "H" in a.categoria:
         for g in honor:
@@ -374,7 +380,7 @@ def main():
                                     "goles_local": f["gl"], "goles_visitante": f["gv"], "semana": sem})
                 if f["acta"] and sem in jornadas and f["gl"] is not None:
                     trabajos.append({"id": f["acta"], "etq": f"{g['id']} J{f['nom']}", "fx": [(f["loc"], f["vis"])], "sems": {(f["loc"], f["vis"]): sem},
-                                     "nom": f["nom"], "liga": g["sexo"], "oficial": (f["gl"], f["gv"])})
+                                     "nom": f["nom"], "liga": g["sexo"], "oficial": (f["gl"], f["gv"]), "fechas": {(f["loc"], f["vis"]): f["fecha"]}})
     for t in trabajos:
         i, j, liga, etq = t["id"], t["nom"], t["liga"], t["etq"]
         try: txt = descargar(i, a.guardar_html)
@@ -417,21 +423,30 @@ def main():
         if t.get("oficial") and not (( gl, gv) == t["oficial"] or ((gl, gv) == (3, 3) and sorted(t["oficial"]) == [3, 4])):
             informe.append(f"[{i}] {etq}: OMITIDO: el acta da {gl}-{gv} y la página {t['oficial'][0]}-{t['oficial'][1]}"); continue
         eA, eX = (loc, vis) if a_local else (vis, loc)
-        brutos.append((i, j, sem, loc, vis, eA, eX, out, (gl, gv)))
+        brutos.append((i, j, sem, loc, vis, eA, eX, out, (gl, gv), t["fechas"][par]))
         for g, _ in out:
             for eq_, key in ((eA, "na"), (eX, "nx")):
                 if "," in g[key]: nombres_completos[eq_].add(g[key])
     # dentro de una jornada del juego, en orden cronológico (para la racha)
     brutos.sort(key=lambda b: (b[2], b[1], b[0]))
-    for i, j, sem, loc, vis, eA, eX, out, (gl, gv) in brutos:
+    fuera = 0
+    for i, j, sem, loc, vis, eA, eX, out, (gl, gv), fecha in brutos:
         partidos_ok[(j, loc)] = (vis, gl, gv)
+        ap = fuera_de_franja(fecha, sem)
+        if ap:
+            fuera += 1
+            informe.append(f"[{i}] J{j} {eqs[loc]['corto']}-{eqs[vis]['corto']} ({fecha}): jugado de lunes a jueves; cuenta en las estadísticas pero no puntúa")
         for g, gana_a in out:
             for eq_, key, gana in ((eA, "na", gana_a), (eX, "nx", not gana_a)):
                 nombre = resolver(g[key], eq_, nombres_completos)
                 pid = buscar_conocido(nombre, eq_, eq_, jug) or slug(bonito(nombre))
                 if pid not in jug and pid not in jugadores_nuevos:
                     jugadores_nuevos[pid] = (bonito(nombre), eq_)
-                r = res[sem].setdefault(pid, [0, 0, ""]); r[0] += 1; r[1] += int(gana); r[2] += "G" if gana else "P"
+                if ap:
+                    r = res_ap[sem].setdefault(pid, [0, 0]); r[0] += 1; r[1] += int(gana)
+                    res[sem].setdefault(pid, [0, 0, ""])   # la fila existe aunque no tenga partidos en la franja
+                else:
+                    r = res[sem].setdefault(pid, [0, 0, ""]); r[0] += 1; r[1] += int(gana); r[2] += "G" if gana else "P"
     honor_filas = list({(f["jornada"], f["local"]): f for f in honor_filas}.values())   # un partido por (jornada, local)
     q = lambda s: "'" + s.replace("'", "''") + "'"
     num = lambda v: "null" if v is None else str(v)
@@ -445,16 +460,17 @@ def main():
     for (j, loc), (vis, gl, gv) in sorted(partidos_ok.items()):
         if eqs[loc].get("categoria") == "H": continue
         sql.append(f"update public.partidos set goles_local = {gl}, goles_visitante = {gv} where jornada = {j} and local = {q(loc)};")
-    filas = [(j, p, v[0], v[1], v[2]) for j, d in res.items() for p, v in d.items()]
+    filas = [(j, p, v[0], v[1], v[2], *res_ap.get(j, {}).get(p, [0, 0])) for j, d in res.items() for p, v in d.items()]
+    hay_ap = any(f[5] or f[6] for f in filas)
     if filas:
-        sql.append("insert into public.resultados (jornada, jugador_id, jugados, ganados, racha) values\n" + ",\n".join(f"({j}, {q(p)}, {a_}, {b}, {q(c)})" for j, p, a_, b, c in sorted(filas)) +
-                   "\non conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados, racha = excluded.racha;")
+        sql.append("insert into public.resultados (jornada, jugador_id, jugados, ganados, racha, jug_ap, gan_ap) values\n" + ",\n".join(f"({j}, {q(p)}, {a_}, {b}, {q(c)}, {d_}, {e_})" for j, p, a_, b, c, d_, e_ in sorted(filas)) +
+                   "\non conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados, racha = excluded.racha, jug_ap = excluded.jug_ap, gan_ap = excluded.gan_ap;")
     sql.append("select public.fijar_valoraciones();")
     sql.append("commit;")
     os.makedirs(a.salida, exist_ok=True)
     open(os.path.join(a.salida, "actualizar.sql"), "w", encoding="utf-8").write("\n".join(sql) + "\n")
     open(os.path.join(a.salida, "informe.txt"), "w", encoding="utf-8").write("\n".join(informe) + "\n")
-    print(f"Jornadas del juego: {sorted(jornadas)}. {len(partidos_ok)} partidos validados, {len(jugadores_nuevos)} jugadores nuevos, {len(filas)} filas de resultados, {len(honor_filas)} partidos de Honor en el calendario.")
+    print(f"Jornadas del juego: {sorted(jornadas)}. {len(partidos_ok)} partidos validados, {len(jugadores_nuevos)} jugadores nuevos, {len(filas)} filas de resultados, {fuera} partidos fuera de franja, {len(honor_filas)} partidos de Honor en el calendario.")
     print("\n".join(informe) or "Sin incidencias.")
     if a.aplicar:
         url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_KEY")
@@ -472,7 +488,7 @@ def main():
             rq = urllib.request.Request(f"{url}/rest/v1/partidos?jornada=eq.{j}&local=eq.{loc}", data=json.dumps({"goles_local": gl, "goles_visitante": gv}).encode(), method="PATCH",
                 headers={**cab, "Prefer": "return=minimal"})
             urllib.request.urlopen(rq, timeout=60)
-        post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b, "racha": c} for j, p, a_, b, c in filas], "jornada,jugador_id")
+        post("resultados", [{"jornada": j, "jugador_id": p, "jugados": a_, "ganados": b, "racha": c, **({"jug_ap": d_, "gan_ap": e_} if hay_ap else {})} for j, p, a_, b, c, d_, e_ in filas], "jornada,jugador_id")   # jug_ap/gan_ap: requiere supabase/19_semanas.sql
         try:   # valoración fija de los jugadores nuevos (solo rellena los que no tienen)
             rq = urllib.request.Request(f"{url}/rest/v1/rpc/fijar_valoraciones", data=b"{}", method="POST", headers=cab)
             print("Valoraciones fijadas:", urllib.request.urlopen(rq, timeout=60).read().decode())

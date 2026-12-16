@@ -68,8 +68,8 @@ h1{font-size:1.2rem;line-height:1.05;font-weight:900;letter-spacing:-.01em;white
 /* ---- Dock de navegación flotante ---- */
 .navbar{position:fixed;left:0;right:0;bottom:0;z-index:30;pointer-events:none;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 .navbar .wrap{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));display:flex;justify-content:center}
-.tabs{pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;width:100%;max-width:560px;padding:6px;border-radius:22px;background:rgba(7,40,32,.96);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;min-width:0;background:none;border:0;border-radius:16px;color:var(--muted);font:600 .66rem/1 var(--font);padding:0 2px;cursor:pointer;transition:color .15s,background .15s}
+.tabs{pointer-events:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;width:100%;max-width:640px;padding:6px;border-radius:22px;background:rgba(7,40,32,.96);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;min-width:0;background:none;border:0;border-radius:16px;color:var(--muted);font:600 .62rem/1 var(--font);padding:0 1px;cursor:pointer;transition:color .15s,background .15s}
 .tab svg{width:22px;height:22px;flex:none}
 .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tab:hover{color:var(--fg)}
@@ -358,6 +358,18 @@ tr.me td{background:var(--ball-soft)}
 .buscar-jug::placeholder{color:var(--muted)}.buscar-jug:focus{outline:2px solid var(--focus);outline-offset:1px;border-color:var(--accent)}
 .cuenta-jug{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
 td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums;text-align:center}
+.par-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px}
+.par-tit{display:grid;text-align:center}.par-tit span{color:var(--muted);font-size:.85rem}
+.par-aviso{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:.9rem}
+.par-aviso.warn{border-color:var(--accent)}.par-aviso.bloq{border-color:var(--bad)}.par-aviso .btn{margin-left:6px}
+.par-dia{margin:16px 0 2px;font-size:1rem}.par-dia::first-letter{text-transform:uppercase}
+.par-comp{margin:8px 0 0;font:700 .78rem var(--font);color:var(--muted)}
+.pm{border-bottom:1px solid var(--line)}.pm .enc{border-bottom:0;padding-bottom:4px}
+.tj-fila{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:0 0 10px}
+.tj{font-size:.74rem;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+.tj.titular{border-color:var(--good);color:var(--good)}.tj.reserva{border-color:#E8B93E;color:#E8B93E}.tj.sin{border-color:var(--bad);color:var(--bad)}
+.panel.aplazados{opacity:.7}
+.jchip.mas{border-style:dashed}
 .traspasos{margin:18px 0;padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
 .traspasos h3{margin:0 0 6px}.traspasos h4{margin:16px 0 8px;font-size:.95rem}
 .mis-jug{display:grid;gap:8px}
@@ -411,6 +423,7 @@ td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:t
 .lgsub{margin:14px 0 6px;font-size:1rem}
 .enc .f{grid-column:1/-1;font-size:.82rem;color:var(--muted);text-align:center;margin-top:-4px}
 .enc .f:not(.hecho){color:var(--fg);font-weight:600}
+.enc.aplazado{opacity:.5;filter:grayscale(.5)}.enc.aplazado .f{font-style:italic;font-weight:500;color:var(--muted)}
 @media (max-width:600px){
   .hm{display:none}
   .tbl-liga th,.tbl-liga td{padding:10px 4px;font-size:.92rem}
@@ -463,7 +476,8 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
     <div class="tabs" role="tablist" id="tabs">
       <button class="tab" role="tab" data-v="ali" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2M16 4.5a3 3 0 0 1 0 5.8M17 14a5.5 5.5 0 0 1 3.5 5.1V20"/></svg><span>Mi equipo</span></button>
       <button class="tab" role="tab" data-v="mer" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-2-3M20 17H7l2 3M17 7l3 3-3 3M7 17l-3-3 3-3"/></svg><span>Mercado</span></button>
-      <button class="tab" role="tab" data-v="cla" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4l1 3H9l1-3Z"/></svg><span>Clasificación</span></button>
+      <button class="tab" role="tab" data-v="par" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14.5h2M13 14.5h3M8 17.5h2"/></svg><span>Partidos</span></button>
+      <button class="tab" role="tab" data-v="cla" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4l1 3H9l1-3Z"/></svg><span>Ranking</span></button>
       <button class="tab" role="tab" data-v="lig" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21v-7H3v7M21 21V10h-5v11M16 21V3h-5v18M2 21h20"/></svg><span>Liga</span></button>
       <button class="tab" role="tab" data-v="jug" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="8" r="3.5"/><path d="M4 20a7 7 0 0 1 14 0M18.5 14.5l2.5 2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg><span>Jugadores</span></button>
     </div>
@@ -491,6 +505,8 @@ const h = (tag, attrs, ...kids) => {
   return el;
 };
 const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
+const lunesDe = j => { const d = new Date(j.fecha + "T12:00:00"); d.setDate(d.getDate() - 4); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const sinPuntos = f => { const j = D.jornadas.find(x => x.n === INI()); return !!j && f >= lunesDe(j) && !enFranja(f); };
 const fmtDia = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "");
 const fmtF = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 const rangoJ = j => {   // "16 - 17 ene 2027" si la jornada es un fin de semana; si no, solo el primer día
@@ -542,15 +558,17 @@ let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null
 let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
+let verMasJ = false, jPar = null;
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
 const tieneRes = n => !!D.res[n];
 const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
-const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV() } : null; };
+/* jug/gan: partidos de la franja que puntúa (viernes a domingo). jugAp/ganAp: partidos de lunes a jueves (aplazados): solo estadística. */
+const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV(), jugAp: r[3] || 0, ganAp: r[4] || 0 } : null; };
 const ptsDesdeInicio = pid => { let t = 0; for (const j of jornadasJuego()) { const s = stats(j.n, pid); if (s) t += s.pts; } return t; };
-const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug; gan += s.gan; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
+const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug + s.jugAp; gan += s.gan + s.ganAp; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
 /* Valoración 0-100: % de victorias de toda la liga, suavizado con K partidos "medios" para que 1 o 2 partidos no disparen la nota,
    y escalado entre el peor (0) y el mejor (100) jugador de la liga. Servirá de base para el precio. */
 const K_VAL = 8;
@@ -582,7 +600,9 @@ const ventaDe = pid => Math.floor((pagado[pid] || 0) / 2);
 const nivelDe = v => v >= 75 ? "oro" : v >= 55 ? "plata" : v >= 30 ? "bronce" : "azul";
 const NIVEL_TXT = { azul: "Nivel 1 (0-29)", bronce: "Bronce (30-54)", plata: "Plata (55-74)", oro: "Oro (75-100)" };
 const sexoDe = pid => { const p = pj.get(pid); return p ? ligaDe(p.equipo_id) : "M"; };
-const equipoJugo = (n, eqId) => D.partidos.some(m => (m.semana != null ? m.semana : m.jornada) === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
+/* Viernes (5), sábado (6) y domingo (0): la franja que puntúa. */
+const enFranja = f => { const d = new Date(f + "T12:00:00").getDay(); return d === 0 || d >= 5; };
+const equipoJugo = (n, eqId) => D.partidos.some(m => (m.semana != null ? m.semana : m.jornada) === n && m.goles_local != null && (!m.fecha || enFranja(m.fecha)) && (m.local === eqId || m.visitante === eqId));
 const enRol = (n, rol) => (mis[n] || []).filter(x => x.rol === rol).map(x => x.id);
 /* Titular ausente: su equipo ya jugó la jornada y él no disputó ningún individual. El reserva entra por uno de su mismo sexo. */
 function efectivo(n) {
@@ -639,19 +659,20 @@ async function cargarPublico() {
     sb.from("equipos").select("id,corto,nombre,liga,categoria,grupo"),
     leerTodo("jugadores", "id,nombre,equipo_id,valoracion", ["nombre", "id"]),
     sb.from("jornadas").select("n,fecha,cierre,fin").order("n"),
-    leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha", ["jornada", "jugador_id"]),
+    leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha,jug_ap,gan_ap", ["jornada", "jugador_id"]),
     sb.from("ajustes").select("clave,valor"),
     leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante,semana", ["jornada", "local"])
   ]);
   // Si aún no se ha ejecutado supabase/14_division_honor.sql, las columnas nuevas no existen: se piden las de siempre.
   if (a.error) a = await sb.from("equipos").select("id,corto,nombre,liga");
   if (c.error) c = await sb.from("jornadas").select("n,fecha,cierre").order("n");
+  if (d.error) d = await leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha", ["jornada", "jugador_id"]);   // aún sin supabase/19_semanas.sql
   if (f.error) f = await leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante", ["jornada", "local"]);
   for (const r of [a, b, c, d, e, f]) if (r.error) throw r.error;
   D.partidos = f.data;
   D.equipos = a.data; D.jugadores = b.data; D.jornadas = c.data;
   D.res = {};
-  for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados, r.racha || ""];
+  for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados, r.racha || "", r.jug_ap || 0, r.gan_ap || 0];
   for (const r of e.data) D.aj[r.clave] = r.valor;
   pj = new Map(D.jugadores.map(p => [p.id, p]));
   eq = new Map(D.equipos.map(t => [t.id, t]));
@@ -1064,8 +1085,11 @@ function vistaAli() {
   const n = j.n, done = tieneRes(n), cierr = cerrada(j);
   const ef = efectivo(n), usados = new Set((mis[n] || []).map(x => x.id));
   const tit = ef.tit, banquillo = plant.filter(id => !usados.has(id));
+  const todasJ = jornadasJuego(), iAb = todasJ.findIndex(x => !cerrada(x));
+  const limJ = verMasJ ? todasJ.length : Math.max(Math.min(todasJ.length, (iAb < 0 ? todasJ.length : iAb) + 5), todasJ.findIndex(x => x.n === n) + 1);   // pasadas + 5 semanas por delante
   const chips = h("div", { class: "jchips", role: "group", "aria-label": "Jornada" },
-    jornadasJuego().map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)));
+    todasJ.slice(0, limJ).map(x => h("button", { class: "jchip" + (tieneRes(x.n) ? " done" : ""), type: "button", "aria-pressed": String(x.n === n), title: rangoJ(x), onclick: () => { jSel = x.n; render(); } }, "J" + x.n)),
+    limJ < todasJ.length ? h("button", { class: "jchip mas", type: "button", onclick: () => { verMasJ = true; render(); } }, "Más semanas…") : null);
 
   const tarjeta = (id, modo) => {
     const p = pj.get(id), sx = sexoDe(id);
@@ -1114,7 +1138,7 @@ function vistaAli() {
       h("div", {}, h("h2", {}, "Jornada " + n),
         h("div", { class: "row" }, h("span", { class: "pill " + (cierr ? "done" : "open") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
     entrenador(),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Esta jornada ya está cerrada. No se puede cambiar la alineación." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid)."),
+    h("p", { class: "muted", style: "margin:10px 0 0" }, cierr ? "Alineación bloqueada: ya no se puede cambiar. Puntúan los partidos de viernes a domingo de esta semana." : "Puedes cambiar tu alineación hasta el " + fmtC(j.cierre) + " (hora de Madrid). Se bloquea de viernes a domingo y puntúan los partidos de esos tres días."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
       h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
@@ -1312,7 +1336,7 @@ function abrirFicha(pid) {
     h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala.") : "Está libre en tu sala."),
     filas.length ? h("div", { class: "tw" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),
-      h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, "J" + f.n), h("td", {}, f.jug), h("td", {}, f.gan), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
+      h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, "J" + f.n), h("td", {}, f.jug + f.jugAp), h("td", {}, f.gan + f.ganAp), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
     h("p", { class: "muted", style: "margin:8px 0 0" }, "Los puntos cuentan desde la jornada " + INI() + "."));
   abrirPanel(p.nombre, cuerpo);
 }
@@ -1408,6 +1432,52 @@ function vistaCla() {
   return h("div", { class: "panel" }, cab, chips, lista, mas,
     h("p", { class: "muted", style: "margin:10px 0 0" }, "Toca un entrenador para ver su alineación en las jornadas ya cerradas. " + (claSel === "tot" ? "Las flechas comparan con la clasificación anterior a la última jornada." : "Puntos de la J" + claSel + ".")));
 }
+/* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
+const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const nombreDia = f => { const d = new Date(f + "T12:00:00"); return DIAS[d.getDay()] + " " + d.getDate() + " " + d.toLocaleDateString("es-ES", { month: "short" }).replace(".", ""); };
+const partidosSemana = j => D.partidos.filter(m => m.fecha >= lunesDe(j) && m.fecha <= j.fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || (catDe(a.local) === catDe(b.local) ? 0 : catDe(a.local) === "S" ? -1 : 1) || (a.local < b.local ? -1 : 1));
+function vistaPar() {
+  const js = jornadasJuego(); if (!js.length) return h("div", { class: "panel empty" }, "El calendario aún no está disponible.");
+  const hoy = new Date().toISOString().slice(0, 10);
+  if (jPar == null || !js.some(x => x.n === jPar)) jPar = (js.find(x => x.fin >= hoy) || js[js.length - 1]).n;
+  const i = js.findIndex(x => x.n === jPar), j = js[i], cierr = cerrada(j), n = j.n;
+  const todos = partidosSemana(j), finde = todos.filter(m => enFranja(m.fecha)), apl = todos.filter(m => !enFranja(m.fecha));
+  const logueado = !!(sesion && perfil && perfil.sala_id);
+  const estado = n => { const r = (mis[n] || []).find(x => x.id === n); return r; };
+  const mio = (id, jn) => { const r = (mis[jn] || []).find(x => x.id === id); return r ? r.rol : null; };
+  const suyos = tm => logueado ? plant.filter(id => pj.get(id) && pj.get(id).equipo_id === tm) : [];
+  const chipsDe = (tm, hecho) => suyos(tm).map(id => { const r = mio(id, n); return h("span", { class: "tj " + (r || "sin"), title: r ? (r === "titular" ? "Titular en tu alineación" : "Reserva en tu alineación") : "No está en tu alineación" },
+    pj.get(id).nombre.split(" ")[0] + " · " + (r === "titular" ? "titular" : r === "reserva" ? "reserva" : hecho ? "no alineado" : "sin alinear")); });
+  const fila = m => { const hecho = m.goles_local != null, a = chipsDe(m.local, hecho), b = chipsDe(m.visitante, hecho);
+    return h("div", { class: "pm" }, h("div", { class: "enc" },
+      h("div", { class: "l" + (hecho && m.goles_local > m.goles_visitante ? " w" : "") }, h("span", {}, eq.get(m.local) ? eq.get(m.local).corto : m.local), escudo(m.local)),
+      h("div", { class: "m" }, hecho ? m.goles_local + " - " + m.goles_visitante : "vs"),
+      h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, eq.get(m.visitante) ? eq.get(m.visitante).corto : m.visitante))),
+      a.length || b.length ? h("div", { class: "tj-fila" }, a, b) : null); };
+  const grupos = lista => { const out = []; let dia = null, comp = null, caja = null;
+    for (const m of lista) {
+      const c = nomComp(catDe(m.local), ligaDe(m.local), grupoDe(m.local));
+      if (m.fecha !== dia) { dia = m.fecha; comp = null; out.push(h("h4", { class: "par-dia" }, nombreDia(m.fecha))); }
+      if (c !== comp) { comp = c; out.push(h("h5", { class: "par-comp" }, c)); }
+      out.push(fila(m)); }
+    return out; };
+  const conPartido = logueado ? new Set(finde.flatMap(m => [m.local, m.visitante]).flatMap(tm => suyos(tm))) : new Set();
+  const sinAlinear = [...conPartido].filter(id => !mio(id, n));
+  const aviso = logueado ? (cierr ? h("p", { class: "par-aviso bloq" }, "Esta jornada está bloqueada: tu alineación ya no se puede cambiar. Puntúan los partidos de viernes a domingo.")
+      : h("p", { class: "par-aviso" + (sinAlinear.length ? " warn" : "") },
+          "Tu alineación se bloquea el " + nombreDia(j.fecha) + " a las 00:00. " + (conPartido.size ? "Tienes " + conPartido.size + (conPartido.size === 1 ? " jugador con partido" : " jugadores con partido") + " este fin de semana" + (sinAlinear.length ? " y " + sinAlinear.length + (sinAlinear.length === 1 ? " sin alinear." : " sin alinear.") : ", todos alineados.") : "Ninguno de tus jugadores tiene partido este fin de semana.") + " ",
+          h("button", { class: "btn small", type: "button", onclick: () => { jSel = n; irA("ali"); } }, "Ir a Mi equipo")))
+    : h("p", { class: "par-aviso" }, "Inicia sesión para ver cuáles de tus jugadores tienen partido y si están alineados.");
+  const proxima = js.slice(i + 1).find(x => partidosSemana(x).some(m => enFranja(m.fecha)));
+  const nav = h("div", { class: "par-nav" },
+    h("button", { class: "btn small", type: "button", disabled: i === 0, "aria-label": "Semana anterior", onclick: () => { jPar = js[i - 1].n; render(); } }, "‹"),
+    h("div", { class: "par-tit" }, h("strong", {}, "Jornada " + n), h("span", {}, rangoJ(j))),
+    h("button", { class: "btn small", type: "button", disabled: i === js.length - 1, "aria-label": "Semana siguiente", onclick: () => { jPar = js[i + 1].n; render(); } }, "›"));
+  return h("div", {}, h("div", { class: "panel" }, h("h2", {}, "Próximos partidos"), nav, aviso,
+      finde.length ? grupos(finde) : h("div", { class: "empty" }, "No hay partidos programados de viernes a domingo en esta jornada.", proxima ? h("div", { style: "margin-top:10px" }, h("button", { class: "btn small", type: "button", onclick: () => { jPar = proxima.n; render(); } }, "Ir a la próxima con partidos (J" + proxima.n + ")")) : null)),
+    apl.length ? h("div", { class: "panel aplazados" }, h("h3", { style: "margin:0 0 4px" }, "Entre semana: no puntúan"), h("p", { class: "muted", style: "margin:0 0 6px" }, "Partidos aplazados o sueltos de lunes a jueves. Cuentan para la clasificación de la liga y las estadísticas de los jugadores, pero no dan puntos."), grupos(apl)) : null);
+}
+
 /* ---------- Liga ---------- */
 function calcLiga(liga, cat, grupo) {
   const delaLiga = id => ligaDe(id) === liga && catDe(id) === cat && (cat === "S" || grupoDe(id) === grupo);
@@ -1454,11 +1524,12 @@ function vistaLiga() {
     }));
   const encuentros = l => (Ls[l].porJ[jLiga] || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha)).map(m => {
     const hecho = m.goles_local != null;
-    return h("div", { class: "enc" },
+    const ap = sinPuntos(m.fecha);
+    return h("div", { class: "enc" + (ap ? " aplazado" : "") },
       h("div", { class: "l" + (hecho && m.goles_local > m.goles_visitante ? " w" : "") }, h("span", {}, nombre(m.local)), escudo(m.local)),
       h("div", { class: "m" }, hecho ? m.goles_local + " - " + m.goles_visitante : "vs"),
       h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, nombre(m.visitante))),
-      h("div", { class: "f" + (hecho ? " hecho" : "") }, (hecho ? "Jugado el " : "Se juega el ") + fmtDia(m.fecha)));
+      h("div", { class: "f" + (hecho ? " hecho" : "") }, (hecho ? "Jugado el " : "Se juega el ") + fmtDia(m.fecha) + (ap ? " · no puntúa: partido aplazado" : "")));
   });
   const bloques = ["M", "F"].map(l => { const e = encuentros(l); return e.length ? h("div", {}, h("h3", { class: "lgsub ligahead" }, nombreL(l), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")), e) : null; });
   const cambiar = (c, g) => { cLiga = c; gLiga = g; jLiga = null; render(); };
@@ -1578,9 +1649,10 @@ function vistaReg() {
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
         h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
-        D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de la Superdivisión y de la División de Honor, mezclados como quieras. Una jornada del juego es un fin de semana de partidos de cualquiera de las dos ligas, y cada partido cuenta en la jornada en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
+        D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de la Superdivisión y de la División de Honor, mezclados como quieras. Cada partido cuenta en la jornada (semana) en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
         h("li", {}, "El juego empieza en la jornada " + INI() + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
-        h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
+        h("li", {}, "Cada jornada es una semana, de lunes a domingo, y es la misma para todas las ligas. La alineación se puede cambiar hasta el viernes a las 00:00 y queda bloqueada hasta el lunes."),
+        h("li", {}, "Solo puntúan los partidos jugados de viernes a domingo. Los de lunes a jueves (aplazados o sueltos) no dan puntos, pero sí cuentan en las estadísticas de los jugadores y en la clasificación de su liga. En la pestaña Partidos ves qué se juega cada fin de semana."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
         h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada jornada se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
@@ -1602,7 +1674,7 @@ function render() {
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
-  main.replaceChildren({ ali: vistaAli, mer: vistaMer, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+  main.replaceChildren({ ali: vistaAli, mer: vistaMer, par: vistaPar, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
 }
 async function irA(v) {
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
