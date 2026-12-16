@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v10";
+const D = window.DATOS, KEY = "fantasy-demo-db-v11";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -138,6 +138,26 @@ const miSala = () => (yo() || {}).sala_id || null;
 const esAdmin = () => !!(yo() && yo().es_admin);
 const mismaSala = uid => { const p = db.perfiles.find(x => x.id === uid); return !!(p && p.sala_id && p.sala_id === miSala()); };
 const cerrada = n => Date.now() >= new Date(jornadas.find(j => j.n === n).cierre).getTime();
+/* Alineación semanal (supabase/20_alineacion_semanal.sql): editable de lunes 00:00 a viernes 00:00; una semana sin alineación propia hereda la anterior. */
+const editable = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.jornada_inicio && Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && !cerrada(n); };
+const isoSem = f => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + 3); const e = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - e) / 864e5 - 3 + (e.getUTCDay() + 6) % 7) / 7); };
+const wDe = n => "W" + String(isoSem(jornadas.find(j => j.n === n).fecha)).padStart(2, "0");
+const VENTANA = "La alineación solo se puede cambiar de lunes a viernes (00:00) de la semana en curso";
+if (!db.fij) { db.fij = []; for (const a of db.ali) if (!db.fij.some(f => f.user_id === a.user_id && f.jornada === a.jornada)) db.fij.push({ user_id: a.user_id, jornada: a.jornada }); }
+const srcDe = (uid, n) => Math.max(-1, ...db.fij.filter(f => f.user_id === uid && f.jornada <= n).map(f => f.jornada));
+const aliEf = (uid, n) => { const sr = srcDe(uid, n); return sr < 0 ? [] : db.ali.filter(a => a.user_id === uid && a.jornada === sr).map(a => ({ ...a, jornada: n })); };
+const efAll = () => { const out = []; for (const uid of new Set(db.fij.map(f => f.user_id))) for (const j of jornadas) out.push(...aliEf(uid, j.n)); return out; };
+const fijar = (uid, n, excluir) => {
+  if (db.fij.some(f => f.user_id === uid && f.jornada === n)) return;
+  const sr = srcDe(uid, n - 1); db.fij.push({ user_id: uid, jornada: n });
+  if (sr < 0) return;
+  db.ali.filter(a => a.user_id === uid && a.jornada === sr && a.jugador_id !== excluir && db.plant.some(p => p.user_id === uid && p.jugador_id === a.jugador_id))
+    .sort((x, y) => (y.rol === "titular") - (x.rol === "titular")).forEach(a => db.ali.push({ user_id: uid, jornada: n, jugador_id: a.jugador_id, rol: a.rol, capitan: !!a.capitan }));
+};
+const quitarDeAbiertas = (uid, pid) => {   // al vender: el servidor fija la primera semana abierta sin el jugador y lo saca de las abiertas
+  const t = jornadas.find(j => j.n >= AJ.jornada_inicio && !cerrada(j.n)); if (t) fijar(uid, t.n, pid);
+  db.ali = db.ali.filter(a => !(a.user_id === uid && a.jugador_id === pid && !cerrada(a.jornada)));
+};
 
 /* ---------- Auth ---------- */
 const listeners = [];
@@ -165,7 +185,7 @@ const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_loc
 function puntos() {
   if (!miSala()) return [];
   const o = {}, grupos = {};
-  for (const a of db.ali) {
+  for (const a of efAll()) {
     const pf = db.perfiles.find(x => x.id === a.user_id);
     if (!pf || pf.sala_id !== miSala() || a.jornada < AJ.jornada_inicio) continue;
     (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a);
@@ -243,6 +263,8 @@ function leer(t) {
     case "ajustes": return Object.entries(AJ).map(([clave, valor]) => ({ clave, valor }));
     case "perfiles": return db.perfiles.filter(p => yo() && (p.id === yoId() || mismaSala(p.id) || esAdmin()));
     case "salas": return db.salas.filter(s => yo() && (s.id === miSala() || esAdmin())).map(s => ({ id: s.id, nombre: s.nombre }));
+    case "alineaciones_fijadas": return db.fij.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
+    case "alineacion_efectiva": return efAll().filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "alineaciones": return db.ali.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "plantilla": return db.plant.filter(a => a.user_id === yoId());
     case "puntos_usuario": return puntos();
@@ -315,6 +337,7 @@ class Q {
           if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
           if (r.jornada < AJ.jornada_inicio) return E("El juego empieza en la jornada " + AJ.jornada_inicio);
           if (cerrada(r.jornada)) return E("La jornada " + r.jornada + " está cerrada");
+          if (!editable(r.jornada)) return E(VENTANA);
           if (!db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("Ese jugador no está en tu plantilla");
           if (db.ali.some(a => a.user_id === r.user_id && a.jornada === r.jornada && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
           const rol = r.rol || "titular", mias = db.ali.filter(a => a.user_id === r.user_id && a.jornada === r.jornada);
@@ -326,6 +349,7 @@ class Q {
           }
           if (r.capitan && (rol !== "titular" || mias.some(a => a.capitan))) return E("El capitán debe ser uno de tus 4 titulares");
           db.ali.push({ user_id: r.user_id, jornada: r.jornada, jugador_id: r.jugador_id, rol, capitan: !!r.capitan });
+          if (!db.fij.some(f => f.user_id === r.user_id && f.jornada === r.jornada)) db.fij.push({ user_id: r.user_id, jornada: r.jornada });
         }
         guardar(); return OK(null);
       }
@@ -336,11 +360,12 @@ class Q {
         const q = this.filtrar(db.plant.filter(a => a.user_id === yoId()));
         q.forEach(x => db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - Math.floor((x.precio_pagado || 0) / 2) }));
         db.plant = db.plant.filter(a => !q.includes(a));
-        db.ali = db.ali.filter(a => !(q.some(x => x.jugador_id === a.jugador_id) && a.user_id === yoId() && !cerrada(a.jornada)));
+        q.forEach(x => quitarDeAbiertas(yoId(), x.jugador_id));
         guardar(); return OK(null);
       }
       if (t !== "alineaciones") return E("permission denied for table " + t);
       const quitar = this.filtrar(db.ali.filter(a => a.user_id === yoId() && !cerrada(a.jornada)));
+      if (quitar.some(a => !editable(a.jornada))) return E(VENTANA);
       db.ali = db.ali.filter(a => !quitar.includes(a)); guardar(); return OK(null);
     }
   }
@@ -359,9 +384,9 @@ async function rpc(fn, a = {}) {
     for (const u of db.pujas.filter(x => x.user_id === uid && x.estado !== "activa")) { const nom = (jugadores.find(z => z.id === u.jugador_id) || {}).nombre;
       nuevo("puja-" + u.jugador_id, "puja", u.estado === "ganada" ? "Ganaste la subasta de " + nom : u.estado === "perdida" ? "Perdiste la puja por " + nom : "Subasta de " + nom + ": sin plaza",
         u.estado === "ganada" ? "Pagaste " + eu(u.importe) + ". Ya está en tu plantilla, en el banquillo." : u.estado === "perdida" ? "Alguien pujó más. Los " + eu(u.importe) + " que tenías reservados vuelven a tu saldo." : "Tu puja era la mejor, pero no tenías hueco en la plantilla. Se te devuelven los " + eu(u.importe) + ".", u.actualizada); }
-    for (const j of jornadas.filter(x => x.n >= AJ.jornada_inicio)) { const c = new Date(j.cierre).getTime(), tit = db.ali.filter(a => a.user_id === uid && a.jornada === j.n && a.rol === "titular").length;
-      if (c > t && c <= t + 864e5 && tit < 4) { const corto = c <= t + 3 * 36e5; nuevo((corto ? "cierre3-" : "cierre24-") + j.n, "cierre", "Cierra la jornada " + j.n + (corto ? " en menos de 3 horas" : " en menos de 24 horas"), "Tu alineación tiene " + tit + " de 4 titulares. Complétala antes del cierre."); } }
-    for (const r of puntos().filter(x => x.user_id === uid)) { const c = new Date(jornadas.find(x => x.n === r.jornada).cierre).getTime(); if (c > t - 14 * 864e5) nuevo("res-" + r.jornada, "resultados", "Resultados de la jornada " + r.jornada, "Sumaste " + r.puntos + " puntos" + (r.euros > 0 ? " y ganaste " + eu(r.euros) + " para fichar" : "") + ".", c); }
+    for (const j of jornadas.filter(x => x.n >= AJ.jornada_inicio)) { const c = new Date(j.cierre).getTime(), tit = aliEf(uid, j.n).filter(a => a.rol === "titular").length;
+      if (c > t && c <= t + 864e5 && tit < 4) { const corto = c <= t + 3 * 36e5; nuevo((corto ? "cierre3-" : "cierre24-") + j.n, "cierre", "Se bloquea la alineación de la " + wDe(j.n) + (corto ? " en menos de 3 horas" : " en menos de 24 horas"), "Tu alineación tiene " + tit + " de 4 titulares. Complétala antes del bloqueo."); } }
+    for (const r of puntos().filter(x => x.user_id === uid)) { const c = new Date(jornadas.find(x => x.n === r.jornada).cierre).getTime(); if (c > t - 14 * 864e5) nuevo("res-" + r.jornada, "resultados", "Resultados de la " + wDe(r.jornada), "Sumaste " + r.puntos + " puntos" + (r.euros > 0 ? " y ganaste " + eu(r.euros) + " para fichar" : "") + ".", c); }
     guardar(); return OK(null);
   }
   if (fn === "ofertas_sala") return !yoId() || !miSala() ? OK([]) : OK(db.ofertas.filter(o => o.estado === "activa" && o.sala_id === miSala()).sort((x, y) => y.creada - x.creada).map(o => ({ id: o.id, jugador_id: o.jugador_id, precio: o.precio, vendedor_id: o.vendedor, vendedor: (db.perfiles.find(x => x.id === o.vendedor) || {}).nombre, creada: new Date(o.creada).toISOString() })));
@@ -385,7 +410,7 @@ async function rpc(fn, a = {}) {
     db.plant = db.plant.filter(x => x !== fila);
     const m = puedeTener(yoId(), o.jugador_id); if (m) { db.plant.push(fila); return E(m); }
     db.ventas.push({ user_id: o.vendedor, jugador_id: o.jugador_id, perdida: fila.precio_pagado - o.precio });
-    db.ali = db.ali.filter(x => !(x.user_id === o.vendedor && x.jugador_id === o.jugador_id && !cerrada(x.jornada)));
+    quitarDeAbiertas(o.vendedor, o.jugador_id);
     db.plant.push({ user_id: yoId(), jugador_id: o.jugador_id, precio_pagado: o.precio }); o.estado = "vendida"; o.comprador = yoId();
     const nom = (jugadores.find(z => z.id === o.jugador_id) || {}).nombre, comp = yo().nombre;
     db.avisos.push({ id: db.avisos.length + 1, user_id: o.vendedor, clave: "traspaso-" + o.id, tipo: "traspaso", titulo: "Has vendido a " + nom, texto: comp + " ha pagado " + String(o.precio).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " € por él. El dinero ya está en tu saldo.", creado: Date.now(), leido: false });
@@ -418,9 +443,15 @@ async function rpc(fn, a = {}) {
     db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
   }
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "fijar_alineacion") {
+    if (!yoId()) return E("Inicia sesión");
+    if (!editable(a.p_jornada)) return E(VENTANA);
+    fijar(yoId(), a.p_jornada); guardar(); return OK(null);
+  }
   if (fn === "poner_capitan") {
     if (!yoId()) return E("Inicia sesión");
     if (cerrada(a.p_jornada)) return E("La jornada " + a.p_jornada + " está cerrada");
+    if (!editable(a.p_jornada)) return E(VENTANA);
     const mias = db.ali.filter(x => x.user_id === yoId() && x.jornada === a.p_jornada);
     if (a.p_jugador && !mias.some(x => x.jugador_id === a.p_jugador && x.rol === "titular")) return E("El capitán debe ser uno de tus 4 titulares");
     mias.forEach(x => { x.capitan = !!a.p_jugador && x.jugador_id === a.p_jugador; }); guardar(); return OK(null);
