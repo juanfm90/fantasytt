@@ -11,20 +11,21 @@
 /* Concepto: la mesa. Cabecera azul con las líneas de la pista, números de marcador y la pelota naranja como único acento. */
 :root{
   --font:"Archivo","Segoe UI",system-ui,-apple-system,sans-serif;
-  --bg:#EDF1F6; --surface:#FFFFFF; --fg:#0B1B33; --muted:#566782; --line:#D6DEE9; --soft:#F2F5FA;
-  --table:#0F2F5C; --table-fg:#FFFFFF; --ball:#FF8A2B; --ball-fg:#0B1B33; --ball-soft:#FFEBD6;
-  --good:#14804A; --good-soft:#DDF3E7; --bad:#B3261E; --focus:#1D5FD1;
-  --gut:max(20px,env(safe-area-inset-left,0px));
+  /* Tema "mesa": pista azul, paneles azul marino, acento azul y pelota naranja solo en el logo. */
+  --bg:#0a4d86; --surface:#01213c; --fg:#f2f6f8; --muted:#9fb8c6; --line:#123a55; --soft:#062a4a;
+  --table:#18558d; --table-fg:#FFFFFF; --ball:#FF8A2B; --ball-fg:#0B1B33; --ball-soft:#0b3762;
+  --accent:#2587ef; --accent-hover:#51a2f5; --accent-fg:#00172b; --navy-deep:#00172b; --court:207 230 247;
+  --good:#5FD39A; --good-soft:#12382A; --bad:#FF8F85; --focus:#51a2f5;
+  --gut:max(20px,env(safe-area-inset-left,0px)); --nav-h:64px;
+  color-scheme:dark;
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#08111F; --surface:#101D33; --fg:#E7EEF8; --muted:#97A8C2; --line:#22344F; --soft:#15253F;
-  --table:#0C274D; --ball-soft:#3A2A18; --good:#5FD39A; --good-soft:#12382A; --bad:#FF8F85; --focus:#7FB0FF; color-scheme:dark;}}
-:root[data-theme="dark"]{
-  --bg:#08111F; --surface:#101D33; --fg:#E7EEF8; --muted:#97A8C2; --line:#22344F; --soft:#15253F;
-  --table:#0C274D; --ball-soft:#3A2A18; --good:#5FD39A; --good-soft:#12382A; --bad:#FF8F85; --focus:#7FB0FF; color-scheme:dark;}
 *{box-sizing:border-box}
 html{scroll-padding-top:56px}
-body{margin:0;background:var(--bg);color:var(--fg);font:400 15px/1.5 var(--font);font-stretch:100%;-webkit-font-smoothing:antialiased}
+body{margin:0;color:var(--fg);font:400 15px/1.5 var(--font);font-stretch:100%;-webkit-font-smoothing:antialiased;min-height:100vh;
+  background-color:#0a4d86;background-attachment:fixed;
+  background-image:linear-gradient(to right,transparent calc(50% - .5px),rgb(var(--court)/.22) calc(50% - .5px),rgb(var(--court)/.22) calc(50% + .5px),transparent calc(50% + .5px)),
+    linear-gradient(to bottom,transparent calc(50% - 1.5px),rgb(var(--court)/.32) calc(50% - 1.5px),rgb(var(--court)/.32) calc(50% + 1.5px),transparent calc(50% + 1.5px)),
+    radial-gradient(circle at top left,rgba(37,135,239,.2),transparent 34rem),linear-gradient(135deg,#10619f 0%,#0a4d86 50%,#084778 100%)}
 .wrap{max-width:920px;margin:0 auto;padding-left:var(--gut);padding-right:max(20px,env(safe-area-inset-right,0px))}
 h1,h2,h3{font-family:var(--font);font-stretch:118%;font-weight:800;letter-spacing:-.015em;margin:0;text-wrap:balance}
 h2{font-size:1.2rem;line-height:1.2;margin-bottom:12px}
@@ -33,27 +34,38 @@ p{margin:0}
 .muted{color:var(--muted)}
 .num,td,th{font-variant-numeric:tabular-nums}
 
-/* ---- Cabecera: la mesa ---- */
-.hero{position:relative;background:var(--table);color:var(--table-fg);padding:26px 0 20px}
-.hero::before{content:"";position:absolute;inset:6px;border:2px solid rgba(255,255,255,.2);border-radius:8px;pointer-events:none}
-.head{display:flex;gap:14px 20px;justify-content:space-between;align-items:center;flex-wrap:wrap;position:relative}
-.brand{display:flex;gap:14px;align-items:center;min-width:0}
-.ball{flex:none;width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#FFC48A 0,var(--ball) 46%,#E26A0E 100%)}
-h1{font-size:clamp(1.45rem,5.6vw,2.1rem);line-height:1.05;font-weight:900}
-.sub{color:rgba(255,255,255,.78);font-size:.88rem;margin-top:4px}
-.who{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.who .nom{font-weight:700}
-.who .badge{background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:3px 12px;font-size:.82rem;font-weight:600}
-.who .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
-.who .btn:hover{border-color:#fff}
-.navbar{position:sticky;top:0;z-index:20;background:var(--table);box-shadow:0 1px 0 rgba(255,255,255,.14),0 6px 14px -10px rgba(0,0,0,.5)}
-.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
-.tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:rgba(255,255,255,.72);font:600 .95rem var(--font);padding:13px 14px 10px;cursor:pointer;transition:color .15s}
-.tab:hover{color:#fff}
-.tab[aria-selected="true"]{color:#fff;border-bottom-color:var(--ball)}
-.tab:focus-visible{outline-color:#fff;outline-offset:-3px}
-main{padding-top:20px;padding-bottom:72px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+/* ---- Cabecera compacta ---- */
+.top{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+.topin{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding-top:env(safe-area-inset-top,0px)}
+.brand{display:flex;gap:10px;align-items:center;min-width:0}
+.ball{flex:none;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#FFC48A 0,var(--ball) 46%,#E26A0E 100%)}
+h1{font-size:1.15rem;line-height:1.1;font-weight:900;white-space:nowrap}
+.ajustes{position:absolute;right:var(--gut);top:calc(50% + env(safe-area-inset-top,0px)/2);transform:translateY(-50%)}
+.ajustes summary{list-style:none;display:grid;place-items:center;width:38px;height:38px;border-radius:8px;border:1px solid #18558d;background:var(--soft);color:var(--accent);cursor:pointer}
+.ajustes summary::-webkit-details-marker{display:none}
+.ajustes summary:hover,.ajustes[open] summary{border-color:var(--accent);background:#0b3762;color:var(--accent-hover)}
+.ajustes summary svg{width:20px;height:20px}
+.menu{position:absolute;right:0;top:46px;z-index:40;width:min(22rem,calc(100vw - 2rem));max-height:calc(100dvh - 5rem);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 25px 50px -12px rgba(0,0,0,.6);display:grid;gap:8px}
+.menu h2{font-size:1rem;margin:0}
+.menu .sub{color:var(--muted);font-size:.82rem;line-height:1.4}
+.menu .quien{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.menu .quien .badge{background:var(--ball-soft);border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:600}
+.menu .item{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #18558d;background:var(--soft);color:var(--fg);font:600 .9rem var(--font);text-align:left}
+.menu .item:hover{border-color:var(--accent);background:#0b3762}
+.menu .item.salir{margin-top:6px}
+.menu hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:6px 0}
+/* ---- Barra de navegación inferior ---- */
+.navbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(1,33,60,.96);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,23,43,.24);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.navbar .wrap{padding-left:max(4px,env(safe-area-inset-left,0px));padding-right:max(4px,env(safe-area-inset-right,0px))}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:4px 0}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;min-width:0;background:none;border:0;border-radius:8px;color:var(--muted);font:600 .68rem/1 var(--font);padding:0 2px;cursor:pointer;transition:background .15s,color .15s}
+.tab svg{width:22px;height:22px;flex:none}
+.tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab:hover{background:#0b3762;color:var(--fg)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--accent-fg)}
+.tab:focus-visible{outline:2px solid var(--accent-hover);outline-offset:-2px}
+@media (min-width:640px){.tab{font-size:.78rem;flex-direction:row;gap:8px;min-height:52px}}
+main{padding-top:20px;padding-bottom:calc(var(--nav-h) + 40px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
 main>div{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 main>*,main>div>*{min-width:0}
 
@@ -62,18 +74,18 @@ input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);bor
 input::placeholder{color:var(--muted)}
 button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .btn{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 15px;font-weight:600;min-height:40px;transition:border-color .15s,background .15s}
-.btn:hover{border-color:var(--fg)}
-.btn.primary{background:var(--ball);border-color:var(--ball);color:var(--ball-fg);font-weight:700}
-.btn.primary:hover{background:#FFA050;border-color:#FFA050}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 .btn.small{min-height:34px;padding:4px 12px;font-size:.88rem}
 .btn.danger{color:var(--bad)}
 .btn[disabled]{opacity:.45;cursor:default}
 .btn[disabled]:hover{border-color:var(--line)}
-.btn.primary[disabled]:hover{border-color:var(--ball);background:var(--ball)}
+.btn.primary[disabled]:hover{border-color:var(--accent);background:var(--accent)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 
 /* ---- Tarjetas ---- */
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 12px 36px rgba(2,6,23,.22)}
 .panel.empty,.empty{color:var(--muted);text-align:center}
 .panel.empty{padding:28px 18px;display:grid;gap:10px;justify-items:center}
 .empty{padding:22px 8px}
@@ -90,8 +102,8 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 /* ---- Selector de jornada ---- */
 .jchips{display:flex;gap:6px;flex-wrap:wrap}
 .jchip{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:44px;min-height:38px;font:700 .9rem var(--font);padding:0 9px}
-.jchip:hover{border-color:var(--fg)}
-.jchip[aria-pressed="true"]{background:var(--table);border-color:var(--table);color:#fff}
+.jchip:hover{border-color:var(--accent)}
+.jchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
 .jchip.done::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:5px;vertical-align:middle}
 .jchip[aria-pressed="true"].done::after{background:#7BE0AA}
 
@@ -260,7 +272,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .rep-total{display:grid;gap:1px;padding:8px 14px;border-radius:12px;background:var(--soft,#eef3fa);min-width:96px}
 .rep-total strong{font:900 1.5rem/1.1 var(--font);font-variant-numeric:tabular-nums}
 .rep-total span{font-size:.76rem;color:var(--muted)}
-.rep-total.din{background:#e8f6ee}.rep-total.din strong{color:#0b6b45}
+.rep-total.din{background:rgba(63,200,130,.16);box-shadow:inset 0 0 0 1px rgba(63,200,130,.45)}.rep-total.din strong{color:#8ff0bf}
 .rep-filas{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .rf{--c:hsl(215 80% 48%);display:grid;grid-template-columns:minmax(0,1.4fr) minmax(70px,1fr) auto;align-items:center;gap:6px 14px}
 .rf.F{--c:hsl(330 70% 50%)}
@@ -328,15 +340,15 @@ tr.me td{background:var(--ball-soft)}
 .enc .w span:not(.esc){font-weight:800}
 .enc .m{font:800 1.15rem var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--soft);border-radius:8px;padding:3px 11px;min-width:3.4em;text-align:center}
 .lt{display:inline-block;flex:none;font:800 .62rem/1 var(--font);letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:middle;background:var(--soft);color:var(--muted)}
-.mercado-info{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#eef3fa;border:1px solid #cdd8e8;font:600 .86rem var(--font);color:#0B1B33}
-.subastas{margin:0 0 18px;padding:14px;border-radius:14px;border:2px solid #d9a400;background:rgba(242,180,0,.08)}
+.mercado-info{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:var(--soft);border:1px solid #18558d;font:600 .86rem var(--font);color:var(--fg)}
+.subastas{margin:0 0 18px;padding:14px;border-radius:14px;border:2px solid #d9a400;background:rgba(242,180,0,.07)}
 .subastas h3{margin:0 0 6px;font:800 1.05rem var(--font)}
 .subastas .list.cartas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 .subastas .list.cartas .carta{flex:0 1 200px;width:200px;max-width:100%}
 .subastas .carta .acc{display:flex;flex-wrap:wrap;justify-content:center}
 .subastas .carta .pie{text-align:center}
 .res-pujas{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font:600 .84rem var(--font)}
-.res-pujas .ganada{color:#0b6b45}.res-pujas .perdida,.res-pujas .sin_plaza{color:#8a1d1d}
+.res-pujas .ganada{color:var(--good)}.res-pujas .perdida,.res-pujas .sin_plaza{color:var(--bad)}
 .carta .acc input[type=number]{width:100%;box-sizing:border-box;min-height:30px;border:1px solid var(--ln);border-radius:7px;padding:3px 6px;font:700 .8rem var(--font);background:rgba(255,255,255,.85);color:#0B1B33}
 .carta.oculta{--ln:rgba(60,66,80,.35);background:linear-gradient(165deg,#dfe2e8,#aab0bc);color:#59606e;min-height:250px;align-items:center;justify-content:center;text-align:center;gap:6px;pointer-events:none;user-select:none}
 .carta.oculta strong{font:800 .95rem var(--font)}.carta.oculta small{font:600 .72rem var(--font);opacity:.85}
@@ -360,12 +372,11 @@ tr.me td{background:var(--ball-soft)}
   .tbl-liga .esc{width:26px;height:26px;font-size:.62rem}
   .tbl-liga .celda{gap:8px}
   .tbl-liga td.pt{font-size:1.1rem}
-  .tabs{-webkit-mask-image:linear-gradient(to right,#000 90%,transparent);mask-image:linear-gradient(to right,#000 90%,transparent)}
 }
 @media (max-width:480px){.enc .esc{display:none}.enc{gap:8px}}
 
 /* ---- Acceso, salas, avisos ---- */
-.auth{max-width:440px}
+.auth{max-width:440px;margin-inline:auto}
 .auth form{display:grid;gap:12px;margin-top:14px}
 .auth label{font-size:.85rem;font-weight:600;color:var(--muted);display:grid;gap:5px}
 .auth input{width:100%}
@@ -381,33 +392,28 @@ tr.me td{background:var(--ball-soft)}
 .mini{display:grid;gap:2px;margin:0;padding:0;list-style:none}
 .mini li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
 ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--table);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;max-width:calc(100% - 32px);z-index:30;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--table);color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;max-width:calc(100% - 32px);z-index:30;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<header class="hero">
-  <div class="wrap head">
-    <div class="brand">
-      <span class="ball" aria-hidden="true"></span>
-      <div>
-        <h1>Fantasy Superdivisión</h1>
-        <p class="sub" id="sub">Conectando…</p>
-      </div>
-    </div>
-    <div class="who" id="who"></div>
+<header class="top">
+  <div class="wrap topin">
+    <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Fantasy Superdivisión</h1></div>
+    <details class="ajustes" id="ajustes">
+      <summary aria-label="Ajustes y cuenta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.36.7.65.96.3.25.67.4 1.06.44H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg></summary>
+      <div class="menu" id="menu"></div>
+    </details>
   </div>
 </header>
 <nav class="navbar" aria-label="Secciones">
   <div class="wrap">
     <div class="tabs" role="tablist" id="tabs">
-      <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi equipo</button>
-      <button class="tab" role="tab" data-v="mer" aria-selected="false">Mercado</button>
-      <button class="tab" role="tab" data-v="cla" aria-selected="false">Clasificación</button>
-      <button class="tab" role="tab" data-v="lig" aria-selected="false">Liga</button>
-      <button class="tab" role="tab" data-v="jug" aria-selected="false">Jugadores</button>
-      <button class="tab" role="tab" data-v="reg" aria-selected="false">Reglas</button>
-      <button class="tab" role="tab" data-v="adm" aria-selected="false" id="tab-adm" hidden>Admin</button>
+      <button class="tab" role="tab" data-v="ali" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2M16 4.5a3 3 0 0 1 0 5.8M17 14a5.5 5.5 0 0 1 3.5 5.1V20"/></svg><span>Mi equipo</span></button>
+      <button class="tab" role="tab" data-v="mer" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h13l-2-3M20 17H7l2 3M17 7l3 3-3 3M7 17l-3-3 3-3"/></svg><span>Mercado</span></button>
+      <button class="tab" role="tab" data-v="cla" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8v6a4 4 0 0 1-8 0V3ZM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 13v5m-4 3h8m-6-3h4l1 3H9l1-3Z"/></svg><span>Clasificación</span></button>
+      <button class="tab" role="tab" data-v="lig" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21v-7H3v7M21 21V10h-5v11M16 21V3h-5v18M2 21h20"/></svg><span>Liga</span></button>
+      <button class="tab" role="tab" data-v="jug" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="8" r="3.5"/><path d="M4 20a7 7 0 0 1 14 0M18.5 14.5l2.5 2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg><span>Jugadores</span></button>
     </div>
   </div>
 </nav>
@@ -667,16 +673,20 @@ async function refrescarClasif() {
 
 /* ---------- Cabecera ---------- */
 function renderHead() {
-  $("#sub").textContent = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
+  const menu = $("#menu"), sub = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
     : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la jornada " + INI() + ".";
-  const who = $("#who"); who.replaceChildren();
-  if (sesion && perfil) {
-    who.append(h("span", { class: "nom" }, perfil.nombre), ...(sala ? [h("span", { class: "badge" }, "Sala: " + sala.nombre)] : []),
-      h("button", { class: "btn small", type: "button", onclick: async () => { await sb.auth.signOut(); } }, "Salir"));
-  }
-  $("#tab-adm").hidden = !(perfil && perfil.es_admin);
+  const item = (txt, v, extra) => h("button", { class: "item" + (extra || ""), type: "button", onclick: () => irA(v) }, h("span", {}, txt), h("span", { "aria-hidden": "true" }, "→"));
+  menu.replaceChildren(...[
+    h("h2", {}, sesion && perfil ? perfil.nombre : "Fantasy Superdivisión"),
+    sesion && perfil && sala ? h("div", { class: "quien" }, h("span", { class: "badge" }, "Sala: " + sala.nombre)) : null,
+    h("p", { class: "sub" }, sub),
+    item("Reglas", "reg"),
+    perfil && perfil.es_admin ? item("Administración", "adm") : null,
+    sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, h("span", {}, "Salir"), h("span", { "aria-hidden": "true" }, "↗")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
 }
+document.addEventListener("click", e => { const d = $("#ajustes"); if (d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { const d = $("#ajustes"); if (d) d.open = false; } });
 
 /* ---------- Acceso ---------- */
 function panelAuth() {
@@ -1298,12 +1308,14 @@ function render() {
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
 }
-$("#tabs").onclick = async e => {
-  const b = e.target.closest(".tab"); if (!b) return;
-  vista = b.dataset.v; render();
+async function irA(v) {
+  $("#ajustes").open = false;
+  vista = v; render(); window.scrollTo(0, 0);
   if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
+
+$("#tabs").onclick = e => { const b = e.target.closest(".tab"); if (b) irA(b.dataset.v); };
 
 /* ---------- Arranque ---------- */
 let ultimoUid = null;
