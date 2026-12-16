@@ -611,6 +611,7 @@ function derivarMis() {
 }
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
+let patri = {};        // user_id -> efectivo + valor de su plantilla (desempate del ranking)
 let miembros = [];     // entrenadores de la sala (sin el administrador): salen en el ranking aunque tengan 0 puntos
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
@@ -817,6 +818,8 @@ async function refrescarClasif() {
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
   miembros = todos.filter(x => !admins.has(x.id));
+  const pt = await sb.rpc("patrimonios_sala");
+  patri = {}; if (!pt.error) for (const r of pt.data || []) patri[r.user_id] = Number(r.patrimonio);
 }
 
 /* ---------- Avisos (la campana) ---------- */
@@ -1505,8 +1508,9 @@ function tablaPos(sel, hasta) {
     const u = por.get(r.user_id) || { id: r.user_id, nombre: r.nombre, tot: 0, euros: 0, j: {} };
     u.j[r.jornada] = Number(r.puntos); u.tot += Number(r.puntos); u.euros += Number(r.euros || 0); por.set(r.user_id, u);
   }
-  const rows = [...por.values()].sort((a, b) => b.tot - a.tot || a.nombre.localeCompare(b.nombre, "es"));
-  rows.forEach((u, i) => { u.pos = i > 0 && u.tot === rows[i - 1].tot ? rows[i - 1].pos : i + 1; });
+  // Empate a puntos: gana quien más dinero tiene (efectivo + valor de sus jugadores). Los puestos son siempre 1, 2, 3…
+  const rows = [...por.values()].sort((a, b) => b.tot - a.tot || (patri[b.id] || 0) - (patri[a.id] || 0) || a.nombre.localeCompare(b.nombre, "es"));
+  rows.forEach((u, i) => { u.pos = i + 1; });
   return rows;
 }
 const jugadasCla = () => jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n);
