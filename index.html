@@ -721,25 +721,27 @@ async function cargarPrivado() {
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
     sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
-    sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid)
+    sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid),
+    cargarSaldo()   // en paralelo con lo demás
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
   const fx = fj.error ? null : fj.data;   // sin el SQL 20: cada semana con filas cuenta como fijada (sin herencia en el servidor)
   plant = pl.data.map(r => r.jugador_id); pagado = Object.fromEntries(pl.data.map(r => [r.jugador_id, r.precio_pagado || 0]));
-  await cargarSaldo();
   perfil = p.data; perfilCargado = true; sala = null; ocupados = {};
-  if (perfil && perfil.sala_id) {
-    const sr = await sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle();
-    if (!sr.error) sala = sr.data;
-  }
+  const salaP = perfil && perfil.sala_id ? sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle().then(sr => { if (!sr.error) sala = sr.data; }) : Promise.resolve();
   misFij = {}; fij = new Set((fx || a.data).map(r => r.jornada));
   for (const r of a.data) (misFij[r.jornada] = misFij[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
   derivarMis();
   clasif = c.data;
-  await refrescarClasif();
-  await cargarMercado();
-  if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
-  await cargarOcupados();
+  await salaP;
+  if (cargado && vista !== "mer" && vista !== "adm") render();   // Mi equipo ya se puede ver; el mercado sigue cargando
+  // Resto en paralelo: clasificación, y mercado → (subastas cerradas pueden añadir jugadores) → fichados de la sala.
+  await Promise.all([refrescarClasif(), (async () => {
+    await cargarMercado();
+    if (merc.ok) await Promise.all([cargarPlantilla(), cargarSaldo()]);
+    await cargarOcupados();
+  })()]);
+  derivarMis();
   setTimeout(comprobarResumen, 0);
   cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
   cargarAvisos();
