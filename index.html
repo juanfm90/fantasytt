@@ -268,14 +268,6 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 @media (max-width:520px){.rf{grid-template-columns:minmax(0,1fr) auto}.rf .barra{grid-column:1/-1;order:3}}
 .leyenda{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px;font-size:.8rem;color:var(--muted)}
 .leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-details.mercado>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-2px;padding:2px;border-radius:10px}
-details.mercado>summary::-webkit-details-marker{display:none}
-details.mercado>summary h2{margin:0}
-details.mercado>summary .sub{font-size:.85rem;color:var(--muted)}
-details.mercado>summary::after{content:"";flex:none;width:9px;height:9px;border-right:2.5px solid var(--muted);border-bottom:2.5px solid var(--muted);transform:rotate(45deg);margin:0 6px 4px 0;transition:transform .15s}
-details.mercado[open]>summary::after{transform:rotate(-135deg);margin-bottom:-4px}
-details.mercado>summary:focus-visible{outline:2px solid var(--accent,#1f66b8);outline-offset:2px}
-details.mercado .cuerpo{margin-top:12px}
 .reglita{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 .slots{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
 .slot{border:1.5px dashed var(--line);border-radius:12px;padding:12px;min-height:128px;display:flex;flex-direction:column;gap:6px;min-width:0;align-items:center;justify-content:center;text-align:center;color:var(--muted)}
@@ -291,7 +283,7 @@ details.mercado .cuerpo{margin-top:12px}
 
 /* ---- Lista de jugadores ---- */
 .list{display:grid;gap:2px;margin-top:12px;max-height:440px;overflow-y:auto}
-.list.cartas{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;padding:6px 4px 10px;max-height:560px}
+.list.cartas{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px;padding:6px 4px 10px;max-height:none;overflow:visible}
 .list.cartas .carta{max-width:none}
 .prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px;border-radius:10px}
 .prow:hover{background:var(--soft)}
@@ -385,6 +377,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
   <div class="wrap">
     <div class="tabs" role="tablist" id="tabs">
       <button class="tab" role="tab" data-v="ali" aria-selected="true">Mi equipo</button>
+      <button class="tab" role="tab" data-v="mer" aria-selected="false">Mercado</button>
       <button class="tab" role="tab" data-v="cla" aria-selected="false">Clasificación</button>
       <button class="tab" role="tab" data-v="lig" aria-selected="false">Liga</button>
       <button class="tab" role="tab" data-v="jug" aria-selected="false">Jugadores</button>
@@ -449,7 +442,6 @@ let adminSalas = [], adminMiembros = [], adminCargado = false, confirmar = {};
 let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
-let mercadoAbierto = false;
 let miembros = [];     // ids de los miembros de mi sala
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
@@ -886,7 +878,7 @@ function vistaAli() {
       h("div", { class: "sillas" }, ["M", "F"].map(sx => h("div", { class: "silla " + sx }, ef.resDe(sx) ? tarjeta(ef.resDe(sx), "silla") : vacio(sx === "F" ? "Reserva jugadora libre" : "Reserva jugador libre"))))));
 
   const asientos = banquillo.length ? banquillo.map(id => tarjeta(id, "banco"))
-    : [h("p", { class: "reglita", style: "margin:0;grid-column:1/-1" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en el mercado de fichajes y aparecerán aquí.")];
+    : [h("p", { class: "reglita", style: "margin:0;grid-column:1/-1" }, plant.length ? "Todos tus jugadores están en la alineación." : "Aún no tienes jugadores. Ficha en la pestaña Mercado y aparecerán aquí.")];
   const banco = h("div", { class: "banco" }, h("span", { class: "rot" }, "Banquillo"),
     h("div", { class: "asientos" }, asientos), h("div", { class: "tablon" }), h("div", { class: "patas" }, h("i"), h("i")));
 
@@ -903,12 +895,15 @@ function vistaAli() {
       h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
       cierr ? null : h("button", { class: "btn small", type: "button", disabled: !prev.length || (mis[n] || []).length > 0 || busy, onclick: () => copiar(n) }, "Copiar la de la jornada anterior"),
       cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Vaciar alineación")));
-  const bancoPanel = h("div", { class: "panel" }, h("h2", {}, "Banquillo"),
+  const bancoPanel = h("div", { class: "panel" }, h("div", { class: "rep-cab" }, h("h2", {}, "Banquillo"),
+    plant.length < MAXP() ? h("button", { class: "btn small", type: "button", onclick: () => { vista = "mer"; render(); window.scrollTo(0, 0); } }, "Ir al mercado") : null),
     h("p", { class: "reglita", style: "margin:0 0 10px" }, "Los jugadores del banquillo son tuyos pero no puntúan, ni aunque falte un titular. Úsalos para elegir tu once de cada jornada."), banco);
-  return h("div", {}, head, reporte(), bancoPanel, picker());
+  return h("div", {}, head, bancoPanel, reporte());
 }
 
-function picker() {
+function vistaMer() {
+  const gate = necesitaLogin(); if (gate) return gate;
+  if (!perfil.sala_id) return panelSinSala();
   const lleno = plant.length >= MAXP();
   const inp = h("input", { id: "q", type: "search", placeholder: "Buscar jugador", value: q, "aria-label": "Buscar jugador", style: "flex:1 1 180px" });
   const fs = h("select", { id: "feq", "aria-label": "Equipo" }, h("option", { value: "" }, "Todos los equipos"), ["M", "F"].map(l => h("optgroup", { label: LIGAS[l] }, D.equipos.filter(t => (t.liga || "M") === l).map(t => h("option", { value: t.id }, t.corto)))));
@@ -931,16 +926,15 @@ function picker() {
   fs.onchange = e => { fEq = e.target.value; fill(); };
   sx.onchange = e => { fSx = e.target.value; fill(); };
   fill();
-  const det = h("details", { class: "mercado" }, 
-    h("summary", {}, h("h2", {}, "Mercado de fichajes"), h("span", { class: "sub" }, plant.length + " de " + MAXP() + " en plantilla" + (DINERO() && dinero ? " · " + eur(dinero.saldo) : ""))),
-    h("div", { class: "cuerpo" },
-      h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Quita a alguien del banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
-      h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
-        [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
-      h("div", { class: "row" }, inp, sx, fs), lst));
-  det.open = mercadoAbierto;
-  det.addEventListener("toggle", () => { mercadoAbierto = det.open; });
-  return h("div", { class: "panel" }, det);
+  return h("div", { class: "panel" },
+    h("div", { class: "rep-cab" }, h("h2", {}, "Mercado de fichajes")),
+    h("div", { class: "rep-res" },
+      DINERO() && dinero ? h("div", { class: "rep-total din" }, h("strong", {}, eur(dinero.saldo)), h("span", {}, "dinero disponible")) : null,
+      h("div", { class: "rep-total" }, h("strong", {}, plant.length + " de " + MAXP()), h("span", {}, "jugadores en plantilla"))),
+    h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Vende a alguien de tu banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
+    h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
+      [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
+    h("div", { class: "row" }, inp, sx, fs), lst);
 }
 
 /* ---------- Clasificación ---------- */
@@ -1127,12 +1121,12 @@ function render() {
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
-  main.replaceChildren({ ali: vistaAli, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+  main.replaceChildren({ ali: vistaAli, mer: vistaMer, cla: vistaCla, lig: vistaLiga, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
 }
 $("#tabs").onclick = async e => {
   const b = e.target.closest(".tab"); if (!b) return;
   vista = b.dataset.v; render();
-  if ((vista === "cla" || vista === "ali") && sesion && perfil && perfil.sala_id) { const v = vista; await refrescarClasif(); if (vista === v) render(); }
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await Promise.all([refrescarClasif(), cargarSaldo()]); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
