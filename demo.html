@@ -410,6 +410,7 @@ td.pos,th.pos{width:1%;color:var(--muted);font-weight:800;font-variant-numeric:t
 .ligahead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .lgsub{margin:14px 0 6px;font-size:1rem}
 .enc .f{grid-column:1/-1;font-size:.82rem;color:var(--muted);text-align:center;margin-top:-4px}
+.enc .f:not(.hecho){color:var(--fg);font-weight:600}
 @media (max-width:600px){
   .hm{display:none}
   .tbl-liga th,.tbl-liga td{padding:10px 4px;font-size:.92rem}
@@ -492,6 +493,7 @@ const h = (tag, attrs, ...kids) => {
   return el;
 };
 const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
+const fmtDia = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "");
 const fmtF = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
 const rangoJ = j => {   // "16 - 17 ene 2027" si la jornada es un fin de semana; si no, solo el primer día
   if (!j.fin || j.fin <= j.fecha || (new Date(j.fin) - new Date(j.fecha)) > 4 * 864e5) return fmtF(j.fecha);
@@ -1458,7 +1460,7 @@ function vistaLiga() {
       h("div", { class: "l" + (hecho && m.goles_local > m.goles_visitante ? " w" : "") }, h("span", {}, nombre(m.local)), escudo(m.local)),
       h("div", { class: "m" }, hecho ? m.goles_local + " - " + m.goles_visitante : "vs"),
       h("div", { class: "v" + (hecho && m.goles_visitante > m.goles_local ? " w" : "") }, escudo(m.visitante), h("span", {}, nombre(m.visitante))),
-      hecho ? null : h("div", { class: "f" }, fmtF(m.fecha)));
+      h("div", { class: "f" + (hecho ? " hecho" : "") }, (hecho ? "Jugado el " : "Se juega el ") + fmtDia(m.fecha)));
   });
   const bloques = ["M", "F"].map(l => { const e = encuentros(l); return e.length ? h("div", {}, h("h3", { class: "lgsub ligahead" }, nombreL(l), h("span", { class: "lt " + l, style: "margin:0" }, l === "F" ? "Fem" : "Masc")), e) : null; });
   const cambiar = (c, g) => { cLiga = c; gLiga = g; jLiga = null; render(); };
