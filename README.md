@@ -93,3 +93,13 @@ no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar e
 ## Fichajes exclusivos por sala
 
 Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supabase/15_exclusividad.sql`). Si lo vende, queda libre y recupera la mitad de lo pagado. Los fichajes del administrador no cuentan. Si dos entrenadores fichan a la vez, el segundo recibe el aviso de que ya está fichado y el mercado se refresca. El script de SQL borra las plantillas, alineaciones y ventas actuales.
+
+## Mercado por tandas y subastas
+
+(`supabase/16_liberacion_subastas.sql`, después del 15.) Al empezar, todos los jugadores están ocultos en el mercado (carta gris con candado). Se reparten al azar en 10 tandas del 10 %, igual para todas las salas. La tanda 1 se libera al ejecutar el SQL y cada una de las siguientes cuando termina la jornada de la anterior (la tanda *k* corresponde a la jornada `liberacion_inicio + k - 1`, con `liberacion_inicio` = 8 en la tabla `ajustes`).
+
+- Un jugador liberado se compra directamente: se lo queda el primero.
+- Los 3 mejores de cada tanda (más puntos; a igualdad, mejor % de victorias) van a subasta hasta que acaba su jornada. La puja debe superar el valor del jugador, solo la ve quien puja y su importe queda reservado. Gana la más alta de cada sala (a igualdad, la primera) y paga lo que pujó. Si el ganador ya no tiene hueco, pasa a la siguiente puja; si nadie puja, el jugador pasa a compra directa.
+- Las subastas se cierran solas la primera vez que alguien abre el mercado después de la hora de cierre. El script de resultados también ejecuta `procesar_mercado()`.
+- Los administradores se saltan el ocultamiento y las subastas, igual que la exclusividad.
+- En la demo puedes viajar en el tiempo con `demo.html?ahora=2027-01-08T10:00#sala=demo12345678`.

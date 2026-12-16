@@ -328,6 +328,17 @@ tr.me td{background:var(--ball-soft)}
 .enc .w span:not(.esc){font-weight:800}
 .enc .m{font:800 1.15rem var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--soft);border-radius:8px;padding:3px 11px;min-width:3.4em;text-align:center}
 .lt{display:inline-block;flex:none;font:800 .62rem/1 var(--font);letter-spacing:.04em;padding:3px 6px;border-radius:5px;margin-left:6px;vertical-align:middle;background:var(--soft);color:var(--muted)}
+.mercado-info{margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#eef3fa;border:1px solid #cdd8e8;font:600 .86rem var(--font);color:#0B1B33}
+.subastas{margin:0 0 18px;padding:14px;border-radius:14px;border:2px solid #d9a400;background:rgba(242,180,0,.08)}
+.subastas h3{margin:0 0 6px;font:800 1.05rem var(--font)}
+.res-pujas{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px;font:600 .84rem var(--font)}
+.res-pujas .ganada{color:#0b6b45}.res-pujas .perdida,.res-pujas .sin_plaza{color:#8a1d1d}
+.carta .acc input[type=number]{width:100%;box-sizing:border-box;min-height:30px;border:1px solid var(--ln);border-radius:7px;padding:3px 6px;font:700 .8rem var(--font);background:rgba(255,255,255,.85);color:#0B1B33}
+.carta.oculta{--ln:rgba(60,66,80,.35);background:linear-gradient(165deg,#dfe2e8,#aab0bc);color:#59606e;min-height:250px;align-items:center;justify-content:center;text-align:center;gap:6px;pointer-events:none;user-select:none}
+.carta.oculta strong{font:800 .95rem var(--font)}.carta.oculta small{font:600 .72rem var(--font);opacity:.85}
+.carta.oculta .cand{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.45);position:relative}
+.carta.oculta .cand::before{content:"";position:absolute;left:13px;top:8px;width:18px;height:14px;border:4px solid #59606e;border-bottom:0;border-radius:10px 10px 0 0;box-sizing:border-box}
+.carta.oculta .cand::after{content:"";position:absolute;left:11px;top:21px;width:22px;height:15px;background:#59606e;border-radius:4px}
 .chk{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;font:600 .88rem var(--font);color:var(--muted)}
 .lt.hon{background:hsl(38 90% 88%);color:hsl(30 70% 26%)}
 .lt.F{background:hsl(330 70% 92%);color:hsl(330 60% 28%)}
@@ -464,6 +475,8 @@ let clasif = [];       // filas de puntos_usuario
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let ocupados = {};     // ocupados[jugador_id] = entrenador de tu sala que ya lo ha fichado (supabase/15_exclusividad.sql)
+let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null };   // supabase/16_liberacion_subastas.sql
+let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
 let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
@@ -585,7 +598,7 @@ async function cargarPublico() {
   }
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; dinero = null; clasif = []; adminCargado = false; return; }
+  if (!sesion) { perfil = null; sala = null; perfilCargado = true; mis = {}; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
@@ -605,7 +618,23 @@ async function cargarPrivado() {
   for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
   clasif = c.data;
   await refrescarClasif();
+  await cargarMercado();
+  if (merc.ok) { await cargarPlantilla(); await cargarSaldo(); }
   await cargarOcupados();
+}
+async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
+  if (!sesion) return;
+  const r = await sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", sesion.user.id);
+  if (r.error) return;
+  plant = r.data.map(x => x.jugador_id); pagado = Object.fromEntries(r.data.map(x => [x.jugador_id, x.precio_pagado || 0]));
+}
+async function cargarMercado() {
+  merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null };
+  if (!sesion || !perfil || !perfil.sala_id) return;
+  const r = await sb.rpc("mercado_estado");
+  if (r.error || !r.data) return;   // si aún no existe el SQL 16, el mercado funciona como antes
+  const d = r.data;
+  merc = { ok: true, ocultos: new Set(perfil.es_admin ? [] : (d.ocultos || [])), subastas: perfil.es_admin ? [] : (d.subastas || []), mis: d.mis_pujas || [], proxima: d.proxima ? new Date(d.proxima) : null };
 }
 async function cargarOcupados() {
   ocupados = {};
@@ -737,13 +766,32 @@ async function fichar(pid) {
   if (plant.length >= MAXP()) { toast("Tu plantilla ya tiene " + MAXP() + " jugadores."); return; }
   if (topeEquipo(pid)) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo en tu plantilla."); return; }
   if (ocupados[pid]) { toast("Ese jugador ya ha sido fichado por " + ocupados[pid] + "."); return; }
+  if (merc.ocultos.has(pid)) { toast("Ese jugador todavía está oculto."); return; }
+  if (enSubasta(pid)) { toast("Ese jugador está en subasta: haz una puja."); return; }
   if (dinero && precioJ(pid) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
   if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) {
     plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); render();
   } else if (/ya ha sido fichado/i.test(op.err)) {   // otro entrenador se te adelantó: se refresca el mercado
     await cargarOcupados(); render();
+  } else if (/oculto|subasta/i.test(op.err)) {   // el mercado cambió desde que lo cargaste
+    await cargarMercado(); render();
   }
 }
+const enSubasta = pid => merc.subastas.find(x => x.jugador_id === pid);
+const fmtCorta = iso => new Date(iso).toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+const quedan = iso => { const ms = new Date(iso) - Date.now(), d = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5); return ms <= 0 ? "cerrando" : d > 0 ? d + (d === 1 ? " día" : " días") + (hh ? " y " + hh + " h" : "") : hh > 0 ? hh + " h" : "menos de 1 h"; };
+async function pujar(pid) {
+  const s = enSubasta(pid), v = Math.round(Number(pujaIn[pid]));
+  if (!s) return;
+  if (!Number.isFinite(v) || v <= s.minimo) { toast("La puja tiene que superar el valor del jugador (" + eur(s.minimo) + ")."); return; }
+  if (await op(async () => (await sb.rpc("pujar", { pid, cantidad: v })).error)) {
+    delete pujaIn[pid]; await Promise.all([cargarMercado(), cargarSaldo()]); toast("Puja de " + eur(v) + " guardada por " + pj.get(pid).nombre + "."); render();
+  } else { await Promise.all([cargarMercado(), cargarSaldo()]); render(); }
+}
+async function retirarPuja(pid) {
+  if (await op(async () => (await sb.rpc("retirar_puja", { pid })).error)) { await Promise.all([cargarMercado(), cargarSaldo()]); toast("Puja retirada."); render(); }
+}
+const cartaOculta = () => { const c = h("div", { class: "carta oculta", "aria-hidden": "true" }, h("div", { class: "cand" }), h("strong", {}, "Jugador oculto"), h("small", {}, "Se liberará más adelante")); return c; };
 async function despedir(pid) {
   if (await op(async () => (await sb.from("plantilla").delete().eq("user_id", sesion.user.id).eq("jugador_id", pid)).error)) {
     const cobro = ventaDe(pid); plant = plant.filter(x => x !== pid); delete pagado[pid]; confVenta = null; await cargarSaldo();
@@ -978,20 +1026,25 @@ function vistaMer() {
   const hayOcupados = Object.keys(ocupados).length > 0;
   const vo = hayOcupados ? h("label", { class: "chk" }, h("input", { id: "vocu", type: "checkbox", checked: verOcupados }), " Ver también los ya fichados") : null;
   if (vo) vo.querySelector("input").onchange = e => { verOcupados = e.target.checked; mostrados = 60; fill(); };
-  const lst = h("div", { class: "list cartas" }), cnt = h("span", { class: "muted", style: "margin-left:6px" });
+  const nota = h("p", { class: "muted", style: "margin:8px 0 0" }), lst = h("div", { class: "list cartas" }), cnt = h("span", { class: "muted", style: "margin-left:6px" });
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (verOcupados || !ocupados[p.id]) && (!nq || p.nombre.toLowerCase().includes(nq)))
+    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (verOcupados || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id) && (!nq || p.nombre.toLowerCase().includes(nq)))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    lst.replaceChildren(...(rows.length ? rows.slice(0, mostrados).map(({ p }) => {
+    const sinFiltro = !nq && !fEq && !fSx && !fCat, nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
+    const todo = rows.concat(Array(ocultas).fill(null));
+    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => {
+      if (!x) return cartaOculta();
+      const { p } = x;
       const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
       const dueno = ocupados[p.id];
       return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0, fichada: !!dueno,
         nota: dueno ? h("span", { class: "stop" }, "Fichado por " + dueno) : tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
         acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0 || !!dueno, onclick: () => fichar(p.id) }, dueno ? "Ocupado" : "Fichar")] });
     }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
-    if (rows.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (rows.length - mostrados) + " restantes)"));
-    cnt.textContent = rows.length + (rows.length === 1 ? " jugador" : " jugadores");
+    if (todo.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (todo.length - mostrados) + " restantes)"));
+    cnt.textContent = rows.length + (rows.length === 1 ? " disponible" : " disponibles") + (nOc ? " · " + nOc + " ocultos" : "");
+    nota.textContent = nOc && !sinFiltro ? "Otros " + nOc + " jugadores siguen ocultos y no aparecen en la búsqueda ni en los filtros." : "";
   };
   inp.oninput = e => { q = e.target.value; mostrados = 60; fill(); };
   fs.onchange = e => { fEq = e.target.value; mostrados = 60; fill(); };
@@ -1004,9 +1057,41 @@ function vistaMer() {
       DINERO() && dinero ? h("div", { class: "rep-total din" }, h("strong", {}, eur(dinero.saldo)), h("span", {}, "dinero disponible")) : null,
       h("div", { class: "rep-total" }, h("strong", {}, plant.length + " de " + MAXP()), h("span", {}, "jugadores en plantilla"))),
     h("p", { class: "muted", style: "margin:0 0 10px" }, lleno ? "Tu plantilla está completa (" + MAXP() + "). Vende a alguien de tu banquillo para fichar a otro." : "Máximo " + MAXEQ() + " del mismo equipo. Cada jugador solo puede estar en un equipo de tu sala. Los fichajes empiezan en el banquillo. Ordenados por valoración (0 a 100)." + (DINERO() ? " El precio sube con la valoración." : "")),
+    bannerMercado(), panelSubastas(lleno),
     h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
       [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
-    h("div", { class: "row" }, inp, fc, sx, fs), vo, lst);
+    h("div", { class: "row" }, inp, fc, sx, fs), vo, nota, lst);
+}
+
+function bannerMercado() {
+  if (!merc.ok) return null;
+  const n = [...merc.ocultos].filter(id => !plant.includes(id)).length;
+  return h("p", { class: "mercado-info" }, n
+    ? n + " jugadores siguen ocultos. " + (merc.proxima ? "Próxima liberación: " + fmtCorta(merc.proxima) + " (un 10 % más de los jugadores)." : "")
+    : "Todos los jugadores ya están liberados.");
+}
+function panelSubastas(lleno) {
+  if (!merc.ok || (!merc.subastas.length && !merc.mis.length)) return null;
+  const reservado = merc.subastas.reduce((t, s) => t + (s.mi_puja || 0), 0);
+  const cartas = merc.subastas.map(s => {
+    const p = pj.get(s.jugador_id); if (!p) return null;
+    const tope = topeEquipo(s.jugador_id), dueno = ocupados[s.jugador_id], min = s.minimo;
+    const inp = h("input", { type: "number", min: min + 100, step: 100, inputmode: "numeric", "aria-label": "Tu puja en euros", value: pujaIn[s.jugador_id] != null ? pujaIn[s.jugador_id] : (s.mi_puja ? s.mi_puja + 1000 : min + 1000) });
+    inp.oninput = e => { pujaIn[s.jugador_id] = e.target.value; };
+    inp.onkeydown = e => { if (e.key === "Enter") pujar(s.jugador_id); };
+    return carta(s.jugador_id, { reservaNota: true, fichada: !!dueno, coste: h("span", {}, "Valor " + eur(min)),
+      nota: dueno ? h("span", { class: "stop" }, "Fichado por " + dueno) : h("span", {}, s.mi_puja ? "Tu puja: " + eur(s.mi_puja) : "Cierra " + fmtCorta(s.cierra)),
+      acc: dueno ? [] : [inp,
+        h("button", { class: "fichar", type: "button", disabled: busy || (tope && !s.mi_puja) || (lleno && !s.mi_puja), onclick: () => pujar(s.jugador_id) }, s.mi_puja ? "Subir puja" : "Pujar"),
+        s.mi_puja ? h("button", { type: "button", class: "peligro", disabled: busy, onclick: () => retirarPuja(s.jugador_id) }, "Retirar") : null] });
+  });
+  const lin = { ganada: m => "Ganaste a " + m.n + " por " + eur(m.i) + ".", perdida: m => "Perdiste la subasta de " + m.n + " (tu puja: " + eur(m.i) + ").", sin_plaza: m => "No pudiste fichar a " + m.n + ": tu plantilla estaba llena o tenías el tope de su equipo." };
+  const res = merc.mis.map(m => { const p = pj.get(m.jugador_id); return p && lin[m.estado] ? h("li", { class: m.estado }, lin[m.estado]({ n: p.nombre, i: m.importe })) : null; });
+  return h("section", { class: "subastas", "aria-label": "Subastas" },
+    h("h3", {}, "Subastas abiertas"),
+    merc.subastas.length ? h("p", { class: "muted", style: "margin:0 0 10px" }, "Los 3 mejores de cada liberación se subastan. Tu puja tiene que superar su valor y solo la ves tú. Al cerrar la jornada (" + fmtCorta(merc.subastas[0].cierra) + ", quedan " + quedan(merc.subastas[0].cierra) + ") se lo lleva la puja más alta de tu sala, y paga lo que pujó. Si nadie puja, queda libre para comprarlo directamente." + (reservado ? " Tienes " + eur(reservado) + " reservados en pujas." : "")) : null,
+    cartas.length ? h("div", { class: "list cartas" }, cartas) : null,
+    res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
 
 /* ---------- Clasificación ---------- */
@@ -1187,6 +1272,8 @@ function vistaReg() {
         h("li", {}, "Puedes cambiar la alineación de una jornada a otra, hasta que la jornada se cierre."),
         h("li", {}, "Juegas en una sola sala, con el enlace que te dé su administrador, y solo ves la clasificación de tu sala."),
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la jornada se cierra."),
+        h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada jornada se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
+        h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la jornada. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
         h("li", {}, "Cada jugador solo puede estar en la plantilla de un entrenador de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
@@ -1209,7 +1296,7 @@ function render() {
 $("#tabs").onclick = async e => {
   const b = e.target.closest(".tab"); if (!b) return;
   vista = b.dataset.v; render();
-  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await Promise.all([refrescarClasif(), cargarSaldo(), cargarOcupados()]); if (vista === v) render(); }
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
