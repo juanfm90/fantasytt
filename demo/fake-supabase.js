@@ -3,7 +3,9 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v6";
+const D = window.DATOS, KEY = "fantasy-demo-db-v7";
+// Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
+{ const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50 };
@@ -109,6 +111,12 @@ function semilla() {
   [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
+  // Solo demo: más entrenadores en la sala, para probar la clasificación (top 5, "Tu posición", "Mostrar más") y las alineaciones ajenas.
+  const sm = sup.filter(p => liga(p.id) === "M"), sf = sup.filter(p => liga(p.id) === "F");
+  ["Lucía (demo)", "Marcos Vela", "Irene Costa", "Dani Ferrer", "Nuria Soto", "Álex Pardo", "Sara Beltrán", "Hugo Marín", "Paula Roca"].forEach((nom, i) => {
+    let id = "u-lucia"; if (i) { id = "u-c" + i; db.perfiles.push({ id, nombre: nom, sala_id: "s-demo", es_admin: false }); }
+    [sm[(i * 3 + 20) % sm.length], sm[(i * 3 + 21) % sm.length], sf[(i * 2 + 12) % sf.length], sf[(i * 2 + 13) % sf.length]].forEach((p, k) => db.ali.push({ user_id: id, jornada: 8, jugador_id: p.id, rol: "titular", capitan: k === 0 }));
+  });
   return db;
 }
 let db;
@@ -230,7 +238,7 @@ function leer(t) {
     case "ajustes": return Object.entries(AJ).map(([clave, valor]) => ({ clave, valor }));
     case "perfiles": return db.perfiles.filter(p => yo() && (p.id === yoId() || mismaSala(p.id) || esAdmin()));
     case "salas": return db.salas.filter(s => yo() && (s.id === miSala() || esAdmin())).map(s => ({ id: s.id, nombre: s.nombre }));
-    case "alineaciones": return db.ali.filter(a => a.user_id === yoId());
+    case "alineaciones": return db.ali.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "plantilla": return db.plant.filter(a => a.user_id === yoId());
     case "puntos_usuario": return puntos();
   }
