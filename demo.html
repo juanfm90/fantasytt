@@ -362,6 +362,17 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .libre{display:grid;place-content:center;gap:2px;text-align:center;min-height:217px;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);padding:10px}
 .libre strong{font:800 .85rem var(--font);color:var(--fg)}.libre small{font:500 .72rem var(--font)}
 .libre.mini{min-height:153px}
+button.libre{font:inherit;width:100%;cursor:pointer;background:none;color:var(--muted)}
+button.libre:hover,button.libre:focus-visible{border-color:var(--accent);color:var(--fg)}
+button.libre:disabled{opacity:.5;cursor:default}
+.libre .mas{width:34px;height:34px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;margin:0 auto 6px;font:700 1.3rem/1 var(--font)}
+.hoja-it.cand{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+.hoja-it.cand .tx{flex:1;min-width:0}
+.hoja-it.cand .tile{width:52px;height:60px;flex:none}
+.hoja-it.cand .tile b{font:900 1.35rem/1 var(--font)}
+.hoja-it.cand .tile small{font:800 .58rem/1 var(--font);color:var(--lab)}
+.hoja-vacio{margin:8px 4px;color:var(--muted);font:500 .9rem/1.4 var(--font)}
+.hoja-tit b{display:block;font:800 1.05rem var(--font)}.hoja-tit small{color:var(--muted)}
 .sup-box{position:relative;margin-top:8px;border:1.5px dashed #3A7A62;border-radius:14px;padding:12px 4px 4px;min-width:0}
 .sup-leg{position:absolute;top:-10px;left:10px;padding:0 6px;background:var(--surface);display:flex;align-items:center;gap:5px;color:var(--muted);font:700 .74rem/1.2 var(--font)}
 .sem-nav .btn{min-width:44px;min-height:44px}
@@ -1395,7 +1406,22 @@ function vistaAli() {
         title: esCap ? "Capitán: sus puntos valen el doble" : "Nombrar capitán: sus puntos valen el doble", onclick: () => ponerCapitan(n, id) }, h("b", {}, "C"), esCap ? "Capitán ×2" : "Hacer capitán"));
     return carta(id, { esCap, cap, mini: modo === "silla", menu: menuBtn(id, modo) });
   };
-  const libre = (sx, suplente) => h("div", { class: "libre" + (suplente ? " mini" : "") }, h("strong", {}, suplente ? "Suplente libre" : sx === "F" ? "Jugadora libre" : "Jugador libre"), h("small", {}, cierr ? "" : "Elígela desde tu banquillo"));
+  /* Hueco libre: si la semana se puede editar, al pulsarlo eliges entre los jugadores del banquillo del mismo sexo. */
+  const elegirHueco = (sx, suplente) => {
+    const cand = banquillo.filter(id => sexoDe(id) === sx), rol = suplente ? "reserva" : "titular";
+    let cerrarHoja = null;
+    const fila = id => { const p = pj.get(id), s = ptsTemporada(id);
+      return h("button", { type: "button", class: "hoja-it cand", onclick: () => { cerrarHoja(); poner(n, id, rol); } },
+        tileJ(id), h("span", { class: "tx" }, h("b", {}, nom(id)), h("small", {}, (p ? eq.get(p.equipo_id).corto : "") + " · PJ " + s.jug + " · V " + s.gan + " · PTS " + s.pts)), chipLiga(id)); };
+    const its = cand.length ? cand.map(id => ({ nodo: fila(id) }))
+      : [{ nodo: h("p", { class: "hoja-vacio" }, "No tienes " + (sx === "F" ? "jugadoras" : "jugadores") + " en el banquillo. Ficha " + (sx === "F" ? "alguna" : "alguno") + " en el Mercado.") }];
+    cerrarHoja = abrirHoja(suplente ? "Elegir suplente" : sx === "F" ? "Elegir jugadora titular" : "Elegir jugador titular",
+      h("div", { class: "hoja-tit" }, h("b", {}, suplente ? "Suplente " + (sx === "F" ? "femenina" : "masculino") : sx === "F" ? "Titular femenina" : "Titular masculino"), h("small", {}, "Elige del banquillo")), its);
+  };
+  const libre = (sx, suplente) => cierr
+    ? h("div", { class: "libre" + (suplente ? " mini" : "") }, h("strong", {}, suplente ? "Suplente libre" : sx === "F" ? "Jugadora libre" : "Jugador libre"))
+    : h("button", { type: "button", class: "libre act" + (suplente ? " mini" : ""), disabled: busy, onclick: () => elegirHueco(sx, suplente) },
+      h("span", { class: "mas" }, "+"), h("strong", {}, suplente ? "Añadir suplente" : sx === "F" ? "Añadir jugadora" : "Añadir jugador"), h("small", {}, "Elige de tu banquillo"));
   const panelSx = sx => {
     const ids = tit.filter(x => sexoDe(x) === sx), res = ef.resDe(sx), cel = [];
     for (let i = 0; i < 2; i++) cel.push(ids[i] ? tarjeta(ids[i], "campo") : libre(sx));
