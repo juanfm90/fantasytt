@@ -79,3 +79,13 @@ no reconoce las actas, descarga el artefacto `html/` y envíamelo para ajustar e
 - Vender devuelve la mitad de lo pagado. El saldo nunca puede ser negativo: lo comprueba un trigger en la base de datos.
 - Saldo = dinero inicial + dinero por puntos − precio pagado de la plantilla actual − pérdidas por ventas. Se consulta con `mi_saldo()`.
 - Si el SQL todavía no está aplicado, la web funciona como antes (sin dinero).
+
+
+## División de Honor y jornadas por fin de semana
+
+- Además de la Superdivisión, el juego incluye la División de Honor (3 grupos masculinos y 3 femeninos). Se pueden mezclar jugadores de ambas ligas.
+- En Honor el precio de los jugadores y el dinero por punto son la mitad (ajustes `honor_precio_pct` y `honor_puntos_pct`). La valoración 0-100 tiene una escala propia por categoría.
+- Una **jornada del juego es un fin de semana** con partidos de cualquier liga; cada partido cuenta en la jornada en que se juega. El calendario está en `supabase/14_division_honor.sql` y en `FIN` de `scripts/actualizar_resultados.py` (deben coincidir).
+- Orden de SQL: 12, 13 y después `14_division_honor.sql` (borra las alineaciones de jornadas 10 o posteriores).
+- Cargar datos: workflow *Actualizar resultados* con las jornadas del juego (p. ej. `1 2 3 4 5 6 7 8` para el histórico de Honor, `categoria` = `H`). Primero con `aplicar` desmarcado y revisa el informe.
+- `python3 scripts/hacer_demo.py` regenera `demo.html` (los datos de Honor de la demo son inventados).

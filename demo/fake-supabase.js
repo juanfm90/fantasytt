@@ -3,20 +3,91 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v3";
+const D = window.DATOS, KEY = "fantasy-demo-db-v4";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
-const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M" }));
+const catEq = id => { const e = equipos.find(x => x.id === id); return e && e.categoria === "H" ? "H" : "S"; };
+const precioJ = pid => { const p = jugadores.find(x => x.id === pid), b = precioDe(valDe(pid)); return p && catEq(p.equipo_id) === "H" ? Math.round(b * AJ.honor_precio_pct / 100 / 100) * 100 : b; };
+
+/* Jornadas del juego = semanas (igual que supabase/14_division_honor.sql). */
+const FIN = [[1, "2026-10-11"], [2, "2026-10-25"], [3, "2026-10-31"], [4, "2026-11-01"], [5, "2026-11-15"], [6, "2026-11-22"], [7, "2026-12-10"], [8, "2027-01-06"], [9, "2027-01-10"],
+  [10, "2027-01-17"], [11, "2027-01-24"], [12, "2027-01-31"], [13, "2027-02-21"], [14, "2027-02-28"], [15, "2027-03-07"], [16, "2027-03-14"], [17, "2027-04-04"], [18, "2027-04-11"],
+  [19, "2027-04-18"], [20, "2027-04-25"], [21, "2027-05-02"], [22, "2027-06-30"]];
+const semanaDe = f => (FIN.find(x => f <= x[1]) || FIN[FIN.length - 1])[0];
+const CIERRE = { 10: "2027-01-16", 11: "2027-01-22", 12: "2027-01-28", 13: "2027-02-20", 14: "2027-02-26", 15: "2027-03-06", 16: "2027-03-12", 17: "2027-04-02", 18: "2027-04-10", 19: "2027-04-16", 20: "2027-04-23", 21: "2027-05-01", 22: "2027-05-07" };
+
+const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: "S", grupo: null }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion }));
-const jornadas = D.jornadas.map(j => ({ n: j.n, fecha: j.fecha,
-  cierre: new Date((j.n === 8 ? D.jornadas.find(x => x.n === 9).fecha : j.fecha) + "T00:00:00+01:00").toISOString() }));
-const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5] }));
+const jornadas = FIN.map(([n, fin]) => {
+  const fecha = n >= 10 ? CIERRE[n] : D.jornadas.find(x => x.n === n).fecha;
+  return { n, fecha, fin, cierre: new Date((n === 8 ? D.jornadas.find(x => x.n === 9).fecha : fecha) + "T00:00:00+01:00").toISOString() };
+});
+const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5], semana: m[0] < 8 ? m[0] : semanaDe(m[1]) }));
 const resultados = [];
 for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +j, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] || "" });
+
+/* ---------- División de Honor de ejemplo ---------- */
+/* Los equipos son los reales; los jugadores, calendarios y resultados son INVENTADOS (semilla fija) solo para probar la demo. */
+(function honorDemo() {
+  const HO = window.HONOR; if (!HO) return;
+  const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const R = rng(2026);
+  const NM = ["Adrián", "Bruno", "Carlos", "David", "Enzo", "Fran", "Gonzalo", "Hugo", "Iván", "Jorge", "Koldo", "Luis", "Marcos", "Nacho", "Óscar", "Pablo", "Rubén", "Sergio", "Tomás", "Unai"];
+  const NF = ["Alba", "Berta", "Carla", "Diana", "Elena", "Faina", "Gema", "Helena", "Irene", "Julia", "Karla", "Laura", "Marta", "Noa", "Olga", "Paula", "Rocío", "Sara", "Tania", "Vera"];
+  const AP = ["Aguirre", "Barrios", "Cano", "Duarte", "Espino", "Ferrer", "Gallego", "Herrera", "Ibarra", "Jover", "Lozano", "Marín", "Navas", "Ortega", "Prieto", "Quiroga", "Rivas", "Soler", "Tejedor", "Uribe", "Vidal", "Zabala"];
+  const SAB = ["2026-09-26", "2026-10-03", "2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07", "2026-11-14", "2026-11-21", "2026-11-28", "2026-12-12", "2027-01-09", "2027-01-16", "2027-01-23", "2027-01-30", "2027-02-20", "2027-03-06", "2027-03-13", "2027-04-03", "2027-04-10", "2027-04-24", "2027-05-01", "2027-05-08"];
+  const ORD = [["A", "Y"], ["B", "X"], ["C", "Z"], ["A", "X"], ["C", "Y"], ["B", "Z"]];
+  const slug = t => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const res = {}, stat = {};
+  for (const g of HO.grupos) {
+    const ids = g.equipos.map(e => e.id), fuerza = {}, plant = {};
+    for (const e of g.equipos) {
+      equipos.push({ id: e.id, corto: e.corto, nombre: e.nombre, liga: g.sexo, categoria: "H", grupo: g.grupo });
+      fuerza[e.id] = 0.3 + R() * 0.4; plant[e.id] = [];
+      for (let k = 0; k < (g.sexo === "M" ? 4 : 3); k++) {
+        const nom = (g.sexo === "M" ? NM : NF)[Math.floor(R() * 20)] + " " + AP[Math.floor(R() * 22)] + " " + AP[Math.floor(R() * 22)];
+        const id = slug(nom + " " + e.id); plant[e.id].push(id); jugadores.push({ id, nombre: nom, equipo_id: e.id, valoracion: null });
+      }
+    }
+    const rondas = [], rot = ids.slice(); if (rot.length % 2) rot.push(null);
+    for (let r = 0; r < rot.length - 1; r++) {
+      const par = []; for (let i = 0; i < rot.length / 2; i++) { const a = rot[i], b = rot[rot.length - 1 - i]; if (a && b) par.push(r % 2 ? [b, a] : [a, b]); }
+      rondas.push(par); rot.splice(1, 0, rot.pop());
+    }
+    const calendario = rondas.concat(rondas.map(p => p.map(([a, b]) => [b, a])));
+    calendario.forEach((par, i) => {
+      const nom = i + 1, fecha = SAB[Math.min(i, 21)];
+      for (const [loc, vis] of par) {
+        let gl = null, gv = null;
+        if (nom <= 10) {
+          const localGana = R() < fuerza[loc] / (fuerza[loc] + fuerza[vis]), x = Math.floor(R() * 4);
+          gl = localGana ? 4 : x; gv = localGana ? x : 4;
+          const sg = [...Array(Math.min(gl, 3)).fill(true), ...Array(Math.min(gv, 3)).fill(false)];
+          if (gl === 4 && gv < 3) sg.push(true); else if (gv === 4 && gl < 3) sg.push(false);
+          sg.sort(() => R() - 0.5);
+          const pL = plant[loc].slice().sort(() => R() - 0.5), pV = plant[vis].slice().sort(() => R() - 0.5);
+          const L = { A: pL[0], B: pL[1], C: pL[2] }, V = { X: pV[0], Y: pV[1], Z: pV[2] }, sem = semanaDe(fecha);
+          sg.forEach((gana, k) => {
+            for (const [pid, ok] of [[L[ORD[k][0]], gana], [V[ORD[k][1]], !gana]]) {
+              if (!pid) continue;
+              const m = (res[sem] = res[sem] || {}), row = (m[pid] = m[pid] || [0, 0, ""]); row[0]++; row[1] += ok ? 1 : 0; row[2] += ok ? "G" : "P";
+              const t = (stat[pid] = stat[pid] || [0, 0]); t[0]++; t[1] += ok ? 1 : 0;
+            }
+          });
+        }
+        partidos.push({ jornada: nom, fecha, local: loc, visitante: vis, goles_local: gl, goles_visitante: gv, semana: semanaDe(fecha) });
+      }
+    });
+  }
+  for (const [sem, m] of Object.entries(res)) for (const [pid, v] of Object.entries(m)) resultados.push({ jornada: +sem, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] });
+  const hj = jugadores.filter(p => catEq(p.equipo_id) === "H"), tj = hj.reduce((a, p) => a + (stat[p.id] || [0, 0])[0], 0), tg = hj.reduce((a, p) => a + (stat[p.id] || [0, 0])[1], 0), mu = tj ? tg / tj : 0.5;
+  const raw = hj.map(p => { const [j, g] = stat[p.id] || [0, 0]; return (g + 8 * mu) / (j + 8); }), lo = Math.min(...raw), hi = Math.max(...raw);
+  hj.forEach((p, i) => { p.valoracion = hi > lo ? Math.round(100 * (raw[i] - lo) / (hi - lo)) : 50; });
+})();
 
 const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
@@ -27,11 +98,12 @@ function semilla() {
   db.salas.push({ id: "s-demo", nombre: "Peña de prueba", codigo: "demo12345678", creado: new Date().toISOString() });
   db.usuarios["pedro@demo.es"] = { id: "u-pedro", pw: "demo1234" };
   db.perfiles.push({ id: "u-pedro", nombre: "Pedro (demo)", sala_id: "s-demo", es_admin: false });
-  const H = top.filter(p => liga(p.id) === "M").slice(10, 16), M = top.filter(p => liga(p.id) === "F").slice(0, 4);
-  [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id, precio_pagado: precioDe(p.valoracion || 0) }));
+  const sup = top.filter(p => catEq(p.equipo_id) === "S"), hon = jugadores.filter(p => catEq(p.equipo_id) === "H").sort((a, b) => b.valoracion - a.valoracion);
+  const H = [...sup.filter(p => liga(p.id) === "M").slice(10, 14), hon.find(p => liga(p.id) === "M")], M = [...sup.filter(p => liga(p.id) === "F").slice(0, 3), hon.find(p => liga(p.id) === "F")];
+  [...H, ...M].forEach(p => db.plant.push({ user_id: "u-pedro", jugador_id: p.id, precio_pagado: precioJ(p.id) }));
   const gas = db.plant.reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
-  [H[0], H[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
-  [M[0], M[1]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
+  [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
+  [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
   db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
   return db;
 }
@@ -72,7 +144,7 @@ const auth = {
 };
 
 /* ---------- Consultas ---------- */
-const equipoJugo = (n, eqId) => partidos.some(m => m.jornada === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
+const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && (m.local === eqId || m.visitante === eqId));
 function puntos() {
   if (!miSala()) return [];
   const o = {}, grupos = {};
@@ -86,13 +158,15 @@ function puntos() {
     const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
       const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id) }; });
     const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
-    const pts = info.filter(x => x.rol === "titular" || aus.has(x.liga)).reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
-    o[k] = { user_id: rows[0].user_id, nombre: pf.nombre, jornada: rows[0].jornada, puntos: pts };
+    const cuentan = info.filter(x => x.rol === "titular" || aus.has(x.liga));
+    const pts = cuentan.reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
+    const euros = Math.round(cuentan.reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? AJ.honor_puntos_pct : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
+    o[k] = { user_id: rows[0].user_id, nombre: pf.nombre, jornada: rows[0].jornada, puntos: pts, euros };
   }
   return Object.values(o);
 }
 function saldoDe(uid) {
-  const ing = puntos().filter(r => r.user_id === uid).reduce((t, r) => t + r.puntos, 0) * AJ.euros_por_punto;
+  const ing = puntos().filter(r => r.user_id === uid).reduce((t, r) => t + r.euros, 0);
   const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0);
   const per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
   return { saldo: AJ.dinero_inicial + ing - gas - per, ingresos: ing, gastado: gas, perdido: per };
@@ -118,6 +192,7 @@ class Q {
   delete() { this.op = "delete"; return this; }
   eq(k, v) { this.f.push([k, v]); return this; }
   order() { return this; } limit() { return this; }
+  range(a, b) { this.rg = [a, b]; return this; }
   maybeSingle() { this.single = true; return this; }
   then(res, rej) { return Promise.resolve().then(() => this.run()).then(res, rej); }
   filtrar(rows) { return rows.filter(r => this.f.every(([k, v]) => String(r[k]) === String(v))); }
@@ -127,6 +202,7 @@ class Q {
       const rows = leer(t); if (!rows) return E("No existe la tabla " + t);
       let out = this.filtrar(rows);
       if (this.cols !== "*") { const cs = this.cols.split(",").map(s => s.trim()); out = out.map(r => Object.fromEntries(cs.map(c => [c, r[c]]))); }
+      if (this.rg) out = out.slice(this.rg[0], this.rg[1] + 1);
       return this.single ? OK(out[0] || null) : OK(out);
     }
     if (this.op === "insert") {
@@ -147,7 +223,7 @@ class Q {
           if (db.plant.some(a => a.user_id === r.user_id && a.jugador_id === r.jugador_id)) return E("duplicate key value violates unique constraint");
           const eqN = (jugadores.find(p => p.id === r.jugador_id) || {}).equipo_id;
           if (db.plant.filter(a => a.user_id === r.user_id && (jugadores.find(p => p.id === a.jugador_id) || {}).equipo_id === eqN).length >= AJ.max_por_equipo) return E("Máximo " + AJ.max_por_equipo + " jugadores del mismo equipo en tu plantilla");
-          const precio = precioDe(valDe(r.jugador_id)), sd = saldoDe(r.user_id).saldo;
+          const precio = precioJ(r.jugador_id), sd = saldoDe(r.user_id).saldo;
           if (precio > sd) return E("No tienes dinero suficiente: cuesta " + precio + " € y tienes " + sd + " €");
           db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id, precio_pagado: precio });
         }
