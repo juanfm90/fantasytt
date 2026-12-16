@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fantasy Superdivisión</title>
+<title>Table Tenis Fantasy</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap">
@@ -399,7 +399,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 <body>
 <header class="top">
   <div class="wrap topin">
-    <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Fantasy Superdivisión</h1></div>
+    <div class="brand"><span class="ball" aria-hidden="true"></span><h1>Table Tenis Fantasy</h1></div>
     <details class="ajustes" id="ajustes">
       <summary aria-label="Ajustes y cuenta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.37.36.7.65.96.3.25.67.4 1.06.44H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.6Z"/></svg></summary>
       <div class="menu" id="menu"></div>
@@ -677,7 +677,7 @@ function renderHead() {
     : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la jornada " + INI() + ".";
   const item = (txt, v, extra) => h("button", { class: "item" + (extra || ""), type: "button", onclick: () => irA(v) }, h("span", {}, txt), h("span", { "aria-hidden": "true" }, "→"));
   menu.replaceChildren(...[
-    h("h2", {}, sesion && perfil ? perfil.nombre : "Fantasy Superdivisión"),
+    h("h2", {}, sesion && perfil ? perfil.nombre : "Table Tenis Fantasy"),
     sesion && perfil && sala ? h("div", { class: "quien" }, h("span", { class: "badge" }, "Sala: " + sala.nombre)) : null,
     h("p", { class: "sub" }, sub),
     item("Reglas", "reg"),
