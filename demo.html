@@ -803,6 +803,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && se
 
 /* ---------- Cabecera ---------- */
 function renderHead() {
+  if (vista === "mer") marcarOfertasVistas();
   const menu = $("#menu"), sub = !cargado ? "Conectando…" : errCarga ? "Sin conexión con la base de datos"
     : "Superdivisión y División de Honor 2026-27. El juego puntúa desde la " + wDe(INI()) + ".";
   const item = (txt, v, extra) => h("button", { class: "item" + (extra || ""), type: "button", onclick: () => irA(v) }, h("span", {}, txt), h("span", { "aria-hidden": "true" }, "→"));
@@ -814,7 +815,7 @@ function renderHead() {
     perfil && perfil.es_admin ? item("Administración", "adm") : null,
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, h("span", {}, "Salir"), h("span", { "aria-hidden": "true" }, "↗")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === vista)));
-  { const tm = document.querySelector('.tab[data-v="mer"]'), nOf = ofertasAjenas().length; if (tm) { let b = tm.querySelector(".nbadge"); if (nOf && !(perfil && perfil.es_admin)) { if (!b) { b = h("i", { class: "nbadge", title: "Jugadores a la venta en tu sala" }); tm.append(b); } b.textContent = String(nOf); } else if (b) b.remove(); } }
+  { const tm = document.querySelector('.tab[data-v="mer"]'), nOf = ofertasNuevas().length; if (tm) { let b = tm.querySelector(".nbadge"); if (nOf && !(perfil && perfil.es_admin)) { if (!b) { b = h("i", { class: "nbadge", title: "Jugadores a la venta en tu sala" }); tm.append(b); } b.textContent = String(nOf); } else if (b) b.remove(); } }
   renderAvisos();
 }
 document.addEventListener("click", e => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
@@ -1275,6 +1276,11 @@ async function comprarOferta(o) {
   const p = pj.get(o.jugador_id); toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio)); render();
 }
 const ofertasAjenas = () => sesion ? ofertas.filter(o => o.vendedor_id !== sesion.user.id) : [];
+/* El contador de la pestaña Mercado solo cuenta ofertas que aún no has visto: al abrir Mercado se limpia. */
+const claveOfertas = () => "fantasy-ofertas-vistas-" + (sesion ? sesion.user.id : "");
+const ofertasVistas = () => { try { return new Set(JSON.parse(localStorage.getItem(claveOfertas()) || "[]")); } catch (e) { return new Set(); } };
+const ofertasNuevas = () => { const v = ofertasVistas(); return ofertasAjenas().filter(o => !v.has(o.id)); };
+const marcarOfertasVistas = () => { if (!sesion) return; try { localStorage.setItem(claveOfertas(), JSON.stringify(ofertasAjenas().map(o => o.id))); } catch (e) {} };
 /* Jugadores que otros entrenadores de tu sala han puesto en venta: se compran desde aquí, sin buscarlos en el listado. */
 function panelOfertas(lleno) {
   if (!DINERO() || !sesion || !perfil || perfil.es_admin) return null;
