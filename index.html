@@ -1205,7 +1205,7 @@ function vistaAli() {
       h("div", {}, h("h2", {}, wDe(n)),
         h("div", { class: "row" }, h("span", { class: "pill " + (!cierr ? "open" : "done") }, estado), h("span", { class: "muted" }, rangoJ(j))))),
     entrenador(),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, !cierr ? "Tu alineación de la " + wDe(n) + ". Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente." : actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
+    !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
     h("div", { style: "margin:12px 0" }, chips), cancha,
     h("div", { class: "row", style: "margin-top:12px" },
       h("span", { class: "muted" }, "Plantilla: " + plant.length + " de " + MAXP() + " jugadores"),
