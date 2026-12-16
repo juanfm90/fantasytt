@@ -112,3 +112,11 @@ Un jugador solo puede estar en la plantilla de un entrenador de cada sala (`supa
 
 ## Avisos (campana)
 `supabase/17_avisos.sql` (después del 16) crea la tabla `avisos` y la función `sincronizar_avisos()`. La app la llama al entrar, al cambiar de pestaña y al volver a la página. Es idempotente (clave única por usuario y aviso) y genera: nueva tanda de liberación (durante una semana), puja ganada / perdida / sin plaza, cierre de jornada en menos de 24 h o 3 h con la alineación incompleta, y resultados de las últimas jornadas. Sin el SQL la campana simplemente no aparece con avisos y el resto de la web funciona.
+
+## Traspasos entre entrenadores
+`supabase/18_traspasos.sql` (después del 17). En **Mercado**, debajo de las subastas, el módulo "Mercado entre entrenadores" muestra los jugadores que otros de tu sala han puesto a la venta (con botón Comprar en dos pasos) y la lista de tus jugadores, cada uno con un precio y el botón "Poner en venta" (o "Retirar" si ya está ofrecido). Reglas:
+- Precio fijo entre la mitad y el triple del valor del jugador (evita regalos y pasar dinero entre amigos). El primero que paga se lo queda.
+- Compra: hay que tener dinero, hueco en la plantilla y no pasar el tope por equipo. Si algo falla, no pasa nada (todo ocurre en una transacción).
+- El vendedor cobra el precio completo (se apunta en `ventas` como pérdida = lo que pagó − precio, que puede ser negativa) y recibe un aviso en la campana. El jugador sale de sus alineaciones abiertas; las jornadas cerradas conservan su historial.
+- La exclusividad por sala se mantiene (el jugador pasa de un dueño a otro). Si el vendedor lo vende al banco, la oferta se retira sola.
+- Las ofertas son visibles solo para la sala del vendedor (se leen con `ofertas_sala()`; la tabla no es accesible directamente).

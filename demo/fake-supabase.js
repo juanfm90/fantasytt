@@ -3,7 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v8";
+const D = window.DATOS, KEY = "fantasy-demo-db-v9";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -94,7 +94,7 @@ for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object
 const liga = pid => { const j = jugadores.find(x => x.id === pid); const e = j && equipos.find(x => x.id === j.equipo_id); return e ? e.liga : "M"; };
 function semilla() {
   const top = jugadores.slice().sort((a, b) => (resultados.filter(r => r.jugador_id === b.id).reduce((s, r) => s + r.ganados, 0)) - (resultados.filter(r => r.jugador_id === a.id).reduce((s, r) => s + r.ganados, 0)));
-  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [], ventas: [], avisos: [] };
+  const db = { sesion: null, usuarios: {}, perfiles: [], salas: [], ali: [], plant: [], ventas: [], avisos: [], ofertas: [] };
   db.usuarios["admin@demo.es"] = { id: "u-admin", pw: "admin123" };
   db.perfiles.push({ id: "u-admin", nombre: "Admin", sala_id: null, es_admin: true });
   db.salas.push({ id: "s-demo", nombre: "Peña de prueba", codigo: "demo12345678", creado: new Date().toISOString() });
@@ -117,6 +117,7 @@ function semilla() {
     let id = "u-lucia"; if (i) { id = "u-c" + i; db.perfiles.push({ id, nombre: nom, sala_id: "s-demo", es_admin: false }); }
     [sm[(i * 3 + 20) % sm.length], sm[(i * 3 + 21) % sm.length], sf[(i * 2 + 12) % sf.length], sf[(i * 2 + 13) % sf.length]].forEach((p, k) => db.ali.push({ user_id: id, jornada: 8, jugador_id: p.id, rol: "titular", capitan: k === 0 }));
   });
+  { const pl = db.plant.find(r => r.user_id === "u-lucia"), sd = db.salas[0]; if (pl && sd) db.ofertas.push({ id: 1, sala_id: sd.id, vendedor: "u-lucia", jugador_id: pl.jugador_id, precio: Math.round(precioJ(pl.jugador_id) * 1.1 / 100) * 100, estado: "activa", creada: Date.now() - 36e5 }); }   // solo demo
   return db;
 }
 let db;
@@ -357,6 +358,33 @@ async function rpc(fn, a = {}) {
     for (const j of jornadas.filter(x => x.n >= AJ.jornada_inicio)) { const c = new Date(j.cierre).getTime(), tit = db.ali.filter(a => a.user_id === uid && a.jornada === j.n && a.rol === "titular").length;
       if (c > t && c <= t + 864e5 && tit < 4) { const corto = c <= t + 3 * 36e5; nuevo((corto ? "cierre3-" : "cierre24-") + j.n, "cierre", "Cierra la jornada " + j.n + (corto ? " en menos de 3 horas" : " en menos de 24 horas"), "Tu alineación tiene " + tit + " de 4 titulares. Complétala antes del cierre."); } }
     for (const r of puntos().filter(x => x.user_id === uid)) { const c = new Date(jornadas.find(x => x.n === r.jornada).cierre).getTime(); if (c > t - 14 * 864e5) nuevo("res-" + r.jornada, "resultados", "Resultados de la jornada " + r.jornada, "Sumaste " + r.puntos + " puntos" + (r.euros > 0 ? " y ganaste " + eu(r.euros) + " para fichar" : "") + ".", c); }
+    guardar(); return OK(null);
+  }
+  if (fn === "ofertas_sala") return !yoId() || !miSala() ? OK([]) : OK(db.ofertas.filter(o => o.estado === "activa" && o.sala_id === miSala()).sort((x, y) => y.creada - x.creada).map(o => ({ id: o.id, jugador_id: o.jugador_id, precio: o.precio, vendedor_id: o.vendedor, vendedor: (db.perfiles.find(x => x.id === o.vendedor) || {}).nombre, creada: new Date(o.creada).toISOString() })));
+  if (fn === "ofrecer_jugador") {
+    if (!yoId()) return E("Inicia sesión"); if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar"); if (esAdmin()) return E("La cuenta de administrador no hace traspasos");
+    if (!db.plant.some(x => x.user_id === yoId() && x.jugador_id === a.p_jugador)) return E("Ese jugador no está en tu plantilla");
+    const n = precioJ(a.p_jugador), min = Math.ceil(n / 2), max = n * 3, pr = a.p_precio;
+    if (!(pr >= min && pr <= max)) return E("El precio tiene que estar entre " + min + " € y " + max + " € (de la mitad al triple de su valor)");
+    const of = db.ofertas.find(o => o.vendedor === yoId() && o.jugador_id === a.p_jugador && o.estado === "activa");
+    if (of) { of.precio = pr; of.creada = Date.now(); } else db.ofertas.push({ id: db.ofertas.length + 1, sala_id: miSala(), vendedor: yoId(), jugador_id: a.p_jugador, precio: pr, estado: "activa", creada: Date.now() });
+    guardar(); return OK(null);
+  }
+  if (fn === "retirar_oferta") { db.ofertas.filter(o => o.vendedor === yoId() && o.jugador_id === a.p_jugador && o.estado === "activa").forEach(o => { o.estado = "retirada"; }); guardar(); return OK(null); }
+  if (fn === "comprar_jugador") {
+    if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no hace traspasos");
+    const o = db.ofertas.find(x => x.id === a.p_oferta);
+    if (!o || o.estado !== "activa" || o.sala_id !== miSala()) return E("Esa oferta ya no está disponible");
+    if (o.vendedor === yoId()) return E("No puedes comprar a tu propio jugador");
+    const fila = db.plant.find(x => x.user_id === o.vendedor && x.jugador_id === o.jugador_id); if (!fila) return E("Esa oferta ya no está disponible");
+    const disp = saldoDe(yoId()).saldo; if (o.precio > disp) return E("No tienes dinero suficiente: cuesta " + o.precio + " € y tienes " + disp + " €");
+    db.plant = db.plant.filter(x => x !== fila);
+    const m = puedeTener(yoId(), o.jugador_id); if (m) { db.plant.push(fila); return E(m); }
+    db.ventas.push({ user_id: o.vendedor, jugador_id: o.jugador_id, perdida: fila.precio_pagado - o.precio });
+    db.ali = db.ali.filter(x => !(x.user_id === o.vendedor && x.jugador_id === o.jugador_id && !cerrada(x.jornada)));
+    db.plant.push({ user_id: yoId(), jugador_id: o.jugador_id, precio_pagado: o.precio }); o.estado = "vendida"; o.comprador = yoId();
+    const nom = (jugadores.find(z => z.id === o.jugador_id) || {}).nombre, comp = yo().nombre;
+    db.avisos.push({ id: db.avisos.length + 1, user_id: o.vendedor, clave: "traspaso-" + o.id, tipo: "traspaso", titulo: "Has vendido a " + nom, texto: comp + " ha pagado " + String(o.precio).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " € por él. El dinero ya está en tu saldo.", creado: Date.now(), leido: false });
     guardar(); return OK(null);
   }
   if (fn === "mercado_estado") {
