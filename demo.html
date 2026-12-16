@@ -416,6 +416,7 @@ let mis = {};          // mis[jornada] = [{id, rol}]  (rol: titular | reserva)
 let plant = [];        // ids de jugadores de mi plantilla
 let clasif = [];       // filas de puntos_usuario
 let mercadoAbierto = false;
+let miembros = [];     // ids de los miembros de mi sala
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let confVenta = null;  // jugador pendiente de confirmar venta
@@ -532,6 +533,7 @@ async function cargarPrivado() {
   mis = {};
   for (const r of a.data) (mis[r.jornada] = mis[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
   clasif = c.data;
+  await refrescarClasif();
 }
 async function cargarSaldo() {
   if (!DINERO()) { dinero = null; return; }
@@ -541,6 +543,11 @@ async function cargarSaldo() {
 async function refrescarClasif() {
   const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos");
   if (!c.error) clasif = c.data;
+  // Miembros de mi sala (incluye a quien aún no tiene puntos), para calcular mi posición.
+  if (perfil && perfil.sala_id) {
+    const m = await sb.from("perfiles").select("id").eq("sala_id", perfil.sala_id);
+    if (!m.error) miembros = m.data.map(x => x.id);
+  }
 }
 
 /* ---------- Cabecera ---------- */
@@ -725,8 +732,10 @@ const SVG_ENTRENADOR = `<svg viewBox="0 0 120 130" aria-hidden="true">
 </svg>`;
 function entrenador() {
   const por = new Map();
+  const uid = sesion ? sesion.user.id : null;
+  for (const id of miembros) por.set(id, 0);
   for (const r of clasif) por.set(r.user_id, (por.get(r.user_id) || 0) + Number(r.puntos));
-  const uid = sesion ? sesion.user.id : null, mios = por.get(uid) || 0;
+  const mios = por.get(uid) || 0;
   if (uid && !por.has(uid)) por.set(uid, 0);
   const pos = 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = Math.max(por.size, 1);
   const jugadas = jornadasJuego().filter(j => tieneRes(j.n)).map(j => j.n), ult = jugadas.length ? jugadas[jugadas.length - 1] : null;
@@ -738,7 +747,7 @@ function entrenador() {
       h("div", { class: "id" }, h("span", { class: "rol" }, "Entrenador"), h("strong", {}, perfil ? perfil.nombre : ""), h("small", {}, sala ? "Sala " + sala.nombre : ""))),
     h("div", { class: "datos" },
       DINERO() && dinero ? dato("Dinero disponible", eur(dinero.saldo), eur(dinero.ingresos) + " ganados con puntos", "verde") : null,
-      dato("Posición en la sala", mios || por.size > 1 ? pos + "º" : "–", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
+      dato("Posición en la sala", pos + "º", "de " + total + (total === 1 ? " entrenador" : " entrenadores")),
       dato("Puntos totales", String(mios), ult ? (ult === INI() ? "en la J" + ult : "de la J" + INI() + " a la J" + ult) : "desde la J" + INI()),
       dato("Plantilla", plant.length + " de " + MAXP(), valorPlantilla != null ? "valor " + eur(valorPlantilla) : null)),
     h("div", { class: "medallas" }, h("span", { class: "lab" }, "Medallas"),
@@ -1048,7 +1057,7 @@ function render() {
 $("#tabs").onclick = async e => {
   const b = e.target.closest(".tab"); if (!b) return;
   vista = b.dataset.v; render();
-  if (vista === "cla" && sesion && perfil && perfil.sala_id) { await refrescarClasif(); if (vista === "cla") render(); }
+  if ((vista === "cla" || vista === "ali") && sesion && perfil && perfil.sala_id) { const v = vista; await refrescarClasif(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
