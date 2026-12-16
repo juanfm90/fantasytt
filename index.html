@@ -245,6 +245,13 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .coste small{font-weight:600;font-size:.7rem;opacity:.85}
 .carta .strip.hueco{visibility:hidden}
 .carta.apagada{opacity:.5;filter:grayscale(.55)}
+.carta.fichada,.carta.fichada.oro,.carta.fichada.plata,.carta.fichada.bronce,.carta.fichada.azul{--ln:rgba(60,50,30,.3);background:linear-gradient(165deg,#ebe8df,#c4bfb2)}
+.carta.fichada>*:not(.sello){opacity:.55;filter:grayscale(.8)}
+.carta .sello{position:absolute;left:50%;top:57%;z-index:3;transform:translate(-50%,-50%) rotate(-17deg);pointer-events:none;white-space:nowrap;
+ font:900 1.6rem/1 var(--font);font-stretch:112%;letter-spacing:.08em;color:#e0161b;padding:.1em .35em;border:3px solid #e0161b;border-radius:6px;
+ background:rgba(255,255,255,.62);text-shadow:0 0 2px #fff,0 0 5px #fff;box-shadow:0 0 0 2px rgba(255,255,255,.7),0 3px 8px rgba(0,0,0,.35);animation:sello .35s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes sello{from{transform:translate(-50%,-50%) rotate(-17deg) scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.carta .sello{animation:none}}
 .carta .coste.rojo{color:#b3141c;background:rgba(255,255,255,.8)}
 .carta.azul .coste{background:rgba(255,255,255,.14)}
 .reporte .rep-cab{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:10px}
@@ -776,7 +783,7 @@ async function copiar(n) {
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, val), h("span", {}, lab));
-  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.botonCap ? " tienecap" : "") + (v >= 100 ? " v3" : "") + (o.apagada ? " apagada" : ""), "data-nivel": niv },
+  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.botonCap ? " tienecap" : "") + (v >= 100 ? " v3" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : ""), "data-nivel": niv },
     h("div", { class: "cab2" },
       h("div", { class: "izq" },
         h("div", { class: "vr" }, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] }, String(v)), iconoRacha(id)),
@@ -790,7 +797,8 @@ function carta(id, o = {}) {
     o.coste ? h("div", { class: "coste" + (o.apagada ? " rojo" : "") }, o.coste) : null,
     o.esCap ? h("span", { class: "cinta" }, "Capitán · puntos ×2") : null,
     o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, "\u00a0") : null,
-    o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null);
+    o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null,
+    o.fichada ? h("span", { class: "sello", "aria-hidden": "true" }, "FICHADO") : null);
 }
 
 /* ---------- Entrenador: resumen global de tu equipo ---------- */
@@ -978,7 +986,7 @@ function vistaMer() {
     lst.replaceChildren(...(rows.length ? rows.slice(0, 80).map(({ p }) => {
       const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0;
       const dueno = ocupados[p.id];
-      return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0 || !!dueno,
+      return carta(p.id, { reservaNota: true, coste: DINERO() ? h("span", {}, eur(precio)) : null, apagada: falta > 0, fichada: !!dueno,
         nota: dueno ? h("span", { class: "stop" }, "Fichado por " + dueno) : tope ? h("span", { class: "stop" }, "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id)) : null,
         acc: [h("button", { class: "fichar", type: "button", disabled: lleno || busy || tope || falta > 0 || !!dueno, onclick: () => fichar(p.id) }, dueno ? "Ocupado" : "Fichar")] });
     }) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
