@@ -212,9 +212,23 @@ def cargar_honor():
 
 
 def descargar_pagina(url, cache, nombre):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (fantasy-superdivision)"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        txt = r.read().decode("utf-8", "replace")
+    """Descarga la página de resultados (3 intentos, 90 s cada uno). Si no hay forma, usa datos/paginas/<nombre> si existe."""
+    local = os.path.join(RAIZ, "datos", "paginas", nombre)
+    ultimo = None
+    for intento in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+                                                       "Accept": "text/html,*/*", "Accept-Language": "es-ES,es;q=0.9"})
+            with urllib.request.urlopen(req, timeout=90) as r:
+                txt = r.read().decode("utf-8", "replace")
+            break
+        except Exception as e:
+            ultimo = e; time.sleep(5 * (intento + 1))
+    else:
+        if os.path.exists(local):
+            print(f"aviso: {nombre} no se pudo descargar ({ultimo}); se usa la copia de datos/paginas/")
+            return open(local, encoding="utf-8").read()
+        raise ultimo
     if cache:
         os.makedirs(cache, exist_ok=True)
         open(os.path.join(cache, nombre), "w", encoding="utf-8").write(txt)
