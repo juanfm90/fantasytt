@@ -866,8 +866,9 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .ev-nom{display:grid;min-width:0;font:700 .92rem var(--font);overflow-wrap:anywhere}.ev-nom small{font:600 .68rem var(--font);opacity:.7}
 .ev-caja{position:relative;width:32px;height:32px;border:2px solid currentColor;border-radius:3px;background:#fff}
 .ev-x{position:absolute;inset:-3px;display:block}.ev-x svg{width:100%;height:100%;overflow:visible}
-.ev-x path{fill:none;stroke:#1a2fa8;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:30;stroke-dashoffset:0;animation:evTrazo .28s ease-out}
-.ev-x .x2{animation-delay:.12s;animation-fill-mode:backwards}
+.ev-x path{fill:none;stroke:#1a2fa8;stroke-width:3.2;stroke-linecap:round}
+.ev-x.nuevo path{stroke-dasharray:30;stroke-dashoffset:0;animation:evTrazo .28s ease-out}
+.ev-x.nuevo .x2{animation-delay:.12s;animation-fill-mode:backwards}
 @keyframes evTrazo{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
 .ev-lin.gana .ev-nom{color:#0f7a42}.ev-lin.pierde{opacity:.55}
 .despliega{animation:evDespliega .75s cubic-bezier(.2,.8,.25,1) both;transform-origin:50% 0}
@@ -1315,7 +1316,7 @@ function abrirEvento(t, sem) {
   if (!porra || !porra.actual) { abrirModal("Eventos de la semana", ["Todavía no hay quiniela ni apuesta esta semana. Aparecerán cuando haya partidos disponibles."]); return; }
   const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = t === "quiniela";
-  let verAnt = !!sem, borr = {}, apGan = null, apImp = "", conf = false, ocupado = false, recien = false, intro = null;
+  let verAnt = !!sem, borr = {}, apGan = null, apImp = "", conf = false, ocupado = false, recien = false, intro = null, animaBol = true, ultimo = null;   // animaBol: el boleto solo se despliega la primera vez; ultimo: la casilla recién marcada
   const cuerpo = h("div", { class: "ev-cuerpo" }), pie = h("div", { class: "sob-pie" });
   const ev = () => verAnt ? porra.anterior : porra.actual;
   const eqN = id => { const e = eq.get(id); return e ? e.corto : id; };
@@ -1324,11 +1325,11 @@ function abrirEvento(t, sem) {
   const refrescar = async () => { await Promise.all([cargarPorra(), cargarSaldo()]); renderHead(); if (vista === "ali" || vista === "mer") render(); pinta(); };
   const hacer = async fn => { if (ocupado) return; ocupado = true; pinta(); try { const r = await fn(); if (r && r.error) { toast(r.error.message || "No se pudo completar"); } else recien = true; } catch (e) { toast(msg(e)); } ocupado = false; await refrescar(); };
   const sello = (txt, cls) => h("span", { class: "ev-sello " + (cls || "") + (recien ? " nuevo" : ""), "aria-hidden": "true" }, txt);
-  const marcaX = () => { const s = h("span", { class: "ev-x", "aria-hidden": "true" }); s.innerHTML = ICO_X; return s; };
+  const marcaX = nuevo => { const s = h("span", { class: "ev-x" + (nuevo ? " nuevo" : ""), "aria-hidden": "true" }); s.innerHTML = ICO_X; return s; };
   const lado = (m, k, sel, accion, extra) => {
     const id = k === "L" ? m.local : m.visitante, ganó = m.res === k;
     return h("button", { type: "button", class: "ev-lin" + (sel ? " sel" : "") + (m.res ? (ganó ? " gana" : m.res === "E" ? "" : " pierde") : ""), disabled: !accion, "aria-pressed": String(!!sel), "aria-label": (k === "L" ? "Gana " : "Gana ") + eqN(id), onclick: accion || null },
-      h("span", { class: "ev-num" }, k === "L" ? "1" : "2"), escudo(id), h("span", { class: "ev-nom" }, eqN(id), extra ? h("small", {}, extra) : null), h("span", { class: "ev-caja" }, sel ? marcaX() : null));
+      h("span", { class: "ev-num" }, k === "L" ? "1" : "2"), escudo(id), h("span", { class: "ev-nom" }, eqN(id), extra ? h("small", {}, extra) : null), h("span", { class: "ev-caja" }, sel ? marcaX(ultimo === m.jornada + m.local + k) : null));
   };
   const cabecera = (e, tit, sub) => h("div", { class: "bol-cab" }, h("strong", {}, tit), h("span", {}, sub));
   const infoPart = m => m.res ? (m.gl + " - " + m.gv + (m.res === "E" ? " · empate" : " · final")) : nombreDia(m.fecha);
@@ -1340,7 +1341,7 @@ function abrirEvento(t, sem) {
     const filas = lista.map((m, i) => { const k = m.jornada + m.local, mi = e.enviada ? m.pick : borr[k], ac = m.res && m.pick ? m.res === m.pick : null;
       return h("div", { class: "bq-fila" + (ac === true ? " ok" : ac === false ? " ko" : "") },
         h("span", { class: "bq-n" }, String(i + 1)),
-        h("div", { class: "bq-par" }, lado(m, "L", mi === "L", abierta ? () => { borr[k] = "L"; conf = false; pinta(); } : null), lado(m, "V", mi === "V", abierta ? () => { borr[k] = "V"; conf = false; pinta(); } : null)),
+        h("div", { class: "bq-par" }, lado(m, "L", mi === "L", abierta ? () => { borr[k] = "L"; ultimo = k + "L"; conf = false; pinta(); } : null), lado(m, "V", mi === "V", abierta ? () => { borr[k] = "V"; ultimo = k + "V"; conf = false; pinta(); } : null)),
         h("span", { class: "bq-info" }, infoPart(m) + (ac === true ? " · ✔ +" + eur(premio) : ac === false ? " · ✘" : "")));
     });
     let pieB;
@@ -1348,7 +1349,7 @@ function abrirEvento(t, sem) {
     else if (e.enviada) pieB = h("p", { class: "bol-nota" }, e.cerrada ? (e.aciertos ? "Has acertado " + e.aciertos + " de " + e.quiniela.length + ": " + eur(e.premio) + " para tu cuenta." : "Esta vez no hubo aciertos.") : "Boleto enviado. El dinero llega cuando haya resultados.");
     else pieB = h("p", { class: "bol-nota" }, "No enviaste tu quiniela de esta semana.");
     const sq = e.sala_quiniela && e.sala_quiniela.length ? h("div", { class: "bol-sala" }, h("b", {}, "Aciertos de tu sala"), e.sala_quiniela.map(x => h("span", {}, x.nombre, h("i", {}, String(x.aciertos))))) : null;
-    return h("div", { class: "bol bol-q" + (reducido ? "" : " despliega") },
+    return h("div", { class: "bol bol-q" + (reducido || !animaBol ? "" : " despliega") },
       cabecera(e, "LA QUINIELA", wDe(e.semana)), h("div", { class: "bol-sub" }, h("span", {}, "1 = gana el local · 2 = gana el visitante"), h("span", {}, eur(premio) + " por acierto")),
       h("div", { class: "bq-filas" }, filas), pieB, sq,
       e.enviada ? sello(e.cerrada ? (e.aciertos ? "+" + eur(e.premio) : "SIN PREMIO") : "SELLADO", e.cerrada && e.aciertos ? "verde" : "") : null);
@@ -1361,7 +1362,7 @@ function abrirEvento(t, sem) {
     const botes = { L: m.bote_l, V: m.bote_v }, nom = k => eqN(k === "L" ? m.local : m.visitante);
     const estim = abierta && apGan && imp >= min ? (() => { const mio = botes[apGan] + imp, otro = botes[apGan === "L" ? "V" : "L"]; return otro > 0 ? imp + Math.floor(imp * otro / mio) : imp; })() : null;
     const aviso = abierta && imp >= min && hayCoste(e.semana) ? (() => { const coste = (mis[e.semana] || []).filter(x => x.rol === "titular").reduce((s, x) => s + costeJug(x.id, e.semana), 0); return saldo - imp - coste < 0 ? "Con esta apuesta no te quedaría dinero para la convocatoria de esta semana (" + eur(coste) + ") y la semana no puntuaría." : null; })() : null;
-    const la = k => lado(m, k, mia ? mia.ganador === k : apGan === k, abierta ? () => { apGan = k; conf = false; pinta(); } : null, botes[k] ? eur(botes[k]) + " en juego" : "sin apuestas");
+    const la = k => lado(m, k, mia ? mia.ganador === k : apGan === k, abierta ? () => { apGan = k; ultimo = m.jornada + m.local + k; conf = false; pinta(); } : null, botes[k] ? eur(botes[k]) + " en juego" : "sin apuestas");
     const cuerpoA = [cabecera(e, "BOLETO DE APUESTA", wDe(e.semana)),
       h("div", { class: "ba-lin" }, h("span", {}, "SIMPLE · " + nombreDia(m.fecha)), h("span", {}, "Nº " + String(1000 + (m.local || "").length * 37 + e.semana * 11))),
       h("div", { class: "ba-sep" }), h("div", { class: "ba-par" }, la("L"), la("V")), h("div", { class: "ba-sep" })];
@@ -1382,7 +1383,7 @@ function abrirEvento(t, sem) {
     if (m.apuestas && m.apuestas.length) cuerpoA.push(h("div", { class: "ba-sep" }), h("div", { class: "bol-sala" }, h("b", {}, "Apuestas de tu sala"), m.apuestas.map(x => h("span", {}, x.nombre + " · " + eur(x.importe) + " a " + nom(x.ganador), h("i", {}, x.pago == null ? "" : x.pago > x.importe ? "+" + eur(x.pago - x.importe) : x.pago === x.importe ? "devuelta" : "perdida")))));
     cuerpoA.push(h("div", { class: "ba-barras", "aria-hidden": "true" }));
     if (mia) cuerpoA.push(sello(mia.pago == null ? "APOSTADO" : mia.pago > mia.importe ? "GANADA" : mia.pago === mia.importe ? "DEVUELTA" : "PERDIDA", mia.pago > mia.importe ? "verde" : mia.pago === 0 ? "rojo" : ""));
-    return h("div", { class: "bol bol-a" + (reducido ? "" : " imprime") }, cuerpoA);
+    return h("div", { class: "bol bol-a" + (reducido || !animaBol ? "" : " imprime") }, cuerpoA);
   };
 
   const botonera = () => {
@@ -1395,7 +1396,7 @@ function abrirEvento(t, sem) {
       btns.push(h("button", { id: "pr-bet", type: "button", class: "btn primary", disabled: ocupado || !(apGan && imp >= min && imp <= saldo), onclick: () => { if (!conf) { conf = true; pinta(); return; } hacer(() => sb.rpc("apostar", { p_semana: e.semana, p_ganador: apGan, p_importe: imp })); } },
         conf ? "¿Seguro? No se podrá cambiar · Apostar " + eur(imp) : !apGan ? "Elige un equipo" : imp < min ? "Mínimo " + eur(min) : imp > saldo ? "No tienes tanto dinero" : "Apostar " + eur(imp))); }
     const ant = porra.anterior, hayAnt = ant && (q ? ant.enviada : ant.apuesta && ant.apuesta.mia);
-    if (hayAnt) btns.unshift(h("button", { type: "button", class: "btn", onclick: () => { verAnt = !verAnt; conf = false; recien = false; pinta(); } }, verAnt ? "Esta semana" : "Semana anterior"));
+    if (hayAnt) btns.unshift(h("button", { type: "button", class: "btn", onclick: () => { verAnt = !verAnt; conf = false; recien = false; animaBol = true; pinta(); } }, verAnt ? "Esta semana" : "Semana anterior"));
     btns.push(h("button", { type: "button", class: "btn" + (btns.length ? "" : " primary"), onclick: cerrar }, "Cerrar"));
     pie.replaceChildren(...btns);
   };
@@ -1410,11 +1411,11 @@ function abrirEvento(t, sem) {
       el.innerHTML = svgBoleto(t);
       for (let i = 0; i < 5; i++) el.append(h("i", { class: "sb-chispa c" + i, "aria-hidden": "true" }, "✦"));
       el.append(h("em", { class: "sb-toca" }, "Toca para rellenarla"));
-      el.onclick = () => { el.classList.add("abre"); el.disabled = true; setTimeout(() => { intro = false; pinta(); if (navigator.vibrate) try { navigator.vibrate(20); } catch (x) {} }, reducido ? 0 : 1000); };
+      el.onclick = () => { el.classList.add("abre"); el.disabled = true; setTimeout(() => { intro = false; animaBol = true; pinta(); if (navigator.vibrate) try { navigator.vibrate(20); } catch (x) {} }, reducido ? 0 : 1000); };
       cuerpo.replaceChildren(h("div", { class: "sob-fila" }, el)); intro = null; pie.replaceChildren(h("button", { type: "button", class: "btn", onclick: cerrar }, "Más tarde"));
       return;
     }
-    cuerpo.replaceChildren(q ? boletoQ(e) : boletoA(e)); botonera(); recien = false;
+    cuerpo.replaceChildren(q ? boletoQ(e) : boletoA(e)); botonera(); recien = false; animaBol = false; ultimo = null;
     if (foco) { const i = $("#pr-imp"); if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (x) {} } }
   };
   const cab = h("div", { class: "sob-cab" });
