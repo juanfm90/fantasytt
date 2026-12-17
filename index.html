@@ -477,12 +477,17 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .fr-pos{flex:none;width:26px;text-align:center;font:800 1rem var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
 .fr-av{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#14442F;display:grid;place-items:center;font:800 .9rem var(--font)}
 .fr-nm{flex:1;min-width:0;display:grid}.fr-nm b{font:800 .95rem/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr-nm b small{color:var(--accent);font-weight:700}.fr-nm>small{font:500 .74rem/1.35 var(--font);color:var(--muted)}
-.ent-fila{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 12px;min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:left}
-button.ent-fila{cursor:pointer}button.ent-fila:hover{border-color:var(--accent)}button.ent-fila:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.ent-fila.fijo{background:transparent}
-.ent-ic{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.ent-ins{display:inline-grid;place-items:center;flex:0 0 var(--t,44px);width:var(--t,44px);height:var(--t,44px);border-radius:50%;color:#10271f;background:var(--c);background:radial-gradient(circle at 32% 26%,#fff8 0,#fff0 46%),var(--c);box-shadow:0 0 0 2px #0006 inset,0 2px 8px #0005}
+.ent-ins svg{width:68%;height:68%}
+.ent-ins.vacia{background:transparent;color:var(--muted);box-shadow:none;border:2px dashed var(--line)}
+.ent-fila{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:8px 12px;min-height:62px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:left}
+.ent-fila.on{border-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 26%,var(--surface)),var(--surface) 78%);box-shadow:0 0 0 1px var(--c) inset,0 0 18px color-mix(in srgb,var(--c) 28%,transparent)}
+button.ent-fila{cursor:pointer}button.ent-fila:hover{border-color:var(--accent)}button.ent-fila.on:hover{border-color:var(--c)}button.ent-fila:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ent-tx{display:grid;min-width:0;flex:1;gap:1px}.ent-tx small{font:600 .68rem/1 var(--font);color:var(--muted)}
-.ent-tx b{font:700 .95rem/1.2 var(--font)}.ent-tx em{font:500 .78rem/1.3 var(--font);font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent-tx b{font:800 1rem/1.2 var(--font)}.ent-tx em{font:500 .78rem/1.3 var(--font);font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent-fila.on .ent-tx em{color:var(--fg)}
+.hoja-it.ent-it{align-items:center;gap:12px}.hoja-it.ent-it.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:0 0 0 1px var(--c) inset}
+.ent-ok{flex:none;align-self:center;padding:4px 9px;border-radius:99px;background:var(--c);color:#10271f;font:800 .7rem/1 var(--font)}
 .ali-coach{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font:500 .82rem/1.35 var(--font);color:var(--muted)}.ali-coach b{color:var(--fg)}
 .ent-cta{flex:none;font:700 .8rem/1 var(--font);color:var(--accent)}
 .act-sec{margin:22px 0 4px}
@@ -1005,13 +1010,26 @@ const capitanDe = n => ((mis[n] || []).find(x => x.cap && x.rol === "titular") |
 /* Entrenadores (supabase/27_entrenadores.sql): un bonus pasivo que eliges (gratis) y se arrastra de una semana a otra. */
 let entFilas = [], entOk = false;   // mis elecciones {jornada, entrenador, cambios}; entOk = el SQL está aplicado
 const ENTRENADORES = [
-  { id: "contable", nombre: "El Contable", ic: "tag", corto: "Convocatoria al 50 %", efecto: "El coste de convocatoria baja al 50 % (del 1 % al 0,5 % del precio de cada jugador)." },
-  { id: "capitan", nombre: "El Capitán de Hierro", ic: "crown", corto: "Tu capitán da ×2,5 al ganar", efecto: "El capitán da ×2,5 puntos al ganar, en lugar de ×2." },
-  { id: "ojeador", nombre: "El Ojeador", ic: "bank", corto: "Vendes al banco al 60 %", efecto: "Al vender al banco cobras el 60 % de lo que pagaste, en lugar del 50 %." },
-  { id: "cantera", nombre: "El Cantera", ic: "bench", corto: "Honor da un 25 % más de dinero", efecto: "División de Honor da un 25 % más del dinero obtenido: el 75 % del de Superdivisión, en lugar del 50 %." },
-  { id: "fisio", nombre: "El Fisio", ic: "heart", corto: "Tu suplente no tiene costes", efecto: "El suplente que sustituye a un titular no tiene costes de convocatoria." },
-  { id: "estratega", nombre: "El Estratega", ic: "swap", corto: "Tu suplente puntúa ×1,5", efecto: "El suplente que sustituye puntúa ×1,5 en caso de jugar." }
+  { id: "contable", nombre: "El Contable", color: "#2dd4bf", corto: "Convocatoria al 50 %", efecto: "El coste de convocatoria baja al 50 % (del 1 % al 0,5 % del precio de cada jugador).",
+    glifo: '<circle cx="12" cy="12" r="9"/><path d="M8.6 15.4l6.8-6.8"/><circle cx="9" cy="9" r="1.4" fill="currentColor"/><circle cx="15" cy="15" r="1.4" fill="currentColor"/>' },
+  { id: "capitan", nombre: "El Capitán de Hierro", color: "#f5b83d", corto: "Tu capitán da ×2,5 al ganar", efecto: "El capitán da ×2,5 puntos al ganar, en lugar de ×2.",
+    glifo: '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9.5-4.1-1.9-7-5.3-7-9.5V6z"/><path d="M12 8.2l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="currentColor"/>' },
+  { id: "ojeador", nombre: "El Ojeador", color: "#4cb3ff", corto: "Vendes al banco al 60 %", efecto: "Al vender al banco cobras el 60 % de lo que pagaste, en lugar del 50 %.",
+    glifo: '<circle cx="10.5" cy="10.5" r="5.8"/><path d="M15 15l5.2 5.2" stroke-width="2.8"/><path d="M8 9.2a3 3 0 0 1 2.6-1.6" stroke-width="1.6"/>' },
+  { id: "cantera", nombre: "El Cantera", color: "#a3e635", corto: "Honor da un 25 % más de dinero", efecto: "División de Honor da un 25 % más del dinero obtenido: el 75 % del de Superdivisión, en lugar del 50 %.",
+    glifo: '<path d="M12 20v-8M8 20h8"/><path d="M12 13.2c-4 0-6.2-2.2-6.2-5.6 3.8 0 6.2 1.9 6.2 5.6z" fill="currentColor"/><path d="M12 11c0-3.6 2.4-5.8 6.2-5.8 0 3.5-2.4 5.8-6.2 5.8z" fill="currentColor"/>' },
+  { id: "fisio", nombre: "El Fisio", color: "#ff7a7a", corto: "Tu suplente no tiene costes", efecto: "El suplente que sustituye a un titular no tiene costes de convocatoria.",
+    glifo: '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" fill="currentColor"/>' },
+  { id: "estratega", nombre: "El Estratega", color: "#b794ff", corto: "Tu suplente puntúa ×1,5", efecto: "El suplente que sustituye puntúa ×1,5 en caso de jugar.",
+    glifo: '<path d="M4 4l5 5M9 4L4 9"/><circle cx="17" cy="17" r="3.4"/><path d="M11 6.5c4.2 0 6 2 6 5.6" stroke-dasharray="2 2.4"/><path d="M14.6 10.8l2.4 2.6 2.4-2.6"/>' }
 ];
+/* Insignia de un entrenador: disco de su color con un dibujo propio, para reconocerlo de un vistazo. Sin id: hueco vacío. */
+const insignia = (id, tam = 44) => {
+  const e = entInfo(id), sp = h("span", { class: "ent-ins" + (e ? "" : " vacia"), style: "--c:" + (e ? e.color : "transparent") + ";--t:" + tam + "px", "aria-hidden": "true" });
+  sp.innerHTML = e ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + e.glifo + '</svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
+  return sp;
+};
 const entInfo = id => ENTRENADORES.find(e => e.id === id) || null;
 const entDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r ? r.entrenador : null; };
 const entDe = n => entDeFilas(entFilas, n);
@@ -1458,9 +1476,17 @@ async function ponerEntrenador(n, id) {
 /* Hoja con los entrenadores: todos gratis; se cambia una vez por semana, hasta el viernes a las 00:00. */
 function abrirEntrenadores(n) {
   const actual = entDe(n), bloq = entCambiado(n);
-  const its = ENTRENADORES.map(e => ({ ic: e.ic, t: e.nombre + (e.id === actual ? " · Elegido" : ""), d: e.efecto, disabled: bloq && e.id !== actual, onclick: () => { if (e.id !== actual) ponerEntrenador(n, e.id); } }));
-  its.push({ sep: true }, { ic: "info", t: "Sin entrenador", d: "No aplicar ningún bonus.", disabled: !actual || bloq, onclick: () => ponerEntrenador(n, null) });
-  abrirHoja("Entrenador", h("div", { class: "hoja-tit" }, h("b", {}, "Entrenador de la " + wDe(n)),
+  let cerrarHoja = null;
+  const fila = e => {
+    const on = e.id === actual;
+    return { nodo: h("button", { type: "button", class: "hoja-it ent-it" + (on ? " on" : ""), style: "--c:" + e.color, disabled: bloq && !on, "aria-pressed": String(on),
+      onclick: () => { cerrarHoja(); if (!on) ponerEntrenador(n, e.id); } },
+      insignia(e.id, 44), h("span", { class: "tx" }, h("b", {}, e.nombre), h("small", {}, e.efecto)), on ? h("span", { class: "ent-ok" }, "Elegido") : null) };
+  };
+  const its = ENTRENADORES.map(fila);
+  its.push({ sep: true }, { nodo: h("button", { type: "button", class: "hoja-it ent-it", disabled: !actual || bloq, onclick: () => { cerrarHoja(); ponerEntrenador(n, null); } },
+    insignia(null, 44), h("span", { class: "tx" }, h("b", {}, "Sin entrenador"), h("small", {}, "No aplicar ningún bonus."))) });
+  cerrarHoja = abrirHoja("Entrenador", h("div", { class: "hoja-tit" }, h("b", {}, "Entrenador de la " + wDe(n)),
     h("small", {}, bloq ? "Ya lo has cambiado esta semana: podrás volver a cambiarlo la semana que viene." : "Es gratis. Puedes cambiarlo una vez por semana, hasta el viernes a las 00:00.")), its);
 }
 async function ponerCapitan(n, pid) {
@@ -1758,10 +1784,11 @@ function vistaAli() {
     if (!entOk) return null;
     const id = entDe(n), e = entInfo(id);
     if (cierr && !e) return null;   // semana bloqueada y sin entrenador: nada que enseñar
-    const cuerpo = [h("span", { class: "ent-ic", "aria-hidden": "true" }, icoH(e ? e.ic : "info", 18)),
+    const cuerpo = [insignia(id, 46),
       h("span", { class: "ent-tx" }, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador"), h("em", {}, e ? e.corto : "Elige uno gratis: da un bonus a tu equipo")),
       cierr ? null : h("span", { class: "ent-cta" }, e ? "Cambiar" : "Elegir")];
-    return cierr ? h("div", { class: "ent-fila fijo" }, cuerpo) : h("button", { type: "button", class: "ent-fila", disabled: busy, "aria-label": "Entrenador: " + (e ? e.nombre : "ninguno") + ". Toca para elegir", onclick: () => abrirEntrenadores(n) }, cuerpo);
+    const estilo = e ? "--c:" + e.color : "";
+    return cierr ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador: " + (e ? e.nombre : "ninguno") + ". Toca para elegir", onclick: () => abrirEntrenadores(n) }, cuerpo);
   };
   const cancha = h("div", { class: "cancha" },
     h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
@@ -2270,7 +2297,7 @@ function verAli(uid, nombre) {
       carta(id, { esCap: ef.cap === id, nota: nota(id, rolx), apagada: rolx === "reserva" && !ef.sustituye[id] }));
     cuerpo.replaceChildren(chips,
       h("p", { class: "ali-total" }, tieneRes(n) ? h("span", {}, h("strong", {}, String(ef.total)), " puntos en la " + wDe(n)) : "La " + wDe(n) + " aún no tiene resultados."),
-      entInfo(ef.coach) ? h("p", { class: "ali-coach" }, icoH(entInfo(ef.coach).ic, 15), h("span", {}, "Entrenador: ", h("b", {}, entInfo(ef.coach).nombre), " · " + entInfo(ef.coach).corto)) : null,
+      entInfo(ef.coach) ? h("p", { class: "ali-coach" }, insignia(ef.coach, 26), h("span", {}, "Entrenador: ", h("b", {}, entInfo(ef.coach).nombre), " · " + entInfo(ef.coach).corto)) : null,
       h("div", { class: "list cartas" }, cartas));
   };
   abrirPanel("Alineación de " + nombre, cuerpo); pinta();
