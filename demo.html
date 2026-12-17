@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Table Tennis Fantasy (demo)</title>
+<meta name="description" content="Juego de fantasía con los jugadores reales del tenis de mesa español: ficha, elige tu alineación y compite con tus amigos.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Table Tennis Fantasy">
+<meta property="og:title" content="Table Tennis Fantasy · el fantasy del tenis de mesa español">
+<meta property="og:description" content="Ficha jugadores reales de Superdivisión y División de Honor, elige tu alineación cada semana y compite con tus amigos.">
+<meta property="og:image" content="https://juanfm90.github.io/ttfantasy/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://juanfm90.github.io/ttfantasy/">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" media="print" onload="this.media='all'">
@@ -902,6 +913,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @keyframes evSello{from{opacity:0;transform:rotate(-30deg) scale(3)}to{opacity:.85;transform:rotate(-12deg) scale(1)}}
 .bol-q .ev-sello{bottom:6px;right:8px}
 @media (prefers-reduced-motion:reduce){.despliega,.imprime,.ev-sello.nuevo,.ev-x path{animation:none}}
+.cmp{display:grid;gap:14px;justify-items:center}.cmp-img{width:100%;max-width:420px;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.cmp-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
 </style>
 </head>
 <body class="sinnav">
@@ -1428,6 +1440,69 @@ function abrirEvento(t, sem) {
   const vel = h("div", { class: "sob-vel ev-vel ev-" + (q ? "q" : "a"), role: "dialog", "aria-modal": "true", "aria-label": q ? "Quiniela de la semana" : "Apuesta de la semana" }, cab, cuerpo, pie);
   document.body.append(vel); document.addEventListener("keydown", tecla); vel.tabIndex = -1; vel.focus({ preventScroll: true });
   pinta();
+}
+
+/* ---------- Compartir la alineación como imagen (se dibuja en un canvas y se manda por WhatsApp, etc.) ---------- */
+function dibujaAlineacion(n) {
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d"), F = '"Archivo","Segoe UI",system-ui,sans-serif';
+  const j = D.jornadas.find(v => v.n === n), e = efectivo(n), cap = capitanDe(n), coach = ENTRENADORES.find(v => v.id === entDe(n));
+  const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r); x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath(); };
+  const texto = (t, px, py, tam, peso, col, al, max) => { x.font = peso + " " + tam + "px " + F; x.fillStyle = col; x.textAlign = al || "left"; x.textBaseline = "alphabetic"; x.fillText(t, px, py, max); };
+  const lineas = (t, max, tam, peso) => { x.font = peso + " " + tam + "px " + F; const pal = String(t).split(" "), out = []; let cur = ""; for (const w of pal) { const t2 = cur ? cur + " " + w : w; if (x.measureText(t2).width > max && cur) { out.push(cur); cur = w; } else cur = t2; } if (cur) out.push(cur); return out.slice(0, 2); };
+  // fondo: tapete verde con las líneas de la mesa
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#1b7a5a"); g.addColorStop(1, "#072820"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "rgba(255,255,255,.07)"; x.lineWidth = 6; x.strokeRect(40, 40, W - 80, H - 80); x.beginPath(); x.moveTo(W / 2, 40); x.lineTo(W / 2, H - 40); x.stroke();
+  // cabecera
+  g = x.createRadialGradient(92, 108, 4, 100, 116, 40); g.addColorStop(0, "#ffd2a0"); g.addColorStop(.55, "#ff8a2b"); g.addColorStop(1, "#c4560a"); x.fillStyle = g; x.beginPath(); x.arc(100, 116, 38, 0, 7); x.fill();
+  texto("Table Tennis Fantasy", 156, 132, 46, 800, "#fff");
+  texto(wDe(n) + " · " + rangoJ(j), W - 70, 132, 34, 700, "#9fd9bf", "right");
+  texto(perfil ? perfil.nombre : "Mi alineación", 70, 250, 84, 900, "#fff", "left", W - 140);
+  texto("Mi alineación de la semana", 70, 302, 36, 600, "#cfe9dd");
+  if (coach) { rr(70, 330, 520, 62, 31); x.fillStyle = "rgba(0,0,0,.38)"; x.fill(); x.lineWidth = 3; x.strokeStyle = coach.color; x.stroke(); x.fillStyle = coach.color; x.beginPath(); x.arc(106, 361, 14, 0, 7); x.fill(); texto(coach.nombre + " · " + coach.corto, 134, 372, 27, 700, "#fff", "left", 440); }
+  // columnas: masculino y femenino
+  const col = (sx, px, titulo) => {
+    texto(titulo, px, 450, 30, 800, "#ffd45a");
+    const tit = e.tit.filter(id => sexoDe(id) === sx), res = e.resDe(sx), cw = 450;
+    const carta = (id, py, ph, suplente) => {
+      if (!id) { rr(px, py, cw, ph, 22); x.setLineDash([14, 12]); x.lineWidth = 3; x.strokeStyle = "rgba(255,255,255,.35)"; x.stroke(); x.setLineDash([]); texto(suplente ? "Sin suplente" : "Hueco libre", px + cw / 2, py + ph / 2 + 10, 30, 600, "rgba(255,255,255,.55)", "center"); return; }
+      const p = pj.get(id), honor = catDe(p.equipo_id) === "H", t = eq.get(p.equipo_id);
+      const gr = x.createLinearGradient(px, py, px + cw, py + ph); gr.addColorStop(0, honor ? "#ffe9a8" : "#f7f9fc"); gr.addColorStop(1, honor ? "#e2a92f" : "#bcc6d6");
+      rr(px, py, cw, ph, 22); x.fillStyle = gr; x.fill(); x.lineWidth = 4; x.strokeStyle = honor ? "#8a5a00" : "#5d6b82"; x.stroke();
+      texto(String(valDe(id)), px + 24, py + (suplente ? 82 : 108), suplente ? 62 : 84, 900, "#14201b");
+      x.font = "900 " + (suplente ? 62 : 84) + "px " + F; const tx = px + 24 + Math.ceil(x.measureText(String(valDe(id))).width) + 18, mw = cw - (tx - px) - 20;
+      lineas(p.nombre, mw, suplente ? 28 : 32, 800).forEach((l, i) => texto(l, tx, py + (suplente ? 52 : 62) + i * 38, suplente ? 28 : 32, 800, "#14201b", "left", mw));
+      texto((t ? t.corto : "") + (honor ? " · Honor" : ""), tx, py + ph - (suplente ? 22 : 30), suplente ? 22 : 25, 600, "#3a4a42", "left", mw);
+      if (id === cap) { x.fillStyle = "#ff8a2b"; x.beginPath(); x.arc(px + cw - 34, py + 34, 24, 0, 7); x.fill(); x.lineWidth = 3; x.strokeStyle = "#fff"; x.stroke(); texto("C", px + cw - 34, py + 44, 28, 900, "#1a0f00", "center"); }
+    };
+    carta(tit[0], 480, 220); carta(tit[1], 724, 220);
+    texto("SUPLENTE", px, 990, 24, 800, "#9fd9bf"); carta(res, 1008, 150, true);
+  };
+  col("M", 70, "MASCULINO"); col("F", 560, "FEMENINO");
+  // pie
+  const valor = DINERO() ? e.tit.concat(e.reservas || []).reduce((t, id) => t + precioJ(id), 0) : null;
+  rr(70, 1190, W - 140, 2, 1); x.fillStyle = "rgba(255,255,255,.25)"; x.fill();
+  texto(cap ? "Capitán: " + (pj.get(cap) ? pj.get(cap).nombre : "") : "Sin capitán", 70, 1250, 34, 700, "#fff", "left", 640);
+  if (valor != null) texto("Valor " + eur(valor), W - 70, 1250, 34, 700, "#ffd45a", "right");
+  texto("¿Te atreves a superarme? Juega en " + location.host + location.pathname.replace(/\/(index|demo)\.html$/, "/").replace(/\/$/, ""), 70, 1300, 28, 600, "#cfe9dd", "left", W - 140);
+  return c;
+}
+async function compartirAli(n) {
+  try { if (document.fonts && document.fonts.load) await Promise.race([document.fonts.load('800 40px "Archivo"'), new Promise(r => setTimeout(r, 1200))]); } catch (e) {}
+  let blob;
+  try { const c = dibujaAlineacion(n); blob = await new Promise(r => c.toBlob(r, "image/png")); } catch (e) { toast("No se pudo crear la imagen"); return; }
+  if (!blob) { toast("No se pudo crear la imagen"); return; }
+  const url = URL.createObjectURL(blob), nombreF = "alineacion-" + wDe(n).toLowerCase() + ".png";
+  const fich = new File([blob], nombreF, { type: "image/png" });
+  const link = location.href.split("#")[0], txt = "Mi alineación de la " + wDe(n) + " en Table Tennis Fantasy. ¿Te atreves a superarme?";
+  const puedo = !!(navigator.canShare && navigator.canShare({ files: [fich] }));
+  const bajar = () => { const a = h("a", { href: url, download: nombreF }); document.body.append(a); a.click(); a.remove(); };
+  const cuerpo = h("div", { class: "cmp" }, h("img", { src: url, alt: "Tu alineación de la " + wDe(n), class: "cmp-img" }),
+    h("div", { class: "cmp-bt" },
+      puedo ? h("button", { type: "button", class: "btn primary", onclick: async () => { try { await navigator.share({ files: [fich], text: txt + " " + link }); } catch (e) { if (e && e.name !== "AbortError") bajar(); } } }, "Compartir") : null,
+      h("button", { type: "button", class: "btn" + (puedo ? "" : " primary"), onclick: bajar }, "Descargar imagen"),
+      !puedo && navigator.clipboard ? h("button", { type: "button", class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(txt + " " + link); toast("Texto copiado"); } catch (e) { toast("No se pudo copiar"); } } }, "Copiar texto y enlace") : null));
+  abrirPanel("Compartir alineación", cuerpo, { ancho: false });
 }
 
 /* ---------- Avisos (la campana) ---------- */
@@ -2067,8 +2142,9 @@ function vistaAli() {
     !cierr && hayCoste(n) && tit.length ? h("p", { class: "coste-ali" }, icoH("tag", 15), h("span", {}, "Coste de esta semana: ", h("b", {}, eur(tit.reduce((t, id) => t + costeJug(id, n), 0))), " · se cobra al cerrarse la alineación. El suplente solo cuesta si sustituye.")) : null,
     cierr && enRojo(n) ? h("p", { class: "alerta-ali urg rojo-sem", role: "status" }, icoH("info", 18), h("span", {}, "En esta semana tu dinero estaba en números rojos al cerrarse la alineación: no puntuó ni dio dinero.")) : null,
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
-    cierr ? null : h("div", { class: "row", style: "margin-top:0;justify-content:center" },
-      h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
+    h("div", { class: "row", style: "margin-top:0;justify-content:center;gap:10px;flex-wrap:wrap" },
+      (mis[n] || []).length ? h("button", { class: "btn small", type: "button", onclick: () => compartirAli(n) }, "Compartir alineación") : null,
+      cierr ? null : h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
   return h("div", {}, head, bancoPanel, reporte());
 }
 
