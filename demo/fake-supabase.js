@@ -135,6 +135,8 @@ const OK = data => ({ data: clone(data), error: null });
 const yoId = () => db.sesion;
 const yo = () => db.perfiles.find(p => p.id === yoId());
 const miSala = () => (yo() || {}).sala_id || null;
+// Actividad de la sala (supabase/26_actividad.sql): se apunta al fichar, ganar una subasta, traspasar o vender.
+const evento = (tipo, uid, jid, importe, otro) => { const p = db.perfiles.find(x => x.id === uid); if (!p || !p.sala_id || p.es_admin) return; (db.actividad = db.actividad || []).push({ id: Date.now() + Math.random(), sala_id: p.sala_id, tipo, user_id: uid, jugador_id: jid, importe, otro_id: otro || null, creado: Date.now() }); };
 const esAdmin = () => !!(yo() && yo().es_admin);
 const mismaSala = uid => { const p = db.perfiles.find(x => x.id === uid); return !!(p && p.sala_id && p.sala_id === miSala()); };
 const cerrada = n => Date.now() >= new Date(jornadas.find(j => j.n === n).cierre).getTime();
@@ -277,7 +279,7 @@ function procesar() {
     const cola = db.pujas.filter(x => x.sala_id === pu.sala_id && x.jugador_id === pu.jugador_id && x.estado === "activa").sort((a, b) => b.importe - a.importe || a.actualizada - b.actualizada);
     for (const b of cola) {
       if (puedeTener(b.user_id, b.jugador_id)) { b.estado = "sin_plaza"; continue; }
-      db.plant.push({ user_id: b.user_id, jugador_id: b.jugador_id, precio_pagado: b.importe }); b.estado = "ganada"; break;
+      db.plant.push({ user_id: b.user_id, jugador_id: b.jugador_id, precio_pagado: b.importe }); evento("subasta", b.user_id, b.jugador_id, b.importe); b.estado = "ganada"; break;
     }
     cola.forEach(b => { if (b.estado === "activa") b.estado = "perdida"; });
   }
@@ -362,7 +364,7 @@ class Q {
           }
           const precio = precioJ(r.jugador_id), sd = saldoDe(r.user_id).saldo;
           if (precio > sd) return E("No tienes dinero suficiente: cuesta " + precio + " € y tienes " + sd + " €");
-          db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id, precio_pagado: precio });
+          db.plant.push({ user_id: r.user_id, jugador_id: r.jugador_id, precio_pagado: precio }); evento("fichaje", r.user_id, r.jugador_id, precio);
         }
         guardar(); return OK(null);
       }
@@ -393,7 +395,7 @@ class Q {
     if (this.op === "delete") {
       if (t === "plantilla") {
         const q = this.filtrar(db.plant.filter(a => a.user_id === yoId()));
-        q.forEach(x => db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - Math.floor((x.precio_pagado || 0) / 2) }));
+        q.forEach(x => { db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - Math.floor((x.precio_pagado || 0) / 2) }); evento("venta", x.user_id, x.jugador_id, Math.floor((x.precio_pagado || 0) / 2)); });
         db.plant = db.plant.filter(a => !q.includes(a));
         q.forEach(x => quitarDeAbiertas(yoId(), x.jugador_id));
         guardar(); return OK(null);
@@ -447,7 +449,7 @@ async function rpc(fn, a = {}) {
     const m = puedeTener(yoId(), o.jugador_id); if (m) { db.plant.push(fila); return E(m); }
     db.ventas.push({ user_id: o.vendedor, jugador_id: o.jugador_id, perdida: fila.precio_pagado - o.precio });
     quitarDeAbiertas(o.vendedor, o.jugador_id);
-    db.plant.push({ user_id: yoId(), jugador_id: o.jugador_id, precio_pagado: o.precio }); o.estado = "vendida"; o.comprador = yoId();
+    db.plant.push({ user_id: yoId(), jugador_id: o.jugador_id, precio_pagado: o.precio }); o.estado = "vendida"; o.comprador = yoId(); evento("traspaso", yoId(), o.jugador_id, o.precio, o.vendedor);
     const nom = (jugadores.find(z => z.id === o.jugador_id) || {}).nombre, comp = yo().nombre;
     db.avisos.push({ id: db.avisos.length + 1, user_id: o.vendedor, clave: "traspaso-" + o.id, tipo: "traspaso", titulo: "Has vendido a " + nom, texto: comp + " ha pagado " + String(o.precio).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " € por él. El dinero ya está en tu saldo.", creado: Date.now(), leido: false });
     guardar(); return OK(null);
@@ -481,6 +483,18 @@ async function rpc(fn, a = {}) {
     db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
   }
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "actividad_sala") {
+    if (!yoId()) return E("Inicia sesión"); const sala = miSala(); if (!sala) return OK([]);
+    if (!db.actividad) {   // demo: unos movimientos de ejemplo para que el listado no salga vacío
+      const hace = m => Date.now() - m * 60000; db.actividad = [];
+      const otros = db.plant.filter(r => r.user_id !== "u-pedro" && r.user_id !== "u-admin").slice(0, 5);
+      otros.forEach((r, i) => { const p = db.perfiles.find(x => x.id === r.user_id); if (p && p.sala_id === sala) db.actividad.push({ id: i + 1, sala_id: sala, tipo: ["fichaje", "subasta", "fichaje", "venta", "traspaso"][i], user_id: r.user_id, jugador_id: r.jugador_id, importe: r.precio_pagado, otro_id: i === 4 ? "u-pedro" : null, creado: hace([35, 190, 600, 1500, 3100][i]) }); });
+      guardar();
+    }
+    const nom = id => (db.perfiles.find(x => x.id === id) || {}).nombre;
+    return OK(db.actividad.filter(x => x.sala_id === sala).sort((x, y) => y.creado - x.creado).slice(0, Math.min(a.p_limite || 30, 50))
+      .map(x => ({ id: x.id, tipo: x.tipo, user_id: x.user_id, nombre: nom(x.user_id), jugador_id: x.jugador_id, importe: x.importe, otro_id: x.otro_id, otro: x.otro_id ? nom(x.otro_id) : null, creado: new Date(x.creado).toISOString() })));
+  }
   if (fn === "patrimonios_sala") {
     if (!yoId()) return E("Inicia sesión");
     return OK(db.perfiles.filter(u => u.sala_id && u.sala_id === miSala()).map(u => ({ user_id: u.id, patrimonio: saldoDe(u.id).saldo + db.plant.filter(r => r.user_id === u.id).reduce((x, r) => x + precioJ(r.jugador_id), 0) })));
