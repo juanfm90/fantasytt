@@ -255,12 +255,13 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sobre.abierto .sb-top,.sobre.abierto .sb-sheen{display:none}
 .sob-res{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-top:10px;max-width:860px;margin:0 auto}
 .sob-fila[hidden],.sobre[hidden]{display:none}
+.sob-fila.solo .sobre:not(.abre){opacity:0;transition:opacity .3s;pointer-events:none}
 .sob-sec{min-width:0;text-align:center}
 .sob-sec h3{margin:0 0 2px;font:800 1.15rem var(--font);color:#fff}
 .sob-sec p{margin:0 0 12px;color:#cfe0d8;font:500 .86rem/1.4 var(--font)}
 .sob-sec.oro h3{color:#ffd45a}
-.sob-car{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,172px));justify-content:center;gap:16px 14px;padding:10px 0 18px}
-.sob-it{border-radius:18px;perspective:800px;text-align:left}
+.sob-car{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px;padding:10px 0 18px}
+.sob-it{flex:1 1 150px;max-width:172px;border-radius:18px;perspective:800px;text-align:left}
 .sob-sec.oro .sob-it{box-shadow:0 0 0 2px rgba(255,212,90,.65),0 0 24px rgba(255,197,61,.4)}
 .sob-it .carta{height:100%}
 .sob-flip{position:relative;height:100%}
@@ -271,7 +272,8 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sob-sec.plata .sob-dorso{background:linear-gradient(160deg,#eef6f3,#a9c9c0 40%,#5f8f83)}
 .sob-dorso i{width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9a0,#ff8a1f 55%,#c25400)}
 .sob-pie{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:10px;justify-content:center;padding:12px max(14px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(3,18,14,.95) 40%)}
-.sob-pie .btn{min-height:48px;padding:0 28px;min-width:min(260px,80vw)}
+.sob-pie .btn{min-height:48px;padding:0 24px;min-width:min(150px,40vw)}
+.sob-pie .btn:only-child{min-width:min(260px,80vw)}
 .sob-aviso{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:linear-gradient(120deg,rgba(255,197,61,.2),rgba(255,197,61,.06));border:1px solid rgba(255,212,90,.6)}
 .sob-aviso>div{flex:1;min-width:0;display:grid;gap:1px}
 .sob-aviso strong{font:800 .95rem var(--font)}.sob-aviso small{color:var(--muted);font:500 .78rem var(--font)}
@@ -1887,6 +1889,7 @@ function abrirSobres() {
   document.querySelectorAll(".sob-vel").forEach(e => e.remove());
   const grupos = sobresPendientes(); if (!grupos.length) return;
   const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const abiertos = new Set(); let viendo = false;   // viendo: se muestra el contenido de un sobre; si no, se eligen sobres
   const alMercado = async () => {   // única salida: los sobres que no se abrieron se dan por abiertos (salvo en el modo de pruebas)
     if (!SOBRES_PRUEBA) { const o = leerSobres(); grupos.forEach(g => { if (!o.ab.includes(g.k)) o.ab.push(g.k); }); guardarSobres(o); }
     vel.remove(); await irA("mer");
@@ -1897,6 +1900,16 @@ function abrirSobres() {
     return carta(id, { mini: true, sinest: true, fichada: !!dueno && !mio,
       coste: DINERO() || su ? h("span", { class: "pr" }, h("small", {}, su ? "Mínima" : "Precio"), h("b", {}, eur(su ? su.minimo : precioJ(id)))) : null });
   };
+  const restantes = () => grupos.filter(g => !abiertos.has(g.k));
+  const textoCab = () => { const n = restantes().length; cabP.textContent = "Tanda " + merc.tanda + (!viendo && n ? " · " + (n === 1 ? "1 sobre" : n + " sobres") + " para abrir" : ""); };
+  const pintaPie = () => {
+    const mer = h("button", { type: "button", class: "btn" + (viendo && restantes().length ? "" : " primary"), onclick: alMercado }, "Ir al Mercado");
+    pie.replaceChildren(...(viendo && restantes().length ? [mer, h("button", { type: "button", class: "btn primary", onclick: continuar }, "Continuar")] : [mer]));
+  };
+  const continuar = () => {   // vuelve a los sobres que quedan
+    res.replaceChildren(); viendo = false; fila.classList.remove("solo"); fila.hidden = false;
+    textoCab(); pintaPie(); vel.scrollTo({ top: 0 });
+  };
   const mostrar = g => {
     const car = h("div", { class: "sob-car", role: "list", "aria-label": "Jugadores del sobre" }, ...g.ids.map((id, i) => {
       const nuevo = !reducido && i < 6;
@@ -1905,18 +1918,17 @@ function abrirSobres() {
       return it;
     }));
     const oro = g.k === "oro";
-    const sec = h("section", { class: "sob-sec " + g.k },
+    res.replaceChildren(h("section", { class: "sob-sec " + g.k },
       h("h3", {}, oro ? "Sobre de subastas" : "Sobre de venta directa"),
-      h("p", {}, oro ? "Los " + g.ids.length + " mejores de esta liberación. Puja por ellos desde el Mercado, en Subastas." : g.ids.length + " jugadores a precio fijo. Ficha a los que quieras desde el Mercado."), car);
-    res.replaceChildren(sec);   // el sobre anterior y sus jugadores desaparecen
-    fila.hidden = !filas.some(f => !f.hidden); textoCab();
-    setTimeout(() => { vel.scrollTo({ top: 0, behavior: reducido ? "auto" : "smooth" }); }, 60);
+      h("p", {}, oro ? "Los " + g.ids.length + " mejores de esta liberación. Puja por ellos desde el Mercado, en Subastas." : g.ids.length + " jugadores a precio fijo. Ficha a los que quieras desde el Mercado."), car));
+    fila.hidden = true; viendo = true; textoCab(); pintaPie();
+    setTimeout(() => { vel.scrollTo({ top: 0, behavior: "auto" }); }, 30);
   };
   const abrir = (g, el) => {
-    if (el.classList.contains("abre") || el.classList.contains("abierto")) return;
+    if (viendo || fila.classList.contains("solo")) return;
     const o = leerSobres(); if (!o.ab.includes(g.k)) { o.ab.push(g.k); guardarSobres(o); }
-    el.classList.add("abre"); el.disabled = true;
-    setTimeout(() => { el.classList.remove("abre"); el.classList.add("abierto"); el.hidden = true; mostrar(g); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }, reducido ? 0 : 1000);
+    abiertos.add(g.k); fila.classList.add("solo"); el.classList.add("abre"); el.disabled = true;   // el resto de sobres se desvanece
+    setTimeout(() => { el.classList.remove("abre"); el.hidden = true; mostrar(g); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }, reducido ? 0 : 1000);
   };
   const sobre = g => {
     const oro = g.k === "oro";
@@ -1927,14 +1939,11 @@ function abrirSobres() {
     el.onclick = () => abrir(g, el);
     return el;
   };
-  const res = h("div", { class: "sob-res" }), cabP = h("p", {});
-  const textoCab = () => { const n = filas.filter(f => !f.hidden).length; cabP.textContent = "Tanda " + merc.tanda + (n ? " · " + (n === 1 ? "1 sobre" : n + " sobres") + " para abrir" : ""); };
+  const res = h("div", { class: "sob-res" }), cabP = h("p", {}), pie = h("div", { class: "sob-pie" });
   const filas = grupos.map(sobre), fila = h("div", { class: "sob-fila" }, ...filas);
   const vel = h("div", { class: "sob-vel", role: "dialog", "aria-modal": "true", "aria-label": "Nuevos jugadores" },
-    h("div", { class: "sob-cab" }, h("h2", {}, "Nuevos jugadores"), cabP),
-    fila, res,
-    h("div", { class: "sob-pie" }, h("button", { type: "button", class: "btn primary", onclick: alMercado }, "Ir al Mercado")));
-  textoCab(); document.body.append(vel);
+    h("div", { class: "sob-cab" }, h("h2", {}, "Nuevos jugadores"), cabP), fila, res, pie);
+  textoCab(); pintaPie(); document.body.append(vel);
   vel.tabIndex = -1; vel.focus({ preventScroll: true });
 }
 /* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
