@@ -914,6 +914,23 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .bol-q .ev-sello{bottom:6px;right:8px}
 @media (prefers-reduced-motion:reduce){.despliega,.imprime,.ev-sello.nuevo,.ev-x path{animation:none}}
 .cmp{display:grid;gap:14px;justify-items:center}.cmp-img{width:100%;max-width:420px;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.cmp-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.pat-logo{display:inline-grid;place-items:center;flex:0 0 var(--t,44px);width:var(--t,44px);height:var(--t,44px);border-radius:28%;color:#10171c;background:linear-gradient(145deg,color-mix(in srgb,var(--c) 70%,#fff),var(--c));box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.pat-logo svg{width:62%;height:62%}.pat-logo.vacio{background:transparent;color:var(--muted);box-shadow:none;border:2px dashed var(--line)}
+.pat-wrap{display:grid;gap:0}
+.pat-barra{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 0;padding:10px 4px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-height:56px}
+.pat-barra:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:10px}
+.pat-tx{display:grid;min-width:0;flex:1}.pat-tx small{font:600 .68rem var(--font);color:var(--muted)}.pat-tx b{font:800 .92rem/1.25 var(--font)}.pat-tx em{font:500 .74rem/1.3 var(--font);font-style:normal;color:var(--muted)}
+.pat-chev{font:800 .78rem var(--font);color:var(--accent)}
+.pat-flecha{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .2s}
+.pat-barra.abierta .pat-flecha{transform:rotate(-135deg);margin-bottom:-3px}
+.pat-cuerpo{display:grid;gap:8px;padding-top:10px}
+.pat-lista{display:grid;gap:6px}
+.pat-it{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.pat-it .tx{display:grid;min-width:0;flex:1;gap:1px}.pat-it b{font:800 .92rem/1.25 var(--font)}.pat-it small{font:500 .76rem/1.35 var(--font);color:var(--muted)}.pat-it em{font:700 .74rem/1.3 var(--font);font-style:normal;color:var(--c)}
+.pat-it.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--surface));box-shadow:0 0 0 1px var(--c) inset}
+.pat-it:not(.on):not(:disabled):hover{border-color:var(--accent)}.pat-it:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.pat-it:disabled{opacity:.62;cursor:default}
+.pat-vig{align-self:flex-start;padding:2px 8px;border-radius:99px;background:var(--c);color:#10171c;font:800 .68rem var(--font)}
+.pat-firma{width:100%;min-height:46px}
 .tac-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
 .tac-chip small{font:700 .62rem var(--font);color:var(--c)}
 .tac-cara{display:inline-block;width:var(--t,46px);height:var(--t,46px);flex:0 0 var(--t,46px)}.tac-cara svg{width:100%;height:100%;display:block}
@@ -1155,6 +1172,42 @@ const tacDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jo
 const tacDe = n => tacOk() ? tacDeFilas(entFilas, n) : null;
 const tacVal = t => t === "ofensiva" ? { vic: D.aj.tactica_of_vic / 10, der: -D.aj.tactica_of_der / 10 } : t === "defensiva" ? { vic: D.aj.tactica_de_vic / 10, der: D.aj.tactica_de_jug / 10 } : { vic: PV(), der: 0 };
 const ptsTac = (gan, jug, mult, t) => { const v = tacVal(t); return gan * mult * v.vic + Math.max(jug - gan, 0) * v.der; };
+/* Patrocinadores (supabase/30_patrocinadores.sql): ingresos extra en euros; se elige uno por semana y se arrastra. */
+let patFilas = [], patOk = false, presiAbierto = false, patSel;
+const PATROCINADORES = [
+  { id: "banco", nombre: "Banco Ibérico", color: "#4cc3ff", corto: () => eur(D.aj.pat_banco) + " fijos cada semana", efecto: () => "Te ingresa " + eur(D.aj.pat_banco) + " cada semana, pase lo que pase. Es la opción segura.",
+    glifo: '<path d="M3 10l9-6 9 6z"/><path d="M5.5 10.5v7M9.8 10.5v7M14.2 10.5v7M18.5 10.5v7M3 20h18"/>' },
+  { id: "sportline", nombre: "Sportline", color: "#ff8a3d", corto: () => eur(D.aj.pat_sportline) + " por victoria", efecto: () => "Te paga " + eur(D.aj.pat_sportline) + " por cada victoria de los jugadores que puntúan. Cuanto más ganan, más cobras.",
+    glifo: '<path d="M13.2 2.8L5 13.6h5.8L9.6 21.2l9.2-11.4H13z" fill="currentColor"/>' },
+  { id: "aegis", nombre: "Mutua Aegis", color: "#34d399", corto: () => eur(D.aj.pat_aegis) + " por derrota", efecto: () => "Te paga " + eur(D.aj.pat_aegis) + " por cada partido que pierden tus jugadores. Va bien con la táctica Ofensiva, que resta al perder.",
+    glifo: '<path d="M3 12.5a9 9 0 0 1 18 0z"/><path d="M12 12.5v6.3a2.1 2.1 0 0 1-4.200 0"/><path d="M12 3.500V2.500"/>' },
+  { id: "alcor", nombre: "Supermercados Alcor", color: "#f472b6", corto: () => eur(D.aj.pat_alcor) + " por jugador de Honor", efecto: () => "Te paga " + eur(D.aj.pat_alcor) + " por cada jugador de División de Honor que juegue. Compensa que Honor da menos dinero por punto.",
+    glifo: '<path d="M2.800 4h3.200l2.200 11h10.200l2-8H7"/><circle cx="9.500" cy="19.200" r="1.600" fill="currentColor"/><circle cx="17.200" cy="19.200" r="1.600" fill="currentColor"/>' },
+  { id: "valdes", nombre: "Inmobiliaria Valdés", color: "#d6b25e", corto: () => fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares", efecto: () => "Te paga el " + fP(D.aj.pat_valdes / 10) + " % del precio de tus cuatro titulares. Premia las plantillas con estrellas, juegue quien juegue.",
+    glifo: '<path d="M4 21V9.500L12 4l8 5.500V21z"/><path d="M9.500 21v-5.500h5V21"/><path d="M12 9.500v.1"/>' }
+];
+const patInfo = id => PATROCINADORES.find(x => x.id === id) || null;
+const patDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r ? r.patrocinador : null; };
+const patDe = n => patOk ? patDeFilas(patFilas, n) : null;
+const patCambiado = n => patFilas.some(f => f.jornada === n && f.cambios >= 1);
+async function selPat(uid) { return sb.from("patrocinio_semana").select("jornada,patrocinador,cambios").eq("user_id", uid); }
+/* Logo de un patrocinador: cuadrado de su color con su marca; sin id, hueco vacío. */
+const logoPat = (id, tam = 44) => {
+  const e = patInfo(id), sp = h("span", { class: "pat-logo" + (e ? "" : " vacio"), style: "--c:" + (e ? e.color : "transparent") + ";--t:" + tam + "px", "aria-hidden": "true" });
+  sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + (e ? e.glifo : '<path d="M12 6v12M6 12h12"/>') + '</svg>';
+  return sp;
+};
+/* Lo que cobrarías (o has cobrado) de un patrocinador en la semana n con esas filas {id, rol}; igual que la base de datos. */
+function patroEur(n, filas, pa = patDe(n)) {
+  if (!pa || !filas.length || enRojo(n)) return 0;
+  let gan = 0, per = 0, hon = 0, prec = 0;
+  for (const f of filas) {
+    const st = stats(n, f.id) || { jug: 0, gan: 0 }, p = pj.get(f.id);
+    gan += st.gan; per += Math.max(st.jug - st.gan, 0); if (p && catDe(p.equipo_id) === "H" && st.jug > 0) hon++; if (f.rol === "titular") prec += precioJ(f.id);
+  }
+  const a = D.aj;
+  return pa === "banco" ? a.pat_banco : pa === "sportline" ? gan * a.pat_sportline : pa === "aegis" ? per * a.pat_aegis : pa === "alcor" ? hon * a.pat_alcor : pa === "valdes" ? Math.round(prec * a.pat_valdes / 1000) : 0;
+}
 /* Caras de las tácticas: ofensiva desatada, equilibrada dormida, defensiva tras el escudo. */
 const CARAS_TAC = {
   ofensiva: '<circle cx="24" cy="26" r="16" fill="#ff6b4a"/><path d="M10 12l4 5M24 6v7M38 12l-4 5" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="23" r="5.2" fill="#fff"/><circle cx="31" cy="23" r="5.2" fill="#fff"/><circle cx="18.6" cy="24.4" r="2" fill="#1b1b1b"/><circle cx="29.4" cy="24.4" r="2" fill="#1b1b1b"/><path d="M9.5 16l11 4.6M38.5 16l-11 4.6" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/><path d="M14 33q10 11 20 0z" fill="#7a1010"/><path d="M16.5 33.4h15" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
@@ -1246,16 +1299,18 @@ async function cargarPublico() {
 async function cargarPrivado() {
   if (!sesion) { porra = null; perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
-  const [p, a, c, pl, fj, en] = await Promise.all([
+  const [p, a, c, pl, fj, en, pa] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
     sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
     sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid),
     selEnt(uid),
+    selPat(uid),
     cargarSaldo()   // en paralelo con lo demás
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
+  patOk = !pa.error && !!D.aj && D.aj.pat_banco != null; patFilas = pa.error ? [] : pa.data;
   entOk = !en.error; entFilas = en.error ? [] : en.data;   // sin el SQL 27: no se muestra nada de entrenadores
   const fx = fj.error ? null : fj.data;   // sin el SQL 20: cada semana con filas cuenta como fijada (sin herencia en el servidor)
   plant = pl.data.map(r => r.jugador_id); pagado = Object.fromEntries(pl.data.map(r => [r.jugador_id, r.precio_pagado || 0]));
@@ -1831,14 +1886,22 @@ function animarCapitan(pid) {
 }
 async function cargarEntrenadores() {
   if (!sesion) return;
-  const r = await selEnt(sesion.user.id);
+  const [r, rp] = await Promise.all([selEnt(sesion.user.id), selPat(sesion.user.id)]);
   if (!r.error) { entFilas = r.data; entOk = true; }
+  if (!rp.error) { patFilas = rp.data; patOk = !!D.aj && D.aj.pat_banco != null; }
 }
 async function ponerEntrenador(n, id, tac) {
   if (await op(async () => (await sb.rpc("poner_entrenador", { p_jornada: n, p_entrenador: id, p_tactica: tac })).error)) {
     await cargarEntrenadores();
     const e = entInfo(id), t = TACTICAS.find(x => x.id === tac);
     toast((e ? e.nombre : "Sin entrenador") + " · táctica " + (t ? t.nombre.toLowerCase() : "equilibrada"));
+    render();
+  }
+}
+async function ponerPatrocinador(n, id) {
+  if (await op(async () => (await sb.rpc("poner_patrocinador", { p_jornada: n, p_patrocinador: id })).error)) {
+    await cargarEntrenadores(); presiAbierto = false; patSel = undefined;
+    const e = patInfo(id); toast(e ? "Contrato firmado con " + e.nombre : "Te quedas sin patrocinador");
     render();
   }
 }
@@ -1975,7 +2038,7 @@ async function cambiarPorSuplente(n, titId, resId) {
   } else await recargarAli();
 }
 
-/* ---------- Entrenador: resumen de tu equipo ---------- */
+/* ---------- Presidente: resumen de tu equipo y su patrocinador ---------- */
 function entrenador() {
   const por = new Map();
   const uid = sesion ? sesion.user.id : null;
@@ -1990,10 +2053,43 @@ function entrenador() {
   const nom = perfil ? perfil.nombre : "";
   return h("section", { class: "entr", "aria-label": "Tu equipo" },
     h("div", { class: "quien" }, h("span", { class: "fr-av" }, nom.slice(0, 2).toUpperCase()),
-      h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Entrenador · Sala " + sala.nombre : "Entrenador"))),
+      h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Presidente · Sala " + sala.nombre : "Presidente"))),
     h("div", { class: "resumen" },
     DINERO() && dinero ? cel("Dinero", eur(dinero.saldo), "", dinero.saldo < 0 ? "rojo" : "verde") : cel("Plantilla", plant.length + " de " + MAXP()),
-    cel("Posición", soyAdmin ? "–" : pos + "º", soyAdmin ? "" : "de " + total), cel("Puntos", String(mios))));
+    cel("Posición", soyAdmin ? "–" : pos + "º", soyAdmin ? "" : "de " + total), cel("Puntos", String(mios))),
+    patrocinio(soyAdmin));
+}
+/* Patrocinador de la semana: una barra bajo el resumen que se despliega para firmar con uno (gratis, un único cambio por semana). */
+function patrocinio(soyAdmin) {
+  const j = jActual();
+  if (!patOk || !DINERO() || soyAdmin || !j) return null;
+  const n = j.n, ed = editable(j), bloq = patCambiado(n), actual = patDe(n), e = patInfo(actual), sel = patSel === undefined ? actual : patSel;
+  if (!ed && !e) return null;   // semana ya bloqueada y sin patrocinador: nada que enseñar
+  const cambia = sel !== actual;
+  const barra = h("button", { type: "button", class: "pat-barra" + (presiAbierto ? " abierta" : ""), "aria-expanded": String(presiAbierto), "aria-controls": "pat-cuerpo",
+    onclick: () => { presiAbierto = !presiAbierto; patSel = undefined; render(); } },
+    logoPat(actual, 34), h("span", { class: "pat-tx" }, h("small", {}, "Patrocinador"), h("b", {}, e ? e.nombre : "Sin patrocinador"), h("em", {}, e ? e.corto() : ed ? "Elige uno gratis: ingresos extra cada semana" : "")),
+    h("span", { class: "pat-chev", "aria-hidden": "true" }, ed ? (e ? "Cambiar" : "Elegir") : ""), h("span", { class: "pat-flecha", "aria-hidden": "true" }));
+  if (!presiAbierto) return barra;
+  const ef = efectivo(n), titulares = ef.tit;
+  const estim = x => {
+    if (x.id === "banco") return "Esta semana: " + eur(D.aj.pat_banco);
+    if (x.id === "valdes") return "Con tu alineación: " + eur(Math.round(titulares.reduce((t, id) => t + precioJ(id), 0) * D.aj.pat_valdes / 1000));
+    if (x.id === "alcor") { const k = titulares.filter(id => { const p = pj.get(id); return p && catDe(p.equipo_id) === "H"; }).length; return k ? "Con tu alineación: hasta " + eur(k * D.aj.pat_alcor) : "Hoy no tienes titulares de Honor"; }
+    return "Depende de los resultados";
+  };
+  const lista = [...PATROCINADORES, null].map(x => {
+    const on = (x ? x.id : null) === sel;
+    return h("button", { type: "button", class: "pat-it" + (on ? " on" : ""), style: "--c:" + (x ? x.color : "#9fc2b3"), disabled: bloq || !ed, "aria-pressed": String(on), onclick: () => { patSel = x ? x.id : null; render(); } },
+      logoPat(x ? x.id : null, 40), h("span", { class: "tx" }, h("b", {}, x ? x.nombre : "Sin patrocinador"), h("small", {}, x ? x.efecto() : "No cobrar ningún ingreso extra."), x ? h("em", {}, estim(x)) : null),
+      actual === (x ? x.id : null) ? h("span", { class: "pat-vig" }, "Firmado") : null);
+  });
+  const nombreSel = patInfo(sel);
+  return h("div", { class: "pat-wrap" }, barra,
+    h("div", { class: "pat-cuerpo", id: "pat-cuerpo" },
+      h("p", { class: "ent-nota" }, !ed ? "Esta semana ya está bloqueada: podrás cambiar de patrocinador el lunes." : bloq ? "Ya has cambiado esta semana: podrás volver a cambiar la semana que viene." : "Es gratis. Firmas un contrato por semana y se renueva solo; puedes cambiarlo una vez, hasta el viernes a las 00:00. Solo cobras con alineación puesta."),
+      h("div", { class: "pat-lista" }, lista),
+      ed && !bloq ? h("button", { type: "button", class: "btn primary pat-firma", disabled: !cambia || busy, onclick: () => ponerPatrocinador(n, sel) }, cambia ? (nombreSel ? "Firmar con " + nombreSel.nombre : "Quedarme sin patrocinador") : "Sin cambios") : null));
 }
 
 /* ---------- Informe de la última jornada jugada (para decidir la próxima alineación) ---------- */
@@ -2033,6 +2129,7 @@ function reporte() {
       h("div", { class: "rep-total" }, h("strong", {}, String(total)), h("span", {}, "puntos")),
       hayCoste(ult) && costePagado(ult) ? h("div", { class: "rep-total din cos" }, h("strong", {}, "−" + eur(costePagado(ult))), h("span", {}, "de convocatoria")) : null,
       DINERO() ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(ganado)), h("span", {}, "para fichar")) : null,
+      DINERO() && patDe(ult) ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(patroEur(ult, datos.filter(d => d.activo)))), h("span", {}, patInfo(patDe(ult)).nombre)) : null,
       mejor && mejor.pts > 0 ? h("div", { class: "rep-total" }, h("strong", {}, (pj.get(mejor.id) || { nombre: "" }).nombre.split(" ")[0]), h("span", {}, "mejor jugador")) : null,
       (() => { const u = sesion && tablaPos("tot").find(x => x.id === sesion.user.id); return u ? h("div", { class: "rep-total" }, h("strong", {}, u.pos + "º ", chipCambio(cambioPuesto(u.id))), h("span", {}, "en la sala")) : null; })()),
     h("ul", { class: "rep-filas" }, datos.map(fila)));
@@ -2290,7 +2387,7 @@ function vistaMer() {
       lab("Equipo"), fs,
       DINERO() ? sw("Solo los que puedo fichar", "Los que cuestan menos que tu dinero.", () => fPuedo, v => { fPuedo = v; }) : null,
       sw("Ocultar equipos completos", "Equipos donde ya tienes " + MAXEQ() + " jugadores.", () => fLibres, v => { fLibres = v; }),
-      hayOcupados ? sw("Ver también los ya fichados", "Los de otros entrenadores de tu sala.", () => verOcupados, v => { verOcupados = v; }) : null,
+      hayOcupados ? sw("Ver también los ya fichados", "Los de otros presidentes de tu sala.", () => verOcupados, v => { verOcupados = v; }) : null,
       h("div", { class: "fil-pie" }, limpiar, ver));
     const cerrar = abrirHoja("Filtros del mercado", h("h2", { class: "hoja-tit" }, "Filtros"), [{ nodo }]);
   };
@@ -2388,7 +2485,7 @@ function panelOfertas(lleno) {
       datoMer("team", "Lo vende", o.vendedor), datoMer("tag", "Valor de mercado", eur(precioJ(o.jugador_id))), o.caduca ? datoMer("clock", "Caduca en", quedan(o.caduca)) : null, dinero ? datoMer("bank", "Te quedarían", falta > 0 ? "No te llega" : eur(dinero.saldo - o.precio)) : null,
       motivo ? h("p", { class: "dm-nota" }, motivo) : null, b);
   };
-  return seccionMer("intercambio", "swap", "Intercambio", { info: "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda." },
+  return seccionMer("intercambio", "swap", "Intercambio", { info: "Jugadores que otros presidentes de tu sala te venden a precio fijo: el primero que paga se lo queda." },
     ajenas.length ? h("span", { class: "sm-chip" }, ajenas.some(o => o.caduca) ? "Caduca en " + quedan(ajenas.filter(o => o.caduca).map(o => o.caduca).sort()[0]) : ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
     ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."));
 }
@@ -2748,8 +2845,8 @@ function vistaCla() {
   const js = jugadasCla();
   if (claSel !== "tot" && !js.includes(claSel)) claSel = "tot";
   const rows = tablaPos(claSel), yo = sesion.user.id;
-  const cab = h("div", { class: "rk-cab" }, h("h1", {}, "Ranking"), h("span", {}, (sala ? sala.nombre + " · " : "") + rows.length + (rows.length === 1 ? " entrenador" : " entrenadores")));
-  if (!rows.length) return h("div", {}, cab, h("div", { class: "panel empty" }, "Todavía no hay entrenadores en tu sala."));
+  const cab = h("div", { class: "rk-cab" }, h("h1", {}, "Ranking"), h("span", {}, (sala ? sala.nombre + " · " : "") + rows.length + (rows.length === 1 ? " presidente" : " presidentes")));
+  if (!rows.length) return h("div", {}, cab, h("div", { class: "panel empty" }, "Todavía no hay presidentes en tu sala."));
   const ultima = js.length ? js[js.length - 1] : null, i = js.indexOf(claSel);
   const seg = h("div", { class: "segs", role: "group", "aria-label": "Ranking de" },
     h("button", { type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Temporada"),
@@ -2775,7 +2872,7 @@ function vistaCla() {
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
   return h("div", { class: "rk-wrap" }, cab, seg, semNav, podio, lista, mas, seccionActividad(),
-    h("p", { class: "rk-nota" }, "Toca un entrenador para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
+    h("p", { class: "rk-nota" }, "Toca un presidente para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -3016,8 +3113,9 @@ function vistaReg() {
         h("li", {}, "Las alineaciones de los demás miembros de tu sala se ven cuando la semana se bloquea (viernes 00:00)."),
         h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada semana se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
         h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la semana. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
-        h("li", {}, "Cada jugador solo puede estar en la plantilla de un entrenador de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
+        h("li", {}, "Cada jugador solo puede estar en la plantilla de un presidente de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
+        DINERO() && patOk ? h("li", {}, "Cada semana puedes firmar con un patrocinador, gratis, desde la tarjeta de arriba del Equipo: Banco Ibérico (" + eur(D.aj.pat_banco) + " fijos), Sportline (" + eur(D.aj.pat_sportline) + " por victoria), Mutua Aegis (" + eur(D.aj.pat_aegis) + " por derrota), Supermercados Alcor (" + eur(D.aj.pat_alcor) + " por jugador de Honor que juegue) o Inmobiliaria Valdés (" + fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares). Un único cambio por semana, hasta el viernes a las 00:00. Solo cobras con alineación puesta." ) : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
         porra && porra.actual ? h("li", {}, "Quiniela y apuesta de la semana. Quiniela: gratis, una vez por semana, el mismo grupo de partidos para todos; marcas quién gana y cobras " + eur(porra.premio_acierto) + " por acierto. Apuesta: un partido para toda tu sala, apuestas desde " + eur(porra.minimo) + " a quién gana; el dinero sale al momento, los que aciertan recuperan lo suyo y se reparten lo que pierden los demás en proporción a lo apostado. Si hay empate o nadie apuesta al otro equipo, se devuelve. Ambas se cierran el viernes a las 00:00 y no se pueden cambiar.") : null,
