@@ -223,6 +223,23 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .cap-estr{position:fixed;color:#ffe08a;font-style:normal;line-height:1;text-shadow:0 0 8px #ffc53d;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.cap-vel{display:none}}
 /* ---- Sobres de liberación ---- */
+.tut-vel{position:fixed;inset:0;z-index:320;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 22%,rgba(255,150,40,.2),rgba(3,18,14,0) 60%),#04140f;padding:max(14px,env(safe-area-inset-top,0px)) 18px max(16px,env(safe-area-inset-bottom,0px));animation:sobEntra .35s ease-out}
+.tut-sal{align-self:flex-end;background:none;border:0;color:#cfe3da;font:600 .92rem var(--font);padding:10px 8px;cursor:pointer;min-height:44px}
+.tut-sal[hidden]{visibility:hidden;display:block}
+.tut-cuerpo{flex:1;display:grid;align-content:center;justify-items:center;gap:18px;text-align:center;max-width:460px;width:100%;margin:0 auto;min-height:0}
+.tut-dib{width:min(300px,78vw);aspect-ratio:300/200}
+.tut-dib svg{display:block;width:100%;height:100%;overflow:visible}
+.tut-cuerpo h2{margin:0;font:800 1.55rem/1.2 var(--font);color:#ffd45a;text-wrap:balance}
+.tut-cuerpo p{margin:0;color:#e4efe9;font:500 1rem/1.5 var(--font);max-width:38ch;text-wrap:pretty}
+.tut-pie{display:grid;gap:16px;justify-items:center;max-width:460px;width:100%;margin:0 auto}
+.tut-pts{display:flex;gap:8px}
+.tut-pts i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.28);transition:width .25s,background .25s}
+.tut-pts i.on{width:24px;border-radius:4px;background:#ffb23f}
+.tut-pie .btn{min-height:50px;width:100%;max-width:320px;font-size:1rem}
+.tut-slide{display:grid;gap:18px;justify-items:center;animation:tutSlide .35s ease-out both}
+@keyframes tutSlide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tut-slide{animation:none}}
+@media (max-height:620px){.tut-dib{width:min(220px,60vw)}.tut-cuerpo{gap:12px}}
 .sob-vel{position:fixed;inset:0;z-index:310;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 18%,rgba(255,190,50,.22),rgba(3,18,14,0) 62%),#04140f;padding:max(18px,env(safe-area-inset-top,0px)) 14px calc(86px + env(safe-area-inset-bottom,0px));animation:sobEntra .35s ease-out}
 @keyframes sobEntra{from{opacity:0}to{opacity:1}}
 .sob-cab{text-align:center;padding:26px 0 18px;display:grid;gap:4px;justify-items:center}
@@ -1049,6 +1066,7 @@ async function cargarPrivado() {
     await cargarOcupados();
   })()]);
   derivarMis();
+  setTimeout(comprobarTutorial, 0);
   setTimeout(comprobarResumen, 0);
   setTimeout(comprobarSobres, 700);
   cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
@@ -1131,10 +1149,11 @@ function renderHead() {
   if (vista === "mer") marcarOfertasVistas();
   const menu = $("#menu");
   const svg = d => { const e = h("span", { class: "mi", "aria-hidden": "true" }); e.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; return e; };
+  const ICO_TUT = '<circle cx="12" cy="12" r="9"/><path d="M9.8 9.4a2.3 2.3 0 1 1 3.4 2c-.8.5-1.2 1-1.2 1.9M12 16.6v.2"/>';
   const ICO_REG = '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15Z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 8h6M9 12h6"/>';
   const ICO_ADM = '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/>';
   const ICO_SAL = '<path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9"/>';
-  const item = (txt, v, ico) => h("button", { class: "item", type: "button", onclick: () => irA(v) }, svg(ico), h("span", { class: "tx" }, txt), h("span", { class: "chev", "aria-hidden": "true" }, "›"));
+  const item = (txt, v, ico) => h("button", { class: "item", type: "button", onclick: () => { if (typeof v === "function") { $("#ajustes").open = false; v(); } else irA(v); } }, svg(ico), h("span", { class: "tx" }, txt), h("span", { class: "chev", "aria-hidden": "true" }, "›"));
   const nombre = sesion && perfil ? perfil.nombre : "Table Tennis Fantasy";
   menu.replaceChildren(...[
     h("div", { class: "m-cab" },
@@ -1143,6 +1162,7 @@ function renderHead() {
         sesion && perfil && sala ? h("span", { class: "badge" }, "Sala: " + sala.nombre) : null)),
     errCarga ? h("p", { class: "sub" }, "Sin conexión con la base de datos") : null,
     h("div", { class: "m-lista" },
+      sesion && perfil && perfil.sala_id && !perfil.es_admin ? item("Cómo se juega", () => abrirTutorial(true), ICO_TUT) : null,
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
@@ -1880,6 +1900,52 @@ function panelSubastas(lleno) {
     cartas, res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
 
+/* ---------- Tutorial de bienvenida: 3 pantallas la primera vez que entra un jugador nuevo ---------- */
+const claveTut = () => "fantasy-tutorial-" + (sesion ? sesion.user.id : "");
+function dibTutorial(k) {
+  const carta = (x, y, r, c1, c2, t) => '<g transform="translate(' + x + ',' + y + ') rotate(' + r + ')"><rect x="-34" y="-48" width="68" height="96" rx="9" fill="url(#' + c1 + ')" stroke="' + c2 + '" stroke-width="2"/><rect x="-26" y="-40" width="52" height="44" rx="5" fill="rgba(255,255,255,.28)"/><circle cx="0" cy="-20" r="11" fill="rgba(0,0,0,.28)"/><rect x="-24" y="10" width="48" height="6" rx="3" fill="rgba(0,0,0,.3)"/><rect x="-18" y="22" width="36" height="5" rx="2.5" fill="rgba(0,0,0,.2)"/>' + (t || "") + '</g>';
+  const defs = '<defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e29b00"/></linearGradient><linearGradient id="ts" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef4fb"/><stop offset="1" stop-color="#9fb4d0"/></linearGradient><linearGradient id="tb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0a56a"/><stop offset="1" stop-color="#b8662a"/></linearGradient></defs>';
+  const moneda = (x, y) => '<g transform="translate(' + x + ',' + y + ')"><circle r="19" fill="#ffd24a" stroke="#a86400" stroke-width="2.5"/><circle r="13.5" fill="none" stroke="#a86400" stroke-width="1.5" opacity=".6"/><text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#6b3f00" font-family="Inter,system-ui,sans-serif">€</text></g>';
+  if (k === 0) return '<svg viewBox="0 0 300 200" aria-hidden="true">' + defs + carta(92, 104, -14, "tb", "#6b3a14") + carta(208, 104, 14, "ts", "#33465f") + carta(150, 96, 0, "tg", "#7a4a00") + moneda(214, 164) + moneda(236, 176).replace('r="19"', 'r="15"') + '</svg>';
+  if (k === 1) {
+    const hueco = (x, y, c, l, cap) => '<g transform="translate(' + x + ',' + y + ')"><rect x="-27" y="-36" width="54" height="72" rx="8" fill="' + c + '" opacity=".92" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/><circle cx="0" cy="-10" r="12" fill="rgba(255,255,255,.35)"/><text x="0" y="-5.5" text-anchor="middle" font-size="14" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">' + l + '</text><rect x="-17" y="14" width="34" height="5" rx="2.5" fill="rgba(255,255,255,.55)"/>' + (cap ? '<g transform="translate(20,-36)"><circle r="11" fill="#ff9f1a" stroke="#fff" stroke-width="1.5"/><text y="4.5" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="Inter,system-ui,sans-serif">C</text></g>' : '') + '</g>';
+    const supl = (x, c, l) => '<g transform="translate(' + x + ',172)"><rect x="-24" y="-20" width="48" height="40" rx="7" fill="none" stroke="' + c + '" stroke-width="2" stroke-dasharray="5 4"/><text y="5" text-anchor="middle" font-size="12" font-weight="700" fill="' + c + '" font-family="Inter,system-ui,sans-serif">' + l + '</text></g>';
+    return '<svg viewBox="0 0 300 200" aria-hidden="true"><rect x="8" y="6" width="284" height="132" rx="14" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.2)"/>' + hueco(56, 72, "#2f6fd0", "M") + hueco(119, 72, "#2f6fd0", "M", true) + hueco(182, 72, "#c2468f", "F") + hueco(245, 72, "#c2468f", "F") + supl(88, "#7fb0ff", "M") + supl(213, "#f08cc6", "F") + '</svg>';
+  }
+  const bar = (x, h2, c, t) => '<g><rect x="' + x + '" y="' + (150 - h2) + '" width="56" height="' + h2 + '" rx="6" fill="' + c + '"/><text x="' + (x + 28) + '" y="' + (150 - h2 - 8) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">' + t + '</text></g>';
+  return '<svg viewBox="0 0 300 200" aria-hidden="true">' + bar(60, 56, "#9fb4d0", "2º") + bar(122, 76, "#ffb23f", "1º") + bar(184, 38, "#cc7a3a", "3º") + '<g transform="translate(150,26)"><path d="M-14 -22h28v16a14 14 0 0 1-28 0v-16Z" fill="#ffd24a" stroke="#a86400" stroke-width="2"/><path d="M-14 -17h-9v5a9 9 0 0 0 9 9M14 -17h9v5a9 9 0 0 1-9 9" fill="none" stroke="#a86400" stroke-width="2.5"/><rect x="-3" y="8" width="6" height="9" fill="#a86400"/><rect x="-12" y="17" width="24" height="5" rx="2" fill="#a86400"/></g><g transform="translate(246,70)"><rect x="-26" y="-14" width="52" height="28" rx="14" fill="#2fb36f"/><text y="6" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="Inter,system-ui,sans-serif">+' + PV() + ' pts</text></g></svg>';
+}
+function abrirTutorial(manual) {
+  if (document.querySelector(".tut-vel")) return;
+  const din = DINERO() && D.aj.dinero_inicial != null ? eur(D.aj.dinero_inicial) : null;
+  const pasos = [
+    { t: "Ficha a los mejores jugadores", d: (din ? "Empiezas con " + din + " para montar tu plantilla" : "Monta tu plantilla") + " de hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo. Cada semana se liberan jugadores nuevos en el Mercado: puja por los 3 mejores o compra al instante el resto." },
+    { t: "Elige tu alineación", d: "Cada semana pones 2 jugadores y 2 jugadoras como titulares, y un suplente de cada sexo. Nombra un capitán: sus puntos valen el doble. Puedes cambiarla de lunes a viernes a las 00:00." },
+    { t: "Suma puntos y sube en el ranking", d: "Cada partido que gana uno de tus titulares de viernes a domingo da " + PV() + " puntos" + (DINERO() ? " y dinero para seguir fichando" : "") + ". Compites en el ranking de tu sala." }
+  ];
+  let i = 0, fin = false;
+  const cerrar = () => { if (fin) return; fin = true; try { localStorage.setItem(claveTut(), "1"); } catch (e) {} document.removeEventListener("keydown", tecla); vel.remove(); };
+  const tecla = e => { if (e.key === "Escape") cerrar(); };
+  const cuerpo = h("div", { class: "tut-cuerpo", "aria-live": "polite" }), pts = h("div", { class: "tut-pts", "aria-hidden": "true" }, pasos.map(() => h("i", {})));
+  const sal = h("button", { type: "button", class: "tut-sal", onclick: cerrar }, "Saltar");
+  const sig = h("button", { type: "button", class: "btn primary", onclick: () => { if (i < pasos.length - 1) { i++; pinta(); } else cerrar(); } }, "");
+  const pinta = () => {
+    const p = pasos[i], dib = h("div", { class: "tut-dib" }); dib.innerHTML = dibTutorial(i);
+    cuerpo.replaceChildren(h("div", { class: "tut-slide" }, dib, h("h2", {}, p.t), h("p", {}, p.d)));
+    [...pts.children].forEach((d, k) => d.classList.toggle("on", k === i));
+    sig.textContent = i < pasos.length - 1 ? "Siguiente" : (manual ? "Entendido" : "Empezar a jugar"); sal.hidden = i === pasos.length - 1;
+  };
+  const vel = h("div", { class: "tut-vel", role: "dialog", "aria-modal": "true", "aria-label": "Cómo se juega" }, sal, cuerpo, h("div", { class: "tut-pie" }, pts, sig));
+  document.body.appendChild(vel); document.addEventListener("keydown", tecla); pinta(); sig.focus();
+}
+function comprobarTutorial() {
+  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin) return;
+  let visto = false; try { visto = !!localStorage.getItem(claveTut()); } catch (e) {}
+  if (visto) return;
+  if (plant.length || Object.values(mis).some(l => l && l.length)) { try { localStorage.setItem(claveTut(), "1"); } catch (e) {} return; }   // quien ya juega no necesita el tutorial
+  abrirTutorial(false);
+}
+
 /* ---------- Sobres: los jugadores recién liberados se abren como sobres de cartas ---------- */
 const claveSobres = () => "fantasy-sobres-" + (sesion ? sesion.user.id : "");
 function leerSobres() { try { const o = JSON.parse(localStorage.getItem(claveSobres()) || "null"); if (o && o.t === merc.tanda && Array.isArray(o.ab)) return o; } catch (e) {} return { t: merc.tanda, ab: [] }; }
@@ -1899,7 +1965,7 @@ const sobresPendientes = () => contenidoSobres().filter(g => !leerSobres().ab.in
 let sobresAuto = 0;
 function comprobarSobres() {
   if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || sobresAuto >= 6 || !sobresPendientes().length) return;
-  if (document.querySelector(".sob-vel, .modal-fondo, .hoja-fondo")) { sobresAuto++; setTimeout(comprobarSobres, 1500); return; }   // espera a que se cierre el resumen
+  if (document.querySelector(".sob-vel, .tut-vel, .modal-fondo, .hoja-fondo")) { sobresAuto++; setTimeout(comprobarSobres, 1500); return; }   // espera a que se cierre el resumen
   sobresAuto = 99; abrirSobres();
 }
 function panelSobres() {
