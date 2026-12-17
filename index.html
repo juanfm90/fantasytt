@@ -1603,7 +1603,7 @@ function panelAuth() {
     try {
       if (modoAuth === "crear") {
         localStorage.setItem("fantasy-nombre-pendiente", n);
-        const { data, error } = await sb.auth.signUp({ email: e, password: p });
+        const { data, error } = await sb.auth.signUp({ email: e, password: p, options: { data: { nombre: n, sala: getPend() || undefined } } });   // el nombre y la sala viajan con la cuenta: valen aunque confirmes el correo en otro navegador
         if (error) throw error;
         if (!data.session) { err.textContent = ""; toast("Revisa tu correo para confirmar la cuenta y luego entra."); modoAuth = "entrar"; render(); }
       } else {
@@ -1627,6 +1627,7 @@ function panelAuth() {
 }
 function panelPerfil() {
   let ini = ""; try { ini = localStorage.getItem("fantasy-nombre-pendiente") || ""; } catch (e) {}
+  if (!ini) ini = metaCuenta().nombre || "";
   const nom = h("input", { id: "nm2", type: "text", maxlength: "24", value: ini, placeholder: "Como te verán los demás" });
   const err = h("p", { class: "err", role: "alert" });
   const go = async () => {
@@ -1643,13 +1644,17 @@ function panelPerfil() {
     h("p", { class: "muted", style: "margin:0 0 10px" }, "Es el que verá todo el mundo en la clasificación."),
     h("div", { class: "row" }, nom, h("button", { class: "btn primary", type: "button", onclick: go }, "Continuar")), err);
 }
+/* Datos que se guardaron con la cuenta al crearla (nombre y sala de la invitación). */
+const metaCuenta = () => (sesion && sesion.user && sesion.user.user_metadata) || {};
 async function unirsePendiente() {
-  const c = getPend();
-  if (!c || !sesion || !perfil) return;
+  let c = getPend(), deCuenta = false;
+  if (!sesion || !perfil) return;
+  if (!c && !perfil.sala_id) { c = String(metaCuenta().sala || "").toLowerCase(); deCuenta = !!c; }   // se registró con una invitación y confirmó el correo en otro navegador
+  if (!c) return;
   if (perfil.sala_id) { setPend(""); toast("Ya estás en una sala. El enlace no se ha usado."); return; }
   const { error } = await sb.rpc("unirse_sala", { p_codigo: c });
   setPend("");
-  if (error) { toast(msg(error)); return; }
+  if (error) { if (!deCuenta) toast(msg(error)); return; }
   await cargarPrivado();
   toast("Te has unido a la sala «" + (sala ? sala.nombre : "") + "»");
 }
@@ -2988,6 +2993,7 @@ async function alCambiarSesion(s) {
   // Si acaba de registrarse y el nombre quedó pendiente, crea el perfil sin volver a preguntar.
   if (sesion && perfilCargado && !perfil) {
     let n = ""; try { n = (localStorage.getItem("fantasy-nombre-pendiente") || "").trim(); } catch (e) {}
+    if (!n) n = String(metaCuenta().nombre || "").trim();
     if (n.length >= 2 && n.length <= 24) {
       const { error } = await sb.from("perfiles").insert({ id: sesion.user.id, nombre: n });
       if (!error) { perfil = { id: sesion.user.id, nombre: n }; try { localStorage.removeItem("fantasy-nombre-pendiente"); } catch (e) {} }
