@@ -1822,8 +1822,7 @@ function panelSubastas(lleno) {
 const claveSobres = () => "fantasy-sobres-" + (sesion ? sesion.user.id : "");
 function leerSobres() { try { const o = JSON.parse(localStorage.getItem(claveSobres()) || "null"); if (o && o.t === merc.tanda && Array.isArray(o.ab)) return o; } catch (e) {} return { t: merc.tanda, ab: [] }; }
 function guardarSobres(o) { try { localStorage.setItem(claveSobres(), JSON.stringify(o)); } catch (e) {} }
-const SOBRES_PRUEBA = true;   // PRUEBAS: los sobres salen siempre al entrar. Poner a false para que solo salgan cuando toque (una vez por tanda).
-const MAX_SOBRE = 10;         // máximo de jugadores por sobre; si hay más, se reparten a partes iguales en varios sobres de venta directa
+const MAX_SOBRE = 15;         // máximo de jugadores por sobre; si hay más, se reparten a partes iguales en varios sobres de venta directa
 function contenidoSobres() {   // [{k: "oro" | "plata", ids}] de la última tanda liberada
   if (!merc.ok || !merc.tanda || !merc.lib.size || (perfil && perfil.es_admin)) return [];
   const T = merc.tanda, libre = id => !ocupados[id] && !plant.includes(id);
@@ -1834,7 +1833,7 @@ function contenidoSobres() {   // [{k: "oro" | "plata", ids}] de la última tand
   resto.forEach((id, i) => parte[i % nP].push(id));   // reparto a turnos: todos los sobres llevan una mezcla pareja de buenos y flojos
   return [subs.length ? { k: "oro", id: "oro", ids: subs } : null, ...parte.map((ids, i) => ({ k: "plata", id: "plata" + (i + 1), n: i + 1, de: nP, ids }))].filter(Boolean);
 }
-const sobresPendientes = () => SOBRES_PRUEBA ? contenidoSobres() : contenidoSobres().filter(g => !leerSobres().ab.includes(g.id));
+const sobresPendientes = () => contenidoSobres().filter(g => !leerSobres().ab.includes(g.id));
 let sobresAuto = 0;
 function comprobarSobres() {
   if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || sobresAuto >= 6 || !sobresPendientes().length) return;
@@ -1843,7 +1842,7 @@ function comprobarSobres() {
 }
 function panelSobres() {
   const n = sobresPendientes().length; if (!n) return null;
-  return h("div", { class: "sob-aviso" }, h("span", { class: "sob-mini", "aria-hidden": "true" }), h("div", {}, h("strong", {}, SOBRES_PRUEBA ? "Sobres de la tanda " + merc.tanda : n === 1 ? "Tienes 1 sobre sin abrir" : "Tienes " + n + " sobres sin abrir"), h("small", {}, SOBRES_PRUEBA ? "Modo prueba: salen siempre" : "Jugadores nuevos de la tanda " + merc.tanda)),
+  return h("div", { class: "sob-aviso" }, h("span", { class: "sob-mini", "aria-hidden": "true" }), h("div", {}, h("strong", {}, n === 1 ? "Tienes 1 sobre sin abrir" : "Tienes " + n + " sobres sin abrir"), h("small", {}, "Jugadores nuevos de la tanda " + merc.tanda)),
     h("button", { type: "button", class: "btn small", onclick: () => abrirSobres() }, "Abrir"));
 }
 /* Dibujo vectorial de un sobre de cartas: sellado por arriba y abajo, foil con brillo, emblema y datos. */
@@ -1893,7 +1892,7 @@ function abrirSobres() {
   const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const abiertos = new Set(); let viendo = false;   // viendo: se muestra el contenido de un sobre; si no, se eligen sobres
   const alMercado = async () => {   // única salida: los sobres que no se abrieron se dan por abiertos (salvo en el modo de pruebas)
-    if (!SOBRES_PRUEBA) { const o = leerSobres(); grupos.forEach(g => { if (!o.ab.includes(g.id)) o.ab.push(g.id); }); guardarSobres(o); }
+    { const o = leerSobres(); grupos.forEach(g => { if (!o.ab.includes(g.id)) o.ab.push(g.id); }); guardarSobres(o); }
     vel.remove(); await irA("mer");
   };
   const carta1 = (id, k) => {   // solo para mirar: pujar o fichar se hace desde el Mercado
