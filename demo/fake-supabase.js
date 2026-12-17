@@ -184,13 +184,19 @@ const auth = {
 
 /* ---------- Consultas ---------- */
 const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && enFranja(m.fecha) && (m.local === eqId || m.visitante === eqId));
+/* Entrenadores (supabase/27_entrenadores.sql): el último elegido hasta esa semana; se cambia una vez por semana. */
+const entEn = (uid, n) => { const r = (db.entre || []).filter(f => f.user_id === uid && f.jornada <= n).sort((a, b) => b.jornada - a.jornada)[0]; return r ? r.entrenador : null; };
+const semActual = () => { const j = jornadas.find(x => x.n >= AJ.jornada_inicio && !cerrada(x.n)); return j ? j.n : null; };
+const cobroVenta = (uid, pagado) => entEn(uid, semActual()) === "ojeador" ? Math.floor(pagado * 60 / 100) : Math.floor(pagado / 2);
+const multDe = x => x.capitan ? (x.coach === "capitan" ? 2.5 : 2) : (x.rol === "reserva" && x.coach === "estratega" ? 1.5 : 1);
+const pctHonor = x => x.coach === "cantera" ? 75 : AJ.honor_puntos_pct;
 /* Cada usuario y semana con su alineación efectiva y lo que cuenta (titulares y el reserva que sustituye). */
 function semanasBase() {
   const grupos = {}, out = [];
   for (const a of efAll()) { if (a.jornada < AJ.jornada_inicio) continue; (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a); }
   for (const rows of Object.values(grupos)) {
     const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
-      const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id) }; });
+      const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id), coach: entEn(a.user_id, a.jornada) }; });
     const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
     out.push({ user_id: rows[0].user_id, jornada: rows[0].jornada, info, cuentan: info.filter(x => x.rol === "titular" || aus.has(x.liga)) });
   }
@@ -199,8 +205,8 @@ function semanasBase() {
 const esRoja = (uid, n) => (db.rojas || []).some(z => z.user_id === uid && z.jornada === n);
 function puntosBase() {
   return semanasBase().filter(g => !esRoja(g.user_id, g.jornada)).map(g => {
-    const pts = g.cuentan.reduce((t, x) => t + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
-    const euros = Math.round(g.cuentan.reduce((t, x) => t + x.gan * (x.capitan ? 2 : 1) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? AJ.honor_puntos_pct : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
+    const pts = Math.round(g.cuentan.reduce((t, x) => t + x.gan * multDe(x), 0) * AJ.puntos_victoria);
+    const euros = Math.round(g.cuentan.reduce((t, x) => t + x.gan * multDe(x) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? pctHonor(x) : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
     return { user_id: g.user_id, jornada: g.jornada, puntos: pts, euros };
   });
 }
@@ -216,8 +222,8 @@ function costes() {
     if (g.jornada < ini || Date.now() < new Date(j.cierre).getTime()) continue;
     const roja = esRoja(g.user_id, g.jornada);
     for (const x of g.info) {
-      if (x.rol === "titular" || (!roja && g.cuentan.includes(x)))
-        out.push({ user_id: g.user_id, jornada: g.jornada, jugador_id: x.jugador_id, rol: x.rol, importe: Math.round(precioJ(x.jugador_id) * AJ.coste_semanal_pct / 100) });
+      if (x.rol === "titular" || (!roja && g.cuentan.includes(x) && x.coach !== "fisio"))
+        out.push({ user_id: g.user_id, jornada: g.jornada, jugador_id: x.jugador_id, rol: x.rol, importe: Math.round(precioJ(x.jugador_id) * AJ.coste_semanal_pct * (x.coach === "contable" ? 0.5 : 1) / 100) });
     }
   }
   return out;
@@ -301,6 +307,7 @@ function leer(t) {
     case "perfiles": return db.perfiles.filter(p => yo() && (p.id === yoId() || mismaSala(p.id) || esAdmin()));
     case "salas": return db.salas.filter(s => yo() && (s.id === miSala() || esAdmin())).map(s => ({ id: s.id, nombre: s.nombre }));
     case "alineaciones_fijadas": return db.fij.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
+    case "entrenadores_semana": return (db.entre || []).filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada))).map(a => ({ ...a }));
     case "alineacion_efectiva": return efAll().filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "alineaciones": return db.ali.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "plantilla": return db.plant.filter(a => a.user_id === yoId());
@@ -395,7 +402,7 @@ class Q {
     if (this.op === "delete") {
       if (t === "plantilla") {
         const q = this.filtrar(db.plant.filter(a => a.user_id === yoId()));
-        q.forEach(x => { db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - Math.floor((x.precio_pagado || 0) / 2) }); evento("venta", x.user_id, x.jugador_id, Math.floor((x.precio_pagado || 0) / 2)); });
+        q.forEach(x => { const cb = cobroVenta(x.user_id, x.precio_pagado || 0); db.ventas.push({ user_id: x.user_id, jugador_id: x.jugador_id, perdida: (x.precio_pagado || 0) - cb }); evento("venta", x.user_id, x.jugador_id, cb); });
         db.plant = db.plant.filter(a => !q.includes(a));
         q.forEach(x => quitarDeAbiertas(yoId(), x.jugador_id));
         guardar(); return OK(null);
@@ -483,6 +490,22 @@ async function rpc(fn, a = {}) {
     db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
   }
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "poner_entrenador") {
+    if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige entrenador");
+    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
+    if (nuevo !== null && !ID.includes(nuevo)) return E("Ese entrenador no existe");
+    if (!editable(a.p_jornada)) return E("El entrenador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
+    db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
+    if (f) {
+      if (f.entrenador === nuevo) return OK(null);
+      if (f.cambios >= 1) return E("Ya has cambiado de entrenador esta semana: puedes volver a hacerlo la semana que viene");
+      f.entrenador = nuevo; f.cambios++;
+    } else {
+      if (entEn(yoId(), a.p_jornada - 1) === nuevo) return OK(null);
+      db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: nuevo, cambios: 1 });
+    }
+    guardar(); return OK(null);
+  }
   if (fn === "actividad_sala") {
     if (!yoId()) return E("Inicia sesión"); const sala = miSala(); if (!sala) return OK([]);
     if (!db.actividad) {   // demo: unos movimientos de ejemplo para que el listado no salga vacío
