@@ -1824,7 +1824,7 @@ function panelSubastas(lleno) {
 const claveSobres = () => "fantasy-sobres-" + (sesion ? sesion.user.id : "");
 function leerSobres() { try { const o = JSON.parse(localStorage.getItem(claveSobres()) || "null"); if (o && o.t === merc.tanda && Array.isArray(o.ab)) return o; } catch (e) {} return { t: merc.tanda, ab: [] }; }
 function guardarSobres(o) { try { localStorage.setItem(claveSobres(), JSON.stringify(o)); } catch (e) {} }
-const MAX_SOBRE = 10;         // máximo de jugadores por sobre; si hay más, se reparten a partes iguales en varios sobres de venta directa
+const MAX_SOBRE = 15;         // máximo de jugadores por sobre; si hay más, se reparten a partes iguales en varios sobres de venta directa
 function contenidoSobres() {   // [{k: "oro" | "plata", ids}] de la última tanda liberada
   if (!merc.ok || !merc.tanda || !merc.lib.size || (perfil && perfil.es_admin)) return [];
   const T = merc.tanda, libre = id => !ocupados[id] && !plant.includes(id);
