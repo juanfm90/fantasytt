@@ -1668,7 +1668,7 @@ function panelOfertas(lleno) {
       datoMer("team", "Lo vende", o.vendedor), datoMer("tag", "Valor de mercado", eur(precioJ(o.jugador_id))), o.caduca ? datoMer("clock", "Caduca en", quedan(o.caduca)) : null, dinero ? datoMer("bank", "Te quedarían", falta > 0 ? "No te llega" : eur(dinero.saldo - o.precio)) : null,
       motivo ? h("p", { class: "dm-nota" }, motivo) : null, b);
   };
-  return seccionMer("intercambio", "swap", "Intercambio", "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda.",
+  return seccionMer("intercambio", "swap", "Intercambio", { info: "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda." },
     ajenas.length ? h("span", { class: "sm-chip" }, ajenas.some(o => o.caduca) ? "Caduca en " + quedan(ajenas.filter(o => o.caduca).map(o => o.caduca).sort()[0]) : ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
     ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."));
 }
