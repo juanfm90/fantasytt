@@ -187,7 +187,7 @@ const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_loc
 /* Entrenadores (supabase/27_entrenadores.sql): el último elegido hasta esa semana; se cambia una vez por semana. */
 const entEn = (uid, n) => { const r = (db.entre || []).filter(f => f.user_id === uid && f.jornada <= n).sort((a, b) => b.jornada - a.jornada)[0]; return r ? r.entrenador : null; };
 const semActual = () => { const j = jornadas.find(x => x.n >= AJ.jornada_inicio && !cerrada(x.n)); return j ? j.n : null; };
-const cobroVenta = (uid, pagado) => entEn(uid, semActual()) === "mercader" ? Math.floor(pagado * 60 / 100) : Math.floor(pagado / 2);
+const cobroVenta = (uid, pagado) => entEn(uid, semActual()) === "ojeador" ? Math.floor(pagado * 60 / 100) : Math.floor(pagado / 2);
 const multDe = x => x.capitan ? (x.coach === "capitan" ? 2.5 : 2) : (x.rol === "reserva" && x.coach === "estratega" ? 1.5 : 1);
 const pctHonor = x => x.coach === "cantera" ? 75 : AJ.honor_puntos_pct;
 /* Cada usuario y semana con su alineación efectiva y lo que cuenta (titulares y el reserva que sustituye). */
@@ -492,7 +492,7 @@ async function rpc(fn, a = {}) {
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
   if (fn === "poner_entrenador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige entrenador");
-    const ID = ["contable", "capitan", "mercader", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
+    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
     if (nuevo !== null && !ID.includes(nuevo)) return E("Ese entrenador no existe");
     if (!editable(a.p_jornada)) return E("El entrenador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
     db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);

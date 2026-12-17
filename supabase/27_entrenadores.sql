@@ -2,23 +2,23 @@
 -- Entrenadores: un hueco más en tu equipo con un bonus pasivo.
 -- Ejecuta DESPUÉS de 26_actividad.sql. Es seguro ejecutarlo varias veces.
 --
---  contable   El Contable         El coste semanal de convocatoria baja a la mitad (1 % -> 0,5 %).
---  capitan    El Capitán de Hierro El capitán da x2,5 en lugar de x2.
---  mercader   El Mercader         Al vender al banco cobras el 60 % en lugar del 50 %.
---  cantera    El Cantera          Los jugadores de División de Honor dan el 75 % del dinero (en lugar del 50 %).
---  fisio      El Fisio            El suplente que sustituye no cuesta nada.
---  estratega  El Estratega        El suplente que sustituye puntúa x1,5.
+--  contable   El Contable         Coste de convocatoria al 50 % (del 1 % al 0,5 %).
+--  capitan    El Capitán de Hierro El capitán da x2,5 puntos al ganar (en lugar de x2).
+--  ojeador    El Ojeador          Al vender al banco cobras el 60 % en lugar del 50 %.
+--  cantera    El Cantera          División de Honor da un 25 % más de dinero: el 75 % en lugar del 50 %.
+--  fisio      El Fisio            El suplente que sustituye no tiene costes de convocatoria.
+--  estratega  El Estratega        El suplente que sustituye puntúa x1,5 en caso de jugar.
 --
 -- Reglas:
 --  * Se elige (o se quita) entre el lunes 00:00 y el viernes 00:00, igual que la alineación, y se arrastra a las semanas siguientes.
---  * Solo se puede cambiar una vez por semana (así no vale ponerse El Mercader, vender y quitárselo).
---  * Los efectos de puntos y costes usan el entrenador de cada semana. El Mercader usa el de la semana en curso.
+--  * Solo se puede cambiar una vez por semana (así no vale ponerse El Ojeador, vender y quitárselo).
+--  * Los efectos de puntos y costes usan el entrenador de cada semana. El Ojeador usa el de la semana en curso.
 -- ============================================================
 
 create table if not exists public.entrenadores_semana (
   user_id uuid not null references public.perfiles(id) on delete cascade,
   jornada int not null references public.jornadas(n),
-  entrenador text check (entrenador in ('contable', 'capitan', 'mercader', 'cantera', 'fisio', 'estratega')),   -- null = sin entrenador
+  entrenador text check (entrenador in ('contable', 'capitan', 'ojeador', 'cantera', 'fisio', 'estratega')),   -- null = sin entrenador
   cambios int not null default 1,
   primary key (user_id, jornada)
 );
@@ -50,7 +50,7 @@ language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); fila record; heredado text;
 begin
   if uid is null then raise exception 'Inicia sesión'; end if;
-  if p_entrenador is not null and p_entrenador not in ('contable', 'capitan', 'mercader', 'cantera', 'fisio', 'estratega') then
+  if p_entrenador is not null and p_entrenador not in ('contable', 'capitan', 'ojeador', 'cantera', 'fisio', 'estratega') then
     raise exception 'Ese entrenador no existe';
   end if;
   if exists (select 1 from perfiles where id = uid and es_admin) then raise exception 'La cuenta de administrador no elige entrenador'; end if;
@@ -72,12 +72,12 @@ end $$;
 revoke execute on function public.poner_entrenador(int, text) from public, anon;
 grant execute on function public.poner_entrenador(int, text) to authenticated;
 
--- ============ VENTA AL BANCO: El Mercader cobra el 60 % ============
+-- ============ VENTA AL BANCO: El Ojeador cobra el 60 % ============
 -- Usa el entrenador de la semana en curso (la primera que todavía no se ha bloqueado).
 create or replace function public.cobro_venta(uid uuid, pagado integer) returns integer
 language sql stable security definer set search_path = public as $$
   select case when public.entrenador_en(uid, (select min(n) from jornadas
-                                                where n >= (select valor from ajustes where clave = 'jornada_inicio') and now() < cierre)) = 'mercader'
+                                                where n >= (select valor from ajustes where clave = 'jornada_inicio') and now() < cierre)) = 'ojeador'
               then pagado * 60 / 100 else pagado / 2 end
 $$;
 revoke all on function public.cobro_venta(uuid, integer) from public, anon, authenticated;

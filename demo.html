@@ -1007,19 +1007,19 @@ const capitanDe = n => ((mis[n] || []).find(x => x.cap && x.rol === "titular") |
 /* Entrenadores (supabase/27_entrenadores.sql): un bonus pasivo que eliges (gratis) y se arrastra de una semana a otra. */
 let entFilas = [], entOk = false;   // mis elecciones {jornada, entrenador, cambios}; entOk = el SQL está aplicado
 const ENTRENADORES = [
-  { id: "contable", nombre: "El Contable", ic: "tag", corto: "Convocatoria a mitad de precio", efecto: "El coste semanal de convocatoria baja a la mitad (del 1 % al 0,5 % del precio de cada jugador)." },
-  { id: "capitan", nombre: "El Capitán de Hierro", ic: "crown", corto: "Tu capitán puntúa ×2,5", efecto: "Tu capitán da ×2,5 en lugar de ×2." },
-  { id: "mercader", nombre: "El Mercader", ic: "bank", corto: "Vendes al banco al 60 %", efecto: "Al vender al banco cobras el 60 % de lo que pagaste, en lugar del 50 %." },
-  { id: "cantera", nombre: "El Cantera", ic: "bench", corto: "Honor da el 75 % del dinero", efecto: "Tus jugadores de División de Honor dan el 75 % del dinero por punto, en lugar del 50 %." },
-  { id: "fisio", nombre: "El Fisio", ic: "heart", corto: "Tu suplente no cuesta", efecto: "El suplente que sustituye a un titular no te cuesta nada de convocatoria." },
-  { id: "estratega", nombre: "El Estratega", ic: "swap", corto: "Tu suplente puntúa ×1,5", efecto: "El suplente que sustituye a un titular puntúa ×1,5." }
+  { id: "contable", nombre: "El Contable", ic: "tag", corto: "Convocatoria al 50 %", efecto: "El coste de convocatoria baja al 50 % (del 1 % al 0,5 % del precio de cada jugador)." },
+  { id: "capitan", nombre: "El Capitán de Hierro", ic: "crown", corto: "Tu capitán da ×2,5 al ganar", efecto: "El capitán da ×2,5 puntos al ganar, en lugar de ×2." },
+  { id: "ojeador", nombre: "El Ojeador", ic: "bank", corto: "Vendes al banco al 60 %", efecto: "Al vender al banco cobras el 60 % de lo que pagaste, en lugar del 50 %." },
+  { id: "cantera", nombre: "El Cantera", ic: "bench", corto: "Honor da un 25 % más de dinero", efecto: "División de Honor da un 25 % más del dinero obtenido: el 75 % del de Superdivisión, en lugar del 50 %." },
+  { id: "fisio", nombre: "El Fisio", ic: "heart", corto: "Tu suplente no tiene costes", efecto: "El suplente que sustituye a un titular no tiene costes de convocatoria." },
+  { id: "estratega", nombre: "El Estratega", ic: "swap", corto: "Tu suplente puntúa ×1,5", efecto: "El suplente que sustituye puntúa ×1,5 en caso de jugar." }
 ];
 const entInfo = id => ENTRENADORES.find(e => e.id === id) || null;
 const entDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r ? r.entrenador : null; };
 const entDe = n => entDeFilas(entFilas, n);
 const entCambiado = n => entFilas.some(f => f.jornada === n && f.cambios >= 1);
-const semCurso = () => { const j = jornadasJuego().find(x => !cerrada(x)); return j ? j.n : null; };   // la primera semana sin bloquear: la que usa El Mercader
-const pctVenta = () => entDe(semCurso()) === "mercader" ? 60 : 50;
+const semCurso = () => { const j = jornadasJuego().find(x => !cerrada(x)); return j ? j.n : null; };   // la primera semana sin bloquear: la que usa El Ojeador
+const pctVenta = () => entDe(semCurso()) === "ojeador" ? 60 : 50;
 const fP = x => String(Math.round(x * 10) / 10).replace(".", ",");
 const txtCap = n => "×" + (entDe(n) === "capitan" ? "2,5" : "2");
 const multJug = (n, id) => { const c = entDe(n); if (capitanDe(n) === id) return c === "capitan" ? 2.5 : 2; const r = (mis[n] || []).find(x => x.id === id); return r && r.rol === "reserva" && c === "estratega" ? 1.5 : 1; };
@@ -2603,7 +2603,7 @@ function vistaReg() {
         h("li", {}, "Cada jugador solo puede estar en la plantilla de un entrenador de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
-        DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Mercader).") : null,
+        DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
         entOk ? h("li", {}, "Cada semana puedes elegir un entrenador, gratis, que da un bonus a tu equipo: " + ENTRENADORES.map(e => e.nombre + " (" + e.corto.charAt(0).toLowerCase() + e.corto.slice(1) + ")").join(", ") + ". Se elige de lunes a viernes a las 00:00, se mantiene las semanas siguientes y solo se puede cambiar una vez por semana.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Desde la " + wDe(D.aj.coste_jornada_inicio) + " pagas cada semana el " + COSTE_PCT() + " % del precio de los jugadores convocados: los 4 titulares siempre y el suplente solo si sustituye a un titular. El banquillo no paga. Se cobra aunque tus jugadores no jueguen ese fin de semana, y solo por los jugadores que ya tenías en tu alineación esa semana. Los titulares se cobran al bloquearse la alineación (viernes 00:00); el suplente, cuando se sabe que sustituye.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Si al bloquearse la alineación tu dinero está en números rojos (ya descontado el coste de esa semana), esa semana no puntúa ni da dinero. El coste de los titulares se paga igualmente, así que tendrás que recuperar dinero vendiendo jugadores.") : null,
