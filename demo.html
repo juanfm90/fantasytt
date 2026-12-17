@@ -394,7 +394,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .mer-din{display:grid;text-align:right;padding:6px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 .mer-din strong{font:800 1rem/1.2 var(--font);color:var(--good);font-variant-numeric:tabular-nums}.mer-din span{font:500 .74rem var(--font);color:var(--muted)}
 .mer-aviso{margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font:600 .86rem var(--font)}
-.mer-busca{display:flex;gap:8px;margin:0 0 4px}
+.mer-busca{display:flex;gap:8px;margin:0 0 10px}
 .mer-busca input{flex:1;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;font:500 1rem var(--font)}
 .btn-filtros{flex:none;position:relative;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .9rem var(--font);cursor:pointer}
 .btn-filtros .nf{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;padding:0 5px}
@@ -1783,11 +1783,10 @@ function vistaMer() {
     h("div", { class: "mer-cab" }, h("h1", { class: "mer-tit" }, "Mercado"),
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
-    h("div", { class: "mer-busca" }, inp, bFil),
     panelSobres(),
     panelSubastas(lleno), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
-      info, h("div", { class: "fav-barra" }, bFav), lst, nota,
+      info, h("div", { class: "mer-busca" }, inp, bFil), h("div", { class: "fav-barra" }, bFav), lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
       h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")));
