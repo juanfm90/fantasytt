@@ -2062,7 +2062,7 @@ function vistaAli() {
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
     cierr ? null : h("div", { class: "row", style: "margin-top:0;justify-content:center" },
       h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
-  return h("div", {}, panelPorra(), head, bancoPanel, reporte());
+  return h("div", {}, head, bancoPanel, reporte());
 }
 
 /* Sección del Mercado con su color, icono y explicación: subastas (ámbar), intercambio (azul), venta directa (verde). */
@@ -2628,7 +2628,7 @@ let calSub = "par";
 function vistaCal() {
   const seg = h("div", { class: "segs cal-segs", role: "group", "aria-label": "Calendario" },
     [["par", "Partidos"], ["lig", "Clasificación"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(calSub === k), onclick: () => { calSub = k; render(); } }, t)));
-  return h("div", {}, seg, calSub === "lig" ? vistaLiga() : vistaPar());
+  return h("div", {}, panelPorra(), seg, calSub === "lig" ? vistaLiga() : vistaPar());
 }
 function vistaPar() {
   const js = jornadasJuego(); if (!js.length) return h("div", { class: "panel empty" }, "El calendario aún no está disponible.");
