@@ -975,6 +975,20 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @keyframes frPlumaFin{to{opacity:0}}
 @keyframes frSello{from{opacity:0;transform:rotate(-12deg) scale(2.4)}to{opacity:.88;transform:rotate(-12deg) scale(1)}}
 @keyframes frGolpe{40%{transform:translateY(5px) scale(.993)}}
+.cl-hoja{display:grid;gap:10px}
+.cl-aviso{background:rgba(255,140,40,.12);border:1px solid rgba(255,140,40,.4);border-radius:10px;padding:8px 10px}
+.cl-cab{display:flex;align-items:center;gap:12px}.cl-cab b{display:block;font:800 1rem/1.25 var(--font)}.cl-cab small{font:500 .78rem var(--font);color:var(--muted)}
+.cl-cifra{display:grid;justify-items:center;gap:2px;padding:12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,138,43,.18),rgba(255,138,43,.05));border:1px solid rgba(255,138,43,.4)}
+.cl-cifra b{font:900 2rem/1.1 var(--font);font-variant-numeric:tabular-nums}.cl-cifra small{font:600 .76rem var(--font);color:var(--muted)}
+.cl-pasos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cl-paso{display:grid;gap:2px;justify-items:center;padding:10px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
+.cl-paso b{font:800 1rem var(--font)}.cl-paso small{font:600 .72rem var(--font);color:var(--muted)}
+.cl-paso.on{border-color:var(--accent);background:rgba(255,138,43,.2)}.cl-paso.on small{color:var(--fg)}.cl-paso:disabled{opacity:.45;cursor:default}
+.cl-hoja .cl-pagar{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:transparent;color:var(--accent);font:800 1rem var(--font);cursor:pointer;width:100%}
+.cl-hoja .cl-pagar[disabled]{opacity:.5;cursor:default;border-color:var(--line,#2c4a3d);color:inherit}
+.cl-paso:focus-visible,.cl-pagar:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.of-envs{margin-top:12px}.of-envs h4{margin:0 0 6px;font:800 .85rem var(--font)}.of-envs ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.of-env{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(3,26,19,.5);border:1px solid var(--line);font:500 .82rem/1.35 var(--font)}
 .tac-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
 .tac-chip small{font:700 .62rem var(--font);color:var(--c)}
 .tac-cara{display:inline-block;width:var(--t,46px);height:var(--t,46px);flex:0 0 var(--t,46px)}.tac-cara svg{width:100%;height:100%;display:block}
@@ -1398,12 +1412,111 @@ async function cargarMercado() {
     rojas: new Set(d.rojas || []), costes: d.costes || [] };   // supabase/25_costes_semanales.sql
 }
 async function cargarOcupados() {
-  ocupados = {};
+  ocupados = {}; clausulas = {}; clOk = false; ofC = [];
   if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin) return;   // los fichajes del administrador no cuentan
   const r = await sb.rpc("fichados_sala");
   if (r.error || !r.data) return;   // si aún no existe el SQL 15, no hay exclusividad
   for (const x of r.data) if (!plant.includes(x.jugador_id)) ocupados[x.jugador_id] = x.entrenador;
+  await cargarClausulas();
 }
+/* Cláusulas y ofertas de compra (supabase/31_clausulas.sql). Sin ese SQL, clOk queda en false y no se muestra nada. */
+let clausulas = {}, clOk = false, ofC = [], ventOf = null;   // ventOf: {jornada, resuelve} mientras la alineación del rival está a la vista
+async function cargarClausulas() {
+  const rs = await sb.rpc("resolver_ofertas_compra");   // cierra las ofertas de semanas ya terminadas
+  if (!rs.error && Number(rs.data) > 0) { await Promise.all([cargarPlantilla(), cargarSaldo()]); derivarMis(); toast("Se han resuelto las ofertas de la semana. Mira tu plantilla y los avisos."); }
+  const r = await sb.rpc("clausulas_sala");
+  if (r.error || !Array.isArray(r.data)) return;
+  clOk = true; for (const x of r.data) clausulas[x.jugador_id] = x;
+  const v = await sb.rpc("ventana_ofertas");
+  ventOf = !v.error && Array.isArray(v.data) && v.data[0] ? { jornada: v.data[0].jornada, resuelve: v.data[0].resuelve } : null;
+  const o = await sb.rpc("ofertas_compra_mias");
+  if (!o.error && Array.isArray(o.data)) ofC = o.data;
+}
+const clProtegida = c => !!c && new Date(c.protegido_hasta) > Date.now();
+const clDias = c => Math.max(1, Math.ceil((new Date(c.protegido_hasta) - Date.now()) / 864e5));
+const ofRecibidas = () => ofC.filter(o => o.tipo === "recibida");
+const ofEnviadas = () => ofC.filter(o => o.tipo === "mia");
+const txtResuelve = iso => { const f = new Date(iso); return f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" }) + " a las " + f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }); };
+async function tras(fn, ok) {   // ejecuta una acción de cláusulas y refresca todo lo que cambia
+  if (busy) return false; busy = true;
+  const { error } = await fn();
+  busy = false;
+  if (error) { toast(msg(error)); await cargarOcupados(); render(); return false; }
+  await Promise.all([cargarPlantilla(), cargarSaldo(), cargarOcupados()]); derivarMis(); toast(ok); render();
+  return true;
+}
+const numEur = t => Math.round(Number(String(t).replace(/\./g, "").replace(",", ".")));
+/* Blindar a uno de tus jugadores: sube su cláusula pagando la subida. */
+function abrirBlindar(pid) {
+  const c = clausulas[pid], p = pj.get(pid); if (!c || !p) return;
+  let cerrar = null, conf = null;
+  const cuerpo = h("div", { class: "cl-hoja" });
+  const pinta = () => {
+    const falta = c.tope - c.clausula, saldo = dinero ? dinero.saldo : 0;
+    const paso = (txt, imp) => { const imp2 = Math.min(imp, falta), on = conf === imp2, bloq = busy || imp2 < 1000 || imp2 > saldo;
+      return h("button", { type: "button", class: "cl-paso" + (on ? " on" : ""), disabled: bloq, onclick: () => { if (on) { cerrar(); tras(async () => sb.rpc("blindar_jugador", { p_jugador: pid, p_importe: imp2 }), "Cláusula de " + p.nombre + ": " + eur(c.clausula + imp2)); } else { conf = imp2; pinta(); } } },
+        h("b", {}, txt), h("small", {}, on ? "Toca otra vez: pagar " + eur(imp2) : "Cláusula " + eur(c.clausula + imp2))); };
+    cuerpo.replaceChildren(...[
+      h("div", { class: "cl-cab" }, tileJ(pid), h("div", {}, h("b", {}, p.nombre), h("small", {}, nomEq(p.equipo_id) + " · valor " + eur(precioJ(pid))))),
+      h("div", { class: "cl-cifra" }, h("small", {}, "Cláusula ahora"), h("b", {}, eur(c.clausula)), h("small", {}, falta > 0 ? "Máxima: " + eur(c.tope) : "Ya está blindado al máximo")),
+      h("p", { class: "ent-nota" }, "Con la alineación a la vista, cualquier presidente de tu sala puede ofrecer por él o pagar su cláusula; se resuelve al terminar los partidos. Si te lo quitan, cobras lo que pagan. Subir la cláusula cuesta lo mismo que sube, no se recupera, y también sube el mínimo que tienen que ofrecer." + (clProtegida(c) ? " Lo fichaste hace poco: está protegido " + clDias(c) + (clDias(c) === 1 ? " día más." : " días más.") : "")),
+      falta >= 1000 ? h("div", { class: "cl-pasos" }, paso("+5.000", 5000), paso("+10.000", 10000), paso("+25.000", 25000), paso("Al máximo", falta)) : null,
+      saldo < 1000 ? h("p", { class: "dm-nota" }, "No tienes dinero para blindar ahora.") : null].filter(Boolean));
+  };
+  pinta(); cerrar = abrirPanel("Cláusula de " + p.nombre, cuerpo, { ancho: false });
+}
+/* Jugador de otro presidente: ofrecer por él o pagar su cláusula. Todo se resuelve al terminar la semana y el dinero queda bloqueado. */
+function abrirNegociar(pid) {
+  const c = clausulas[pid], p = pj.get(pid); if (!c || !p) return;
+  let cerrar = null, conf = false;
+  const pend = ofEnviadas().find(o => o.jugador_id === pid);
+  const saldo = (dinero ? dinero.saldo : 0) + (pend ? pend.precio : 0), nominal = precioJ(pid), min = nominal + (c.blindaje || 0), max = c.clausula;   // su oferta anterior se libera al sustituirla
+  const inp = h("input", { type: "text", inputmode: "numeric", class: "precio-of", id: "of-compra", "aria-label": "Tu oferta por " + p.nombre, value: String(pend ? pend.precio : Math.min(max, Math.round(min * 1.1 / 100) * 100)) });
+  const tope = topeEquipo(pid), lleno = plant.length >= MAXP();
+  const sinVentana = !ventOf ? "Solo se puede ofertar con la alineación del rival a la vista: de viernes a las 00:00 hasta el domingo" : "";
+  const motivo = sinVentana || (clProtegida(c) ? "Protegido " + clDias(c) + (clDias(c) === 1 ? " día más" : " días más") : lleno ? "Plantilla completa" : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : "");
+  const motivoPagar = motivo || (max > saldo ? "Te faltan " + eur(max - saldo) : "");
+  const pagar = h("button", { type: "button", class: "btn-grande cl-pagar", disabled: busy || !!motivoPagar, onclick: () => {
+    if (!conf) { conf = true; pagar.textContent = "¿Seguro? Bloquear " + eur(max); setTimeout(() => { if (conf && pagar.isConnected) { conf = false; pagar.textContent = "Pagar cláusula · " + eur(max); } }, 4000); return; }
+    cerrar(); tras(async () => sb.rpc("pagar_clausula", { p_jugador: pid }), "Cláusula ofrecida: " + eur(max) + " bloqueados. Se resuelve el " + txtResuelve(ventOf.resuelve) + "."); } }, motivoPagar || "Pagar cláusula · " + eur(max));
+  const ofrecer = () => {
+    const pr = numEur(inp.value);
+    if (!isFinite(pr) || pr < min || pr > max) { toast("La oferta tiene que estar entre " + eur(min) + " y " + eur(max) + "."); return; }
+    if (pr > saldo) { toast("No tienes dinero libre para ofrecer " + eur(pr) + "."); return; }
+    cerrar(); tras(async () => sb.rpc("hacer_oferta", { p_jugador: pid, p_precio: pr }), "Oferta enviada: " + eur(pr) + " bloqueados. Se resuelve el " + txtResuelve(ventOf.resuelve) + ".");
+  };
+  inp.onkeydown = e => { if (e.key === "Enter" && !motivo) ofrecer(); };
+  const cuerpo = h("div", { class: "cl-hoja" },
+    h("div", { class: "cl-cab" }, tileJ(pid), h("div", {}, h("b", {}, p.nombre), h("small", {}, "Fichado por " + c.nombre + " · valor " + eur(nominal)))),
+    h("div", { class: "cl-cifra" }, h("small", {}, "Cláusula"), h("b", {}, eur(max)), h("small", {}, ventOf ? "Se resuelve el " + txtResuelve(ventOf.resuelve) : "Se podrá ofertar con su alineación a la vista")),
+    sinVentana ? h("p", { class: "ent-nota cl-aviso" }, sinVentana + ".") : (clProtegida(c) ? h("p", { class: "ent-nota cl-aviso" }, "Lo fichó hace poco: está protegido " + clDias(c) + (clDias(c) === 1 ? " día más." : " días más.")) : null),
+    h("h3", { class: "ent-sec" }, "Pagar la cláusula"),
+    h("p", { class: "ent-nota" }, "Es la oferta más alta posible: te lo llevas salvo que otro presidente la pague antes que tú. Se resuelve al terminar los partidos, para que " + c.nombre + " no pierda los puntos de esta semana. Hasta entonces el dinero queda bloqueado. Una cláusula por semana."), pagar,
+    h("h3", { class: "ent-sec" }, "O hacer una oferta"),
+    h("p", { class: "ent-nota" }, (pend ? "Ya has ofrecido " + eur(pend.precio) + "; si ofreces otra cosa, sustituye a la anterior. " : "") + "De " + eur(min) + " a " + eur(max) + ". Gana la oferta más alta; si no ganas, no pagas nada. El dinero queda bloqueado hasta que se resuelva."),
+    h("label", { class: "inp-eur" }, inp),
+    h("button", { type: "button", class: "btn primary", style: "width:100%;min-height:46px", disabled: busy || !!motivo, onclick: ofrecer }, motivo ? motivo : pend ? "Cambiar oferta" : "Hacer oferta"),
+    pend ? h("button", { type: "button", class: "btn small", style: "margin-top:8px", onclick: () => { cerrar(); tras(async () => sb.rpc("retirar_oferta_compra", { p_id: pend.id }), "Oferta retirada: dinero libre"); } }, "Retirar mi oferta") : null);
+  cerrar = abrirPanel("Negociar por " + p.nombre, cuerpo, { ancho: false });
+}
+/* Bandeja del Mercado: tus ofertas pendientes (dinero bloqueado) y los jugadores tuyos por los que han ofertado. */
+function panelNegociaciones() {
+  if (!clOk || !sesion || !perfil || perfil.es_admin) return null;
+  const rec = ofRecibidas(), env = ofEnviadas(); if (!rec.length && !env.length) return null;
+  const recibida = o => {
+    const p = pj.get(o.jugador_id); if (!p) return null;
+    return duoMer(carta(o.jugador_id, { mini: true, sinest: true, coste: h("span", { class: "pr" }, h("small", {}, "Ofertas"), h("b", {}, String(o.cuantas))) }),
+      datoMer("shield", "Tu cláusula", eur(o.clausula)), datoMer("clock", "Se resuelve en", quedan(o.resuelve)),
+      h("button", { type: "button", class: "btn small", disabled: busy, onclick: () => abrirBlindar(o.jugador_id) }, "Blindar"));
+  };
+  const enviada = o => { const p = pj.get(o.jugador_id); return p ? h("li", { class: "of-env" }, h("span", {}, h("b", {}, p.nombre), " a " + o.vendedor + ": ", h("b", {}, eur(o.precio)), o.es_clausula ? " (cláusula)" : "", " · se resuelve en " + quedan(o.resuelve)),
+    h("button", { type: "button", class: "btn small", disabled: busy, onclick: () => tras(async () => sb.rpc("retirar_oferta_compra", { p_id: o.id }), "Oferta retirada: dinero libre") }, "Retirar")) : null; };
+  const bloq = env.reduce((t, o) => t + o.precio, 0);
+  return seccionMer("negocia", "swap", "Ofertas", { info: "Pujas por jugadores de otros presidentes. Se resuelven cuando terminan los partidos de la semana: gana la oferta más alta y quien no gana no paga nada. Hasta entonces el dinero queda bloqueado. Si alguien oferta por uno de tus jugadores te avisamos sin decirte quién ni cuánto: puedes defenderlo subiendo su cláusula (blindar)." },
+    rec.length ? h("span", { class: "sm-chip" }, rec.length + (rec.length === 1 ? " jugador tuyo con ofertas" : " jugadores tuyos con ofertas")) : null,
+    ...rec.map(recibida), env.length ? h("div", { class: "of-envs" }, h("h4", {}, "Tus ofertas · " + eur(bloq) + " bloqueados"), h("ul", {}, env.map(enviada))) : null);
+}
+
 async function cargarSaldo() {
   if (!DINERO()) { dinero = null; return; }
   const r = await sb.rpc("mi_saldo");
@@ -1712,7 +1825,7 @@ function renderHead() {
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === (vista === "jug" ? "mer" : vista === "par" || vista === "lig" ? "cal" : vista))));
-  { const tm = document.querySelector('.tab[data-v="mer"]'), nOf = ofertasNuevas().length; if (tm) { let b = tm.querySelector(".nbadge"); if (nOf && !(perfil && perfil.es_admin)) { if (!b) { b = h("i", { class: "nbadge", title: "Jugadores a la venta en tu sala" }); tm.append(b); } b.textContent = String(nOf); } else if (b) b.remove(); } }
+  { const tm = document.querySelector('.tab[data-v="mer"]'), nOf = ofertasNuevas().length + ofRecibidas().length; if (tm) { let b = tm.querySelector(".nbadge"); if (nOf && !(perfil && perfil.es_admin)) { if (!b) { b = h("i", { class: "nbadge", title: "Jugadores a la venta u ofertas por tus jugadores" }); tm.append(b); } b.textContent = String(nOf); } else if (b) b.remove(); } }
   renderAvisos();
 }
 document.addEventListener("click", e => { document.querySelectorAll("details.dd[open]").forEach(d => { if (!d.contains(e.target)) d.open = false; }); });
@@ -2062,6 +2175,7 @@ const ICO_H = {
   heart: '<path d="M12 20.2s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/>', team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14c2 .6 3.5 2.3 3.5 5"/>',
+  shield: '<path d="M12 3l7.500 2.800v5.700c0 4.400-3.100 7.800-7.500 9.500-4.400-1.700-7.500-5.100-7.500-9.500V5.800z"/><path d="M9 12l2.200 2.200L15.500 10"/>', user: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20c0-3.700 3.100-6 7-6s7 2.300 7 6"/>',
   up: '<path d="M12 19V6M6 12l6-6 6 6"/>', sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
 const icoH = (n, s = 20) => { const e = h("span", { class: "ic-s", "aria-hidden": "true" }); e.innerHTML = '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICO_H[n] + '</svg>'; return e; };
@@ -2299,6 +2413,7 @@ function vistaAli() {
       its.push({ ic: "swap", t: "Poner de suplente", d: res ? "Cupo lleno: ya tienes suplente " + (sx === "F" ? "femenino" : "masculino") + "." : "Puntúa solo si un titular de su sexo no juega.", disabled: !!res, onclick: () => poner(n, id, "reserva") });
     }
     its.push({ ic: "card", t: "Ver ficha", d: "Estadísticas y partidos de la temporada.", onclick: () => abrirFicha(id) });
+    if (DINERO() && clOk && clausulas[id]) its.push({ ic: "shield", t: "Cláusula · " + eur(clausulas[id].clausula), d: "Cuánto cuesta quitártelo. Puedes subirla pagando." + (ofRecibidas().some(o => o.jugador_id === id) ? " Han ofertado por él: se resuelve al terminar la semana." : ""), onclick: () => abrirBlindar(id) });
     if (DINERO()) {
       its.push({ sep: true });
       const of = ofertas.find(o => o.vendedor_id === sesion.user.id && o.jugador_id === id);
@@ -2424,15 +2539,16 @@ function vistaMer() {
   const pintaBadge = () => { const k = nFiltros(), e = bFil.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; };
   const cartaVenta = (p, apagada) => {
     const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0, dueno = ocupados[p.id];
-    const bloq = lleno || busy || tope || falta > 0 || !!dueno;
-    const motivo = dueno ? "Fichado por " + dueno : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : lleno ? "Plantilla completa" : falta > 0 ? "Te faltan " + eur(falta) : "";
+    const negocia = !!dueno && clOk && !!clausulas[p.id];
+    const bloq = negocia ? busy : lleno || busy || tope || falta > 0 || !!dueno;
+    const motivo = negocia ? "" : dueno ? "Fichado por " + dueno : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : lleno ? "Plantilla completa" : falta > 0 ? "Te faltan " + eur(falta) : "";
     cargarFavs();
     const fb = h("button", { type: "button", class: "c-menu c-fav", "aria-pressed": String(favs.has(p.id)), "aria-label": (favs.has(p.id) ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre, onclick: e => {
       e.stopPropagation(); if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id); guardarFavs();
       if (fFav) { fill(); return; }
       const on = favs.has(p.id); fb.setAttribute("aria-pressed", String(on)); fb.setAttribute("aria-label", (on ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre); pintaFav(); } }, h("span", {}, icoH("heart", 16)));
     return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio"), h("b", {}, eur(precio))) : null,
-      acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: bloq, onclick: () => fichar(p.id) }, motivo || "Fichar")] });
+      acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: bloq, onclick: () => negocia ? abrirNegociar(p.id) : fichar(p.id) }, negocia ? "Negociar · " + dueno : motivo || "Fichar")] });
   };
   const fill = () => {
     const nq = q.trim().toLowerCase();
@@ -2478,7 +2594,7 @@ function vistaMer() {
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
     panelSobres(),
-    panelSubastas(lleno), panelOfertas(lleno),
+    panelSubastas(lleno), panelNegociaciones(), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
       info, h("div", { class: "mer-busca" }, inp, bFil), lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
@@ -2815,7 +2931,9 @@ function abrirFicha(pid) {
     h("div", { class: "fdatos" },
       dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,
       dato(t.jug ? Math.round(100 * t.gan / t.jug) + " %" : "–", "Victorias"), dato(String(t.pts), "Puntos de juego")),
-    h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala.") : "Está libre en tu sala."),
+    h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala." + (clOk && clausulas[pid] ? " Su cláusula es de " + eur(clausulas[pid].clausula) + "." : "")) : "Está libre en tu sala."),
+    dueno && dueno !== "Tú" && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirNegociar(pid); } }, "Negociar por él") : null,
+    dueno === "Tú" && DINERO() && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirBlindar(pid); } }, "Blindar · cláusula " + eur(clausulas[pid].clausula)) : null,
     filas.length ? h("div", { class: "tw" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),
       h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, wDe(f.n)), h("td", {}, f.jug + f.jugAp), h("td", {}, f.gan + f.ganAp), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
@@ -2899,12 +3017,13 @@ function seccionActividad() {
   const yo = sesion.user.id;
   const jug = pid => { const p = pj.get(pid); return p ? h("button", { class: "act-jug", type: "button", onclick: () => abrirFicha(pid) }, p.nombre) : h("span", {}, "un jugador"); };
   const quien = (id, nombre) => h("b", { class: id === yo ? "yo" : "" }, id === yo ? "Tú" : nombre || "Alguien");
-  const ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank" };
+  const ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield" };
   const texto = a => {
     const imp = h("span", { class: "act-eur" }, eur(a.importe)), tu = a.user_id === yo;
     if (a.tipo === "fichaje") return [quien(a.user_id, a.nombre), tu ? " fichaste a " : " fichó a ", jug(a.jugador_id), " por ", imp];
     if (a.tipo === "subasta") return [quien(a.user_id, a.nombre), tu ? " ganaste la subasta de " : " ganó la subasta de ", jug(a.jugador_id), " por ", imp];
     if (a.tipo === "traspaso") return [quien(a.user_id, a.nombre), tu ? " compraste a " : " compró a ", jug(a.jugador_id), " a ", quien(a.otro_id, a.otro), " por ", imp];
+    if (a.tipo === "clausula") return [quien(a.user_id, a.nombre), tu ? " pagaste la cláusula de " : " pagó la cláusula de ", jug(a.jugador_id), " (", imp, ") a ", quien(a.otro_id, a.otro)];
     return [quien(a.user_id, a.nombre), tu ? " vendiste a " : " vendió a ", jug(a.jugador_id), " y cobró ".replace("cobró", tu ? "cobraste" : "cobró"), imp];
   };
   const visibles = actividad.slice(0, actVis);
@@ -3196,6 +3315,7 @@ function vistaReg() {
         h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la semana. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
         h("li", {}, "Cada jugador solo puede estar en la plantilla de un presidente de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
+        DINERO() && clOk ? h("li", {}, "Cada jugador fichado tiene una cláusula, visible para toda tu sala (" + D.aj.clausula_pct + " % de su valor, más lo que pagues por blindarlo; máximo " + D.aj.clausula_max_pct + " %). Con la alineación del rival a la vista (de viernes a domingo) puedes ofrecer por cualquiera de sus jugadores, titular o no, desde su valor hasta su cláusula, o pagar la cláusula entera. Todo se resuelve al terminar los partidos: gana la oferta más alta, quien no gana no paga nada y mientras tanto el dinero queda bloqueado. Para defender a un jugador, blíndalo: sube su cláusula y el mínimo que hay que ofrecer. Un jugador recién fichado está protegido " + D.aj.clausula_proteccion_dias + " días y solo se puede pagar " + D.aj.clausula_max_semana + " cláusula por semana.") : null,
         DINERO() && patOk ? h("li", {}, "Cada semana puedes firmar con un patrocinador, gratis, desde la tarjeta de arriba del Equipo: Banco Ibérico (" + eur(D.aj.pat_banco) + " fijos), Sportline (" + eur(D.aj.pat_sportline) + " por victoria), Mutua Aegis (" + eur(D.aj.pat_aegis) + " por derrota), Supermercados Alcor (" + eur(D.aj.pat_alcor) + " por jugador de Honor que juegue) o Inmobiliaria Valdés (" + fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares). Un único cambio por semana, hasta el viernes a las 00:00. Solo cobras con alineación puesta." ) : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
