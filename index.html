@@ -225,7 +225,6 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 /* ---- Sobres de liberación ---- */
 .sob-vel{position:fixed;inset:0;z-index:310;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 18%,rgba(255,190,50,.22),rgba(3,18,14,0) 62%),#04140f;padding:max(18px,env(safe-area-inset-top,0px)) 14px calc(86px + env(safe-area-inset-bottom,0px));animation:sobEntra .35s ease-out}
 @keyframes sobEntra{from{opacity:0}to{opacity:1}}
-.sob-x{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:max(10px,env(safe-area-inset-top,0px));z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(7,40,32,.9);color:#fff;font:400 1.6rem/1 var(--font);cursor:pointer}
 .sob-cab{text-align:center;padding:26px 0 18px;display:grid;gap:4px;justify-items:center}
 .sob-cab h2{margin:0;font:800 1.5rem var(--font);color:#ffd45a;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .sob-cab p{margin:0;color:#fff3cf;font:600 .92rem var(--font)}
@@ -272,7 +271,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sob-sec.plata .sob-dorso{background:linear-gradient(160deg,#eef6f3,#a9c9c0 40%,#5f8f83)}
 .sob-dorso i{width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9a0,#ff8a1f 55%,#c25400)}
 .sob-pie{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:10px;justify-content:center;padding:12px max(14px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(3,18,14,.95) 40%)}
-.sob-pie .btn{min-height:44px;padding:0 20px}
+.sob-pie .btn{min-height:48px;padding:0 28px;min-width:min(260px,80vw)}
 .sob-aviso{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:linear-gradient(120deg,rgba(255,197,61,.2),rgba(255,197,61,.06));border:1px solid rgba(255,212,90,.6)}
 .sob-aviso>div{flex:1;min-width:0;display:grid;gap:1px}
 .sob-aviso strong{font:800 .95rem var(--font)}.sob-aviso small{color:var(--muted);font:500 .78rem var(--font)}
@@ -1887,9 +1886,11 @@ function svgSobre(g, tanda) {
 function abrirSobres() {
   document.querySelectorAll(".sob-vel").forEach(e => e.remove());
   const grupos = sobresPendientes(); if (!grupos.length) return;
-  const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, previo = document.activeElement;
-  const cerrar = async alMercado => { vel.remove(); document.removeEventListener("keydown", tecla); if (previo && previo.focus && !alMercado) previo.focus(); if (alMercado) await irA("mer"); else render(); };
-  const tecla = e => { if (e.key === "Escape") cerrar(false); };
+  const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const alMercado = async () => {   // única salida: los sobres que no se abrieron se dan por abiertos (salvo en el modo de pruebas)
+    if (!SOBRES_PRUEBA) { const o = leerSobres(); grupos.forEach(g => { if (!o.ab.includes(g.k)) o.ab.push(g.k); }); guardarSobres(o); }
+    vel.remove(); await irA("mer");
+  };
   const carta1 = (id, k) => {   // solo para mirar: pujar o fichar se hace desde el Mercado
     const dueno = ocupados[id], mio = plant.includes(id);
     const su = k === "oro" ? enSubasta(id) : null;
@@ -1930,11 +1931,10 @@ function abrirSobres() {
   const textoCab = () => { const n = filas.filter(f => !f.hidden).length; cabP.textContent = "Tanda " + merc.tanda + (n ? " · " + (n === 1 ? "1 sobre" : n + " sobres") + " para abrir" : ""); };
   const filas = grupos.map(sobre), fila = h("div", { class: "sob-fila" }, ...filas);
   const vel = h("div", { class: "sob-vel", role: "dialog", "aria-modal": "true", "aria-label": "Nuevos jugadores" },
-    h("button", { type: "button", class: "sob-x", "aria-label": "Cerrar", onclick: () => cerrar(false) }, "×"),
     h("div", { class: "sob-cab" }, h("h2", {}, "Nueva liberación"), cabP),
     fila, res,
-    h("div", { class: "sob-pie" }, h("button", { type: "button", class: "btn", onclick: () => cerrar(false) }, "Cerrar"), h("button", { type: "button", class: "btn primary", onclick: () => cerrar(true) }, "Ir al Mercado")));
-  textoCab(); document.body.append(vel); document.addEventListener("keydown", tecla);
+    h("div", { class: "sob-pie" }, h("button", { type: "button", class: "btn primary", onclick: alMercado }, "Ir al Mercado")));
+  textoCab(); document.body.append(vel);
   vel.tabIndex = -1; vel.focus({ preventScroll: true });
 }
 /* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
