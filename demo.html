@@ -747,6 +747,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .sem-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .sem-tit{display:grid;text-align:center;line-height:1.25}.sem-tit strong{font-size:1.05rem}.sem-tit span{color:var(--muted);font-size:.82rem}
 .sem-nav .btn{min-width:44px;min-height:40px;font-size:1.3rem;line-height:1}
+.sem-nav .btn:disabled,.par-nav .btn:disabled{visibility:hidden}   /* sin semana anterior o siguiente, la flecha desaparece (el hueco se mantiene para que el título siga centrado) */
 .zona-sem{touch-action:pan-y}
 .zona-sem.entra-der{animation:entraDer .24s ease-out}.zona-sem.entra-izq{animation:entraIzq .24s ease-out}
 @keyframes entraDer{from{opacity:.2;transform:translateX(34px)}to{opacity:1;transform:none}}
