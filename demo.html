@@ -1933,7 +1933,7 @@ function abrirSobres() {
   const textoCab = () => { const n = filas.filter(f => !f.hidden).length; cabP.textContent = "Tanda " + merc.tanda + (n ? " · " + (n === 1 ? "1 sobre" : n + " sobres") + " para abrir" : ""); };
   const filas = grupos.map(sobre), fila = h("div", { class: "sob-fila" }, ...filas);
   const vel = h("div", { class: "sob-vel", role: "dialog", "aria-modal": "true", "aria-label": "Nuevos jugadores" },
-    h("div", { class: "sob-cab" }, h("h2", {}, "Nueva liberación"), cabP),
+    h("div", { class: "sob-cab" }, h("h2", {}, "Nuevos jugadores"), cabP),
     fila, res,
     h("div", { class: "sob-pie" }, h("button", { type: "button", class: "btn primary", onclick: alMercado }, "Ir al Mercado")));
   textoCab(); document.body.append(vel);
