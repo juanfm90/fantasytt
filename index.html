@@ -604,6 +604,12 @@ button.libre:disabled{opacity:.5;cursor:default}
 .fdato{display:grid;gap:1px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);min-width:0}
 .fdato strong{font:900 1.35rem/1.15 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.fdato span{font-size:.76rem;color:var(--muted)}
 .fdueno{margin:0;font-weight:600}
+.alerta-ali{display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(255,179,107,.12);border:1px solid rgba(255,179,107,.45);color:#ffd9b0}
+.alerta-ali>.ic-s{margin-top:2px;flex:none}
+.alerta-ali strong{display:block;color:#fff;font-size:.95rem}
+.alerta-ali small{display:block;opacity:.85;margin-top:1px}
+.alerta-ali ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+.alerta-ali.urg{background:rgba(229,54,95,.16);border-color:rgba(255,120,150,.7);color:#ffd0da}
 .fgan{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.14));font-size:.92rem}
 .fgan strong{display:block}.fgan small{display:block;opacity:.8;margin-top:2px}
 .fgan.yo{background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,140,30,.14));border-color:rgba(255,200,60,.55)}
@@ -1533,6 +1539,25 @@ function abrirModal(titulo, parrafos) {
   document.body.appendChild(fondo); document.addEventListener("keydown", tecla); ok.focus();
 }
 
+/* Aviso de plazo en Equipo: mientras la semana está abierta, avisa de huecos de titular y de titulares cuyo equipo no juega. Pasa a rojo en las últimas 24 h. */
+function avisoAlineacion(j, tit, banquillo) {
+  if (!plant.length) return null;
+  const faltas = [], sinPartido = [];
+  for (const sx of ["M", "F"]) {
+    const hay = tit.filter(id => sexoDe(id) === sx).length, falta = Math.min(2 - hay, banquillo.filter(id => sexoDe(id) === sx).length);
+    if (falta > 0) faltas.push(falta === 1 ? "Te falta 1 titular " + (sx === "F" ? "femenina" : "masculino") : "Te faltan " + falta + " titulares " + (sx === "F" ? "femeninas" : "masculinos"));
+  }
+  const fin = partidosSemana(j).filter(m => enFranja(m.fecha));
+  if (fin.length) for (const id of tit) { const p = pj.get(id); if (p && !fin.some(m => m.local === p.equipo_id || m.visitante === p.equipo_id)) sinPartido.push(p.nombre); }
+  const motivos = [...faltas, ...sinPartido.map(nm => nm + " no tiene partido esta semana")];
+  if (!motivos.length) return null;
+  const ms = new Date(j.cierre).getTime() - Date.now(), hs = ms / 36e5, urg = hs <= 24;
+  const cuando = hs <= 10 ? "esta noche a las 00:00" : hs <= 24 ? "mañana a las 00:00" : "el viernes a las 00:00";
+  return h("div", { class: "alerta-ali" + (urg ? " urg" : ""), role: "status" }, icoH(urg ? "clock" : "info", 20),
+    h("div", {}, h("strong", {}, urg ? "Tu alineación se cierra " + cuando : "Revisa tu alineación"),
+      h("small", {}, urg ? "Aún puedes cambiarla durante " + quedan(j.cierre) + "." : "Se cierra " + cuando + "."),
+      h("ul", {}, motivos.map(t => h("li", {}, t)))));
+}
 function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -1647,6 +1672,7 @@ function vistaAli() {
   const head = h("div", { class: "panel head-ali" },
     entrenador(),
     !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
+    cierr ? null : avisoAlineacion(j, tit, banquillo),
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
     cierr ? null : h("div", { class: "row", style: "margin-top:0;justify-content:center" },
       h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
