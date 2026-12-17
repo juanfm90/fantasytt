@@ -298,6 +298,9 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sec-mer.subasta{--c:#F2B400;--bgs:#241D08}
 .sec-mer.intercambio{--c:#6FA8FF;--bgs:#0B2338}
 .sm-cab{display:flex;align-items:center;gap:10px}
+.sm-cab+.duo-mer{margin-top:14px}
+.sm-cab .sm-tit{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
+.sm-cab .sm-tit h3{flex:none}
 .sm-cab h3{flex:1;margin:0;font:800 1rem/1.2 var(--font);font-stretch:100%}
 .sm-ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--c);color:#0B1410;display:grid;place-items:center}
 .sm-chip{flex:none;font:800 .74rem var(--font);padding:3px 10px;border-radius:999px;background:var(--c);color:#0B1410}
@@ -1505,8 +1508,11 @@ function vistaAli() {
 
 /* Sección del Mercado con su color, icono y explicación: subastas (ámbar), intercambio (azul), venta directa (verde). */
 const seccionMer = (cls, ic, tit, desc, chip, ...cuerpo) => h("section", { class: "sec-mer " + cls, "aria-label": tit },
-  h("div", { class: "sm-cab" }, h("span", { class: "sm-ic" }, icoH(ic)), h("h3", {}, tit), chip || null),
-  h("p", { class: "sm-desc" }, desc), ...cuerpo);
+  h("div", { class: "sm-cab" }, h("span", { class: "sm-ic" }, icoH(ic)),
+    desc && desc.info ? h("div", { class: "sm-tit" }, h("h3", {}, tit),
+      h("button", { type: "button", class: "info", "aria-label": "Cómo funciona: " + tit, title: "Cómo funciona", onclick: () => abrirModal(tit, [desc.info]) }, "i"))
+      : h("h3", {}, tit), chip || null),
+  desc && !desc.info ? h("p", { class: "sm-desc" }, desc) : null, ...cuerpo);
 const datoMer = (ic, lab, val) => h("div", { class: "dm" }, icoH(ic, 18), h("div", {}, h("span", {}, lab), h("b", {}, val)));
 const duoMer = (carta, ...der) => h("div", { class: "duo-mer" }, carta, h("div", { class: "duo-der" }, ...der));
 
@@ -1679,7 +1685,7 @@ function panelSubastas(lleno) {
   });
   const lin = { ganada: m => "Ganaste a " + m.n + " por " + eur(m.i) + ".", perdida: m => "Perdiste la subasta de " + m.n + " (tu puja: " + eur(m.i) + ").", sin_plaza: m => "No pudiste fichar a " + m.n + ": tu plantilla estaba llena o tenías el tope de su equipo." };
   const res = merc.mis.map(m => { const p = pj.get(m.jugador_id); return p && lin[m.estado] ? h("li", { class: m.estado }, lin[m.estado]({ n: p.nombre, i: m.importe })) : null; });
-  return seccionMer("subasta", "clock", "Subastas", merc.subastas.length ? "Los 3 mejores de cada liberación se subastan. Tu puja tiene que superar su valor y solo la ves tú. Al cerrar (" + fmtCorta(merc.subastas[0].cierra) + ") se lo lleva la puja más alta." : "Aquí verás tus pujas pasadas.",
+  return seccionMer("subasta", "clock", "Subastas", merc.subastas.length ? { info: "Los 3 mejores de cada liberación se subastan. Tu puja tiene que superar su valor y solo la ves tú. Al cerrar, se lo lleva la puja más alta." } : "Aquí verás tus pujas pasadas.",
     merc.subastas.length ? h("span", { class: "sm-chip" }, "Cierra en " + quedan(merc.subastas[0].cierra)) : null,
     cartas, res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
