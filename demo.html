@@ -383,6 +383,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .resumen .lab{display:block;margin-bottom:3px;font:600 .74rem/1.2 var(--font);color:var(--muted)}
 .resumen strong{display:block;font:800 1.2rem/1.2 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
 .resumen .verde strong{color:var(--good)}
+.resumen .rojo strong{color:#ff8f8f}
 .resumen small{font:500 .72rem var(--font);color:var(--muted)}
 /* Selector segmentado */
 .segs{display:flex;gap:6px;margin:0 0 12px}
@@ -629,6 +630,12 @@ button.libre:disabled{opacity:.5;cursor:default}
 .alerta-ali strong{display:block;color:#fff;font-size:.95rem}
 .alerta-ali small{display:block;opacity:.85;margin-top:1px}
 .alerta-ali ul{margin:6px 0 0;padding-left:18px;font-size:.88rem}
+.coste-ali{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;font-size:.84rem;color:var(--muted)}
+.coste-ali .ic-s{margin-top:1px;flex:none}
+.coste-ali b{color:var(--fg)}
+.rep-rojo{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:rgba(229,54,95,.16);border:1px solid rgba(255,120,150,.6);font-size:.88rem}
+.rep-total.cos strong{color:#ff9fb4}
+.alerta-ali.rojo-sem{align-items:center}
 .alerta-ali.urg{background:rgba(229,54,95,.16);border-color:rgba(255,120,150,.7);color:#ffd0da}
 .fgan{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.14));font-size:.92rem}
 .fgan strong{display:block}.fgan small{display:block;opacity:.8;margin-top:2px}
@@ -909,7 +916,7 @@ let miembros = [];     // entrenadores de la sala (sin el administrador): salen 
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let ocupados = {};     // ocupados[jugador_id] = entrenador de tu sala que ya lo ha fichado (supabase/15_exclusividad.sql)
-let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map() };   // supabase/16_liberacion_subastas.sql
+let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map(), rojas: new Set(), costes: [] };   // supabase/16_liberacion_subastas.sql
 let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
@@ -976,7 +983,13 @@ function efectivo(n) {
   return { tit, reservas, resDe, ausentes, sustituye };
 }
 const capitanDe = n => ((mis[n] || []).find(x => x.cap && x.rol === "titular") || {}).id || null;
-const ptsJug = (n, id) => { const s = stats(n, id); return s ? s.pts * (capitanDe(n) === id ? 2 : 1) : 0; };
+/* Coste semanal por convocatoria (supabase/25_costes_semanales.sql) y semanas en números rojos, que no puntúan. */
+const COSTE_PCT = () => Number(D.aj.coste_semanal_pct) || 0;
+const hayCoste = n => DINERO() && COSTE_PCT() > 0 && D.aj.coste_jornada_inicio != null && n >= D.aj.coste_jornada_inicio;
+const costeJug = id => Math.round(precioJ(id) * COSTE_PCT() / 100);
+const enRojo = n => !!(merc.rojas && merc.rojas.has(n));
+const costePagado = n => (merc.costes || []).filter(c => c.jornada === n).reduce((t, c) => t + c.importe, 0);
+const ptsJug = (n, id) => { if (enRojo(n)) return 0; const s = stats(n, id); return s ? s.pts * (capitanDe(n) === id ? 2 : 1) : 0; };
 const ptsMiJornada = n => { const e = efectivo(n); return [...e.tit, ...Object.keys(e.sustituye)].reduce((s, id) => s + ptsJug(n, id), 0); };
 /* Racha: resultado de sus últimos 4 partidos individuales (G ganado, P perdido), en orden cronológico. */
 const rachaDe = pid => { let t = ""; for (const j of D.jornadas) { const r = (D.res[j.n] || {})[pid]; if (r && r[2]) t += r[2]; } return t.slice(-4); };
@@ -1088,7 +1101,8 @@ async function cargarMercado() {
   if (r.error || !r.data) return;   // si aún no existe el SQL 16, el mercado funciona como antes
   const d = r.data;
   merc = { ok: true, ocultos: new Set(perfil.es_admin ? [] : (d.ocultos || [])), subastas: perfil.es_admin ? [] : (d.subastas || []), mis: d.mis_pujas || [], proxima: d.proxima ? new Date(d.proxima) : null,
-    tanda: d.tanda || 0, lib: new Map((d.liberados || []).map(x => [x.j, x.t])) };   // supabase/24_sobres.sql
+    tanda: d.tanda || 0, lib: new Map((d.liberados || []).map(x => [x.j, x.t])),   // supabase/24_sobres.sql
+    rojas: new Set(d.rojas || []), costes: d.costes || [] };   // supabase/25_costes_semanales.sql
 }
 async function cargarOcupados() {
   ocupados = {};
@@ -1495,7 +1509,7 @@ function entrenador() {
     h("div", { class: "quien" }, h("span", { class: "fr-av" }, nom.slice(0, 2).toUpperCase()),
       h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Entrenador · Sala " + sala.nombre : "Entrenador"))),
     h("div", { class: "resumen" },
-    DINERO() && dinero ? cel("Dinero", eur(dinero.saldo), "", "verde") : cel("Plantilla", plant.length + " de " + MAXP()),
+    DINERO() && dinero ? cel("Dinero", eur(dinero.saldo), "", dinero.saldo < 0 ? "rojo" : "verde") : cel("Plantilla", plant.length + " de " + MAXP()),
     cel("Posición", soyAdmin ? "–" : pos + "º", soyAdmin ? "" : "de " + total), cel("Puntos", String(mios))));
 }
 
@@ -1507,8 +1521,9 @@ function reporte() {
   const ef = efectivo(ult);
   const filas = [...ef.tit.map(id => ({ id, rol: "titular" })), ...ef.reservas.map(id => ({ id, rol: "reserva" }))];
   const sig = D.jornadas.find(j => j.n > ult);
+  const aviRojo = enRojo(ult) ? h("p", { class: "rep-rojo", role: "status" }, "Esta semana tu dinero estaba en números rojos al bloquearse la alineación, así que no puntuó ni dio dinero.") : null;
   const cab = h("div", { class: "rep-cab" }, h("h2", {}, "Resultados de la " + wDe(ult)), sig ? h("span", { class: "muted" }, "Úsalos para decidir tu alineación de la " + wDe(sig.n)) : null);
-  if (!filas.length) return panel(cab, h("div", { class: "empty" }, "No tenías alineación en la " + wDe(ult) + "."));
+  if (!filas.length) return panel(cab, aviRojo, h("div", { class: "empty" }, "No tenías alineación en la " + wDe(ult) + "."));
   const cap = capitanDe(ult);
   const info = ({ id, rol }) => {
     const s = stats(ult, id), entra = ef.sustituye[id];
@@ -1530,9 +1545,10 @@ function reporte() {
       h("div", { class: "barra", role: "img", "aria-label": d.pts + " puntos" }, h("i", { style: "width:" + Math.round(100 * d.pts / max) + "%" })),
       h("div", { class: "rp" }, d.pts + " pts"));
   };
-  return panel(cab,
+  return panel(cab, aviRojo,
     h("div", { class: "rep-res" },
       h("div", { class: "rep-total" }, h("strong", {}, String(total)), h("span", {}, "puntos")),
+      hayCoste(ult) && costePagado(ult) ? h("div", { class: "rep-total din cos" }, h("strong", {}, "−" + eur(costePagado(ult))), h("span", {}, "de convocatoria")) : null,
       DINERO() ? h("div", { class: "rep-total din" }, h("strong", {}, "+" + eur(ganado)), h("span", {}, "para fichar")) : null,
       mejor && mejor.pts > 0 ? h("div", { class: "rep-total" }, h("strong", {}, (pj.get(mejor.id) || { nombre: "" }).nombre.split(" ")[0]), h("span", {}, "mejor jugador")) : null,
       (() => { const u = sesion && tablaPos("tot").find(x => x.id === sesion.user.id); return u ? h("div", { class: "rep-total" }, h("strong", {}, u.pos + "º ", chipCambio(cambioPuesto(u.id))), h("span", {}, "en la sala")) : null; })()),
@@ -1567,7 +1583,8 @@ function abrirModal(titulo, parrafos) {
 /* Aviso de plazo en Equipo: mientras la semana está abierta, avisa de huecos de titular y de titulares cuyo equipo no juega. Pasa a rojo en las últimas 24 h. */
 function avisoAlineacion(j, tit, banquillo) {
   if (!plant.length) return null;
-  const faltas = [], sinPartido = [];
+  const faltas = [], sinPartido = [], coste = hayCoste(j.n) ? tit.reduce((t, id) => t + costeJug(id), 0) : 0;
+  const caja = dinero ? dinero.saldo + (merc.subastas || []).reduce((t, x) => t + (x.mi_puja || 0), 0) : null;   // el dinero reservado en pujas sigue siendo tuyo hasta que ganas
   for (const sx of ["M", "F"]) {
     const hay = tit.filter(id => sexoDe(id) === sx).length, falta = Math.min(2 - hay, banquillo.filter(id => sexoDe(id) === sx).length);
     if (falta > 0) faltas.push(falta === 1 ? "Te falta 1 titular " + (sx === "F" ? "femenina" : "masculino") : "Te faltan " + falta + " titulares " + (sx === "F" ? "femeninas" : "masculinos"));
@@ -1575,12 +1592,14 @@ function avisoAlineacion(j, tit, banquillo) {
   const fin = partidosSemana(j).filter(m => enFranja(m.fecha));
   if (fin.length) for (const id of tit) { const p = pj.get(id); if (p && !fin.some(m => m.local === p.equipo_id || m.visitante === p.equipo_id)) sinPartido.push(p.nombre); }
   const motivos = [...faltas, ...sinPartido.map(nm => nm + " no tiene partido esta semana")];
+  const rojo = coste > 0 && caja != null && caja - coste < 0 ? caja - coste : null;
+  if (rojo != null) motivos.unshift("Al cerrarse la alineación te quedarías en " + eur(rojo) + " (el coste de esta semana es " + eur(coste) + "): esta semana no puntuarías. Vende a alguien antes del viernes a las 00:00.");
   if (!motivos.length) return null;
-  const ms = new Date(j.cierre).getTime() - Date.now(), hs = ms / 36e5, urg = hs <= 24;
+  const ms = new Date(j.cierre).getTime() - Date.now(), hs = ms / 36e5, urg = hs <= 24 || rojo != null;
   const cuando = hs <= 10 ? "esta noche a las 00:00" : hs <= 24 ? "mañana a las 00:00" : "el viernes a las 00:00";
   return h("div", { class: "alerta-ali" + (urg ? " urg" : ""), role: "status" }, icoH(urg ? "clock" : "info", 20),
-    h("div", {}, h("strong", {}, urg ? "Tu alineación se cierra " + cuando : "Revisa tu alineación"),
-      h("small", {}, urg ? "Aún puedes cambiarla durante " + quedan(j.cierre) + "." : "Se cierra " + cuando + "."),
+    h("div", {}, h("strong", {}, hs <= 24 ? "Tu alineación se cierra " + cuando : rojo != null ? "Vas a quedarte en números rojos" : "Revisa tu alineación"),
+      h("small", {}, hs <= 24 ? "Aún puedes cambiarla durante " + quedan(j.cierre) + "." : "Se cierra " + cuando + "."),
       h("ul", {}, motivos.map(t => h("li", {}, t)))));
 }
 function vistaAli() {
@@ -1698,6 +1717,8 @@ function vistaAli() {
     entrenador(),
     !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada desde el viernes: puntúan los partidos de viernes a domingo. El lunes podrás cambiarla para la semana siguiente." : "Historial de la " + wDe(n) + ": solo consulta."),
     cierr ? null : avisoAlineacion(j, tit, banquillo),
+    !cierr && hayCoste(n) && tit.length ? h("p", { class: "coste-ali" }, icoH("tag", 15), h("span", {}, "Coste de esta semana: ", h("b", {}, eur(tit.reduce((t, id) => t + costeJug(id), 0))), " · se cobra al cerrarse la alineación. El suplente solo cuesta si sustituye.")) : null,
+    cierr && enRojo(n) ? h("p", { class: "alerta-ali urg rojo-sem", role: "status" }, icoH("info", 18), h("span", {}, "En esta semana tu dinero estaba en números rojos al cerrarse la alineación: no puntuó ni dio dinero.")) : null,
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
     cierr ? null : h("div", { class: "row", style: "margin-top:0;justify-content:center" },
       h("button", { class: "btn small danger", type: "button", disabled: !(mis[n] || []).length || busy, onclick: () => vaciar(n) }, "Limpiar alineación")));
@@ -1923,7 +1944,7 @@ function abrirTutorial(manual) {
   const pasos = [
     { t: "Ficha a los mejores jugadores", d: (din ? "Empiezas con " + din + " para montar tu plantilla" : "Monta tu plantilla") + " de hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo. Cada semana se liberan jugadores nuevos en el Mercado: puja por los 3 mejores o compra al instante el resto." },
     { t: "Elige tu alineación", d: "Cada semana pones 2 jugadores y 2 jugadoras como titulares, y un suplente de cada sexo. Nombra un capitán: sus puntos valen el doble. Puedes cambiarla de lunes a viernes a las 00:00." },
-    { t: "Suma puntos y sube en el ranking", d: "Cada partido que gana uno de tus titulares de viernes a domingo da " + PV() + " puntos" + (DINERO() ? " y dinero para seguir fichando" : "") + ". Compites en el ranking de tu sala." }
+    { t: "Suma puntos y sube en el ranking", d: "Cada partido que gana uno de tus titulares de viernes a domingo da " + PV() + " puntos" + (DINERO() ? " y dinero para seguir fichando" : "") + ". Compites en el ranking de tu sala." + (hayCoste(D.aj.coste_jornada_inicio) ? " Eso sí: cada semana pagas el " + COSTE_PCT() + " % del valor de tus convocados, y si quedas en números rojos no puntúas." : "") }
   ];
   let i = 0, fin = false;
   const cerrar = () => { if (fin) return; fin = true; try { localStorage.setItem(claveTut(), "1"); } catch (e) {} document.removeEventListener("keydown", tecla); vel.remove(); };
@@ -2100,6 +2121,7 @@ function comprobarResumen() {
   const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
   const lider = tablaPos("tot")[0];
   const cuerpo = h("div", { class: "ficha-cuerpo" },
+    enRojo(ult) ? h("p", { class: "rep-rojo", role: "status" }, "Esta semana tu dinero estaba en números rojos al bloquearse la alineación: no puntuó ni dio dinero. Recupera dinero vendiendo jugadores.") : null,
     h("div", { class: "fdatos" },
       dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato("+" + eur(de ? de.euros : 0), "para fichar") : null,
       yo ? dato(yo.pos + "º", "en la sala") : null, mejor && ptsJug(ult, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "mejor jugador · " + ptsJug(ult, mejor) + " pts") : null),
@@ -2476,6 +2498,8 @@ function vistaReg() {
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él.") : null,
+        hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Desde la " + wDe(D.aj.coste_jornada_inicio) + " pagas cada semana el " + COSTE_PCT() + " % del precio de los jugadores convocados: los 4 titulares siempre y el suplente solo si sustituye a un titular. El banquillo no paga. Se cobra aunque tus jugadores no jueguen ese fin de semana, y solo por los jugadores que ya tenías en tu alineación esa semana. Los titulares se cobran al bloquearse la alineación (viernes 00:00); el suplente, cuando se sabe que sustituye.") : null,
+        hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Si al bloquearse la alineación tu dinero está en números rojos (ya descontado el coste de esa semana), esa semana no puntúa ni da dinero. El coste de los titulares se paga igualmente, así que tendrás que recuperar dinero vendiendo jugadores.") : null,
         DINERO() ? null : h("li", {}, "De momento no hay presupuesto, mercado ni fichajes."))),
     h("div", { class: "panel" }, h("h2", {}, "Fuente de los datos"),
       h("p", { style: "margin:0" }, "Resultados individuales de las actas oficiales de la RFETM. Proyecto de aficionados, sin relación con la federación y sin premios.")));

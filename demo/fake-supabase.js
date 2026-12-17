@@ -8,7 +8,7 @@ const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -182,25 +182,58 @@ const auth = {
 
 /* ---------- Consultas ---------- */
 const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && enFranja(m.fecha) && (m.local === eqId || m.visitante === eqId));
-function puntos() {
-  if (!miSala()) return [];
-  const o = {}, grupos = {};
-  for (const a of efAll()) {
-    const pf = db.perfiles.find(x => x.id === a.user_id);
-    if (!pf || pf.sala_id !== miSala() || a.jornada < AJ.jornada_inicio) continue;
-    (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a);
-  }
-  for (const [k, rows] of Object.entries(grupos)) {
-    const pf = db.perfiles.find(x => x.id === rows[0].user_id);
+/* Cada usuario y semana con su alineación efectiva y lo que cuenta (titulares y el reserva que sustituye). */
+function semanasBase() {
+  const grupos = {}, out = [];
+  for (const a of efAll()) { if (a.jornada < AJ.jornada_inicio) continue; (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a); }
+  for (const rows of Object.values(grupos)) {
     const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
       const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id) }; });
     const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
-    const cuentan = info.filter(x => x.rol === "titular" || aus.has(x.liga));
-    const pts = cuentan.reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
-    const euros = Math.round(cuentan.reduce((s, x) => s + x.gan * (x.capitan ? 2 : 1) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? AJ.honor_puntos_pct : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
-    o[k] = { user_id: rows[0].user_id, nombre: pf.nombre, jornada: rows[0].jornada, puntos: pts, euros };
+    out.push({ user_id: rows[0].user_id, jornada: rows[0].jornada, info, cuentan: info.filter(x => x.rol === "titular" || aus.has(x.liga)) });
   }
-  return Object.values(o);
+  return out;
+}
+const esRoja = (uid, n) => (db.rojas || []).some(z => z.user_id === uid && z.jornada === n);
+function puntosBase() {
+  return semanasBase().filter(g => !esRoja(g.user_id, g.jornada)).map(g => {
+    const pts = g.cuentan.reduce((t, x) => t + x.gan * (x.capitan ? 2 : 1), 0) * AJ.puntos_victoria;
+    const euros = Math.round(g.cuentan.reduce((t, x) => t + x.gan * (x.capitan ? 2 : 1) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? AJ.honor_puntos_pct : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
+    return { user_id: g.user_id, jornada: g.jornada, puntos: pts, euros };
+  });
+}
+function puntos() {
+  if (!miSala()) return [];
+  return puntosBase().filter(r => { const pf = db.perfiles.find(x => x.id === r.user_id); return pf && pf.sala_id === miSala(); }).map(r => ({ ...r, nombre: db.perfiles.find(x => x.id === r.user_id).nombre }));
+}
+/* Coste de convocatoria: titulares de semanas ya bloqueadas siempre; el reserva solo si sustituye y la semana no está en rojo. */
+function costes() {
+  const out = [], ini = AJ.coste_jornada_inicio;
+  for (const g of semanasBase()) {
+    const j = jornadas.find(x => x.n === g.jornada);
+    if (g.jornada < ini || Date.now() < new Date(j.cierre).getTime()) continue;
+    const roja = esRoja(g.user_id, g.jornada);
+    for (const x of g.info) {
+      if (x.rol === "titular" || (!roja && g.cuentan.includes(x)))
+        out.push({ user_id: g.user_id, jornada: g.jornada, jugador_id: x.jugador_id, rol: x.rol, importe: Math.round(precioJ(x.jugador_id) * AJ.coste_semanal_pct / 100) });
+    }
+  }
+  return out;
+}
+/* Al bloquearse una semana, quien queda en números rojos (con el coste de esa semana ya descontado) no puntúa. */
+function cerrarSemanas() {
+  db.rojas = db.rojas || []; db.cerradas = db.cerradas || [];
+  for (const j of jornadas.filter(x => x.n >= AJ.coste_jornada_inicio && Date.now() >= new Date(x.cierre).getTime() && !db.cerradas.includes(x.n))) {
+    const cs = costes().filter(c => c.jornada <= j.n), us = new Set(cs.filter(c => c.jornada === j.n).map(c => c.user_id));
+    for (const uid of us) {
+      const ing = puntosBase().filter(r => r.user_id === uid && r.jornada < j.n).reduce((t, r) => t + r.euros, 0);
+      const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0), per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
+      const caja = AJ.dinero_inicial + ing - gas - per - cs.filter(c => c.user_id === uid).reduce((t, c) => t + c.importe, 0);
+      if (caja < 0) db.rojas.push({ user_id: uid, jornada: j.n, caja });
+    }
+    db.cerradas.push(j.n);
+  }
+  guardar();
 }
 /* ---------- Liberación por tandas y subastas (supabase/16_liberacion_subastas.sql) ---------- */
 // Para probar el paso del tiempo: añade ?ahora=2027-01-08T10:00 al enlace de la demo (demo.html?ahora=...#sala=...).
@@ -251,10 +284,11 @@ function procesar() {
   guardar();
 }
 function saldoDe(uid) {
-  const ing = puntos().filter(r => r.user_id === uid).reduce((t, r) => t + r.euros, 0);
+  const ing = puntosBase().filter(r => r.user_id === uid).reduce((t, r) => t + r.euros, 0);
+  const cos = costes().filter(c => c.user_id === uid).reduce((t, c) => t + c.importe, 0);
   const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0);
   const per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
-  return { saldo: AJ.dinero_inicial + ing - gas - per - reservado(uid), ingresos: ing, gastado: gas, perdido: per };
+  return { saldo: AJ.dinero_inicial + ing - gas - per - cos - reservado(uid), ingresos: ing, gastado: gas, perdido: per };
 }
 function leer(t) {
   switch (t) {
@@ -419,12 +453,14 @@ async function rpc(fn, a = {}) {
     guardar(); return OK(null);
   }
   if (fn === "mercado_estado") {
-    if (!yoId()) return E("Inicia sesión"); procesar(); const t = ahora();
+    if (!yoId()) return E("Inicia sesión"); procesar(); cerrarSemanas(); const t = ahora();
     const prox = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tAbre).filter(x => x > t).sort((x, y) => x - y)[0];
     return OK({ ahora: new Date(t).toISOString(), tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(k => tAbre(k) <= t).length, liberados: jugadores.filter(p => !oculto(p.id)).map(p => ({ j: p.id, t: db.lib[p.id] || 1 })), ocultos: jugadores.filter(p => oculto(p.id)).map(p => p.id), proxima: prox ? new Date(prox).toISOString() : null,
       subastas: db.subastas.filter(x => x.abre <= t && x.cierra > t).map(x => ({ jugador_id: x.jugador_id, tanda: x.tanda, cierra: new Date(x.cierra).toISOString(), minimo: precioJ(x.jugador_id),
         mi_puja: (db.pujas.find(u => u.user_id === yoId() && u.jugador_id === x.jugador_id && u.estado === "activa") || {}).importe || null })),
-      mis_pujas: db.pujas.filter(u => u.user_id === yoId() && u.estado !== "activa").sort((x, y) => y.actualizada - x.actualizada).slice(0, 10).map(u => ({ jugador_id: u.jugador_id, importe: u.importe, estado: u.estado })) });
+      mis_pujas: db.pujas.filter(u => u.user_id === yoId() && u.estado !== "activa").sort((x, y) => y.actualizada - x.actualizada).slice(0, 10).map(u => ({ jugador_id: u.jugador_id, importe: u.importe, estado: u.estado })),
+      rojas: (db.rojas || []).filter(z => z.user_id === yoId()).map(z => z.jornada).sort((x, y) => x - y),
+      costes: costes().filter(c => c.user_id === yoId()).map(c => ({ jornada: c.jornada, jugador_id: c.jugador_id, rol: c.rol, importe: c.importe })) });
   }
   if (fn === "pujar") {
     if (!yoId()) return E("Inicia sesión"); procesar();
