@@ -295,10 +295,12 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .c-fav[aria-pressed=true] span{background:#e5365f;border-color:#fff}
 .carta .c-fav[aria-pressed=true] svg{fill:#fff;transform:scale(1.08)}
 .carta .c-fav:active svg{transform:scale(.85)}
-.btn-fav{flex:none;position:relative;display:grid;place-items:center;width:46px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.fav-barra{display:flex;margin:0 0 10px}
+.btn-fav{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .85rem var(--font);cursor:pointer}
+.btn-fav svg{width:16px;height:16px}
+.btn-fav .nf{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;padding:0 5px}
 .btn-fav[aria-pressed=true]{background:#e5365f;border-color:#e5365f;color:#fff}
 .btn-fav[aria-pressed=true] svg{fill:currentColor}
-.btn-fav .nf{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;padding:0 5px;font-style:normal}
 .btn-fav[aria-pressed=true] .nf{background:#fff;color:#c01f47}
 .carta .c-menu span::before{content:"";width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:-7px 0 #fff,7px 0 #fff}
 .carta .c-val{display:flex;align-items:center;justify-content:space-between;gap:6px;height:46px;padding:0 2px}
@@ -1700,7 +1702,7 @@ function vistaMer() {
   const lst = h("div", { class: "venta-grid" }), cnt = h("span", { class: "muted" }), nota = h("p", { class: "muted", style: "margin:8px 0 0" });
   const nFiltros = () => [fSx, fCat, fEq, fPuedo, fLibres, verOcupados].filter(Boolean).length;
   const bFil = h("button", { type: "button", class: "btn-filtros", "aria-label": "Abrir filtros" }, icoH("sliders"), " Filtros ", h("em", { class: "nf" }, ""));
-  const bFav = h("button", { type: "button", class: "btn-fav", "aria-label": "Ver solo mis favoritos", title: "Mis favoritos" }, icoH("heart", 20), h("em", { class: "nf" }, ""));
+  const bFav = h("button", { type: "button", class: "btn-fav", "aria-label": "Ver solo mis favoritos", title: "Mis favoritos" }, icoH("heart", 16), "Favoritos", h("em", { class: "nf" }, ""));
   const pintaFav = () => { const k = nFavs(), e = bFav.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; bFav.setAttribute("aria-pressed", String(fFav)); };
   bFav.onclick = () => { fFav = !fFav; mostrados = 60; fill(); };
   const pintaBadge = () => { const k = nFiltros(), e = bFil.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; };
@@ -1759,11 +1761,11 @@ function vistaMer() {
     h("div", { class: "mer-cab" }, h("h1", { class: "mer-tit" }, "Mercado"),
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
-    h("div", { class: "mer-busca" }, inp, bFav, bFil),
+    h("div", { class: "mer-busca" }, inp, bFil),
     panelSobres(),
     panelSubastas(lleno), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
-      info, lst, nota,
+      info, h("div", { class: "fav-barra" }, bFav), lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
       h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")));
