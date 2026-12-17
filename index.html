@@ -914,6 +914,13 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .bol-q .ev-sello{bottom:6px;right:8px}
 @media (prefers-reduced-motion:reduce){.despliega,.imprime,.ev-sello.nuevo,.ev-x path{animation:none}}
 .cmp{display:grid;gap:14px;justify-items:center}.cmp-img{width:100%;max-width:420px;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.cmp-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.tac-fila{display:grid;gap:6px;margin:-4px 0 12px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.tac-fila.fijo{--c:var(--accent);border-color:var(--c)}.tac-fila.fijo b{color:var(--c);font:800 .85rem var(--font)}
+.tac-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:11px;background:rgba(0,0,0,.28)}
+.tac-op{min-height:36px;padding:4px 6px;border:1.5px solid transparent;border-radius:9px;background:transparent;color:var(--muted);font:700 .8rem var(--font);cursor:pointer}
+.tac-op.on{background:color-mix(in srgb,var(--c) 28%,transparent);border-color:var(--c);color:#fff}
+.tac-op:not(.on):hover{color:var(--fg)}.tac-op:focus-visible{outline:2px solid var(--focus)}.tac-op:disabled{opacity:.6}
+.tac-txt{font:500 .76rem/1.35 var(--font);font-style:normal;color:var(--muted)}.tac-txt b{color:var(--fg)}
 </style>
 </head>
 <body class="sinnav">
@@ -1118,6 +1125,23 @@ const insignia = (id, tam = 44) => {
 const entInfo = id => ENTRENADORES.find(e => e.id === id) || null;
 const entDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r ? r.entrenador : null; };
 const entDe = n => entDeFilas(entFilas, n);
+/* Filas de entrenador y táctica de un usuario; sin el SQL 29 no existe la columna tactica y se piden solo las demás. */
+async function selEnt(uid) {
+  let r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios,tactica").eq("user_id", uid);
+  if (r.error) r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", uid);
+  return r;
+}
+/* Tácticas (supabase/29_tacticas.sql): cambian cuánto puntúa cada victoria y qué pasa al perder. */
+const tacOk = () => entOk && !!D.aj && D.aj.tactica_of_vic != null;
+const tacDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r && r.tactica ? r.tactica : null; };
+const tacDe = n => tacOk() ? tacDeFilas(entFilas, n) : null;
+const tacVal = t => t === "ofensiva" ? { vic: D.aj.tactica_of_vic / 10, der: -D.aj.tactica_of_der / 10 } : t === "defensiva" ? { vic: D.aj.tactica_de_vic / 10, der: D.aj.tactica_de_jug / 10 } : { vic: PV(), der: 0 };
+const ptsTac = (gan, jug, mult, t) => { const v = tacVal(t); return gan * mult * v.vic + Math.max(jug - gan, 0) * v.der; };
+const TACTICAS = [
+  { id: null, nombre: "Equilibrada", color: "#9fc2b3", txt: () => "Cada victoria da " + fP(PV()) + " puntos. Perder no resta." },
+  { id: "ofensiva", nombre: "Ofensiva", color: "#ff6b4a", txt: () => "Cada victoria da " + fP(D.aj.tactica_of_vic / 10) + " puntos, pero cada derrota resta " + fP(D.aj.tactica_of_der / 10) + "." },
+  { id: "defensiva", nombre: "Defensiva", color: "#5aa9ff", txt: () => "Cada victoria da " + fP(D.aj.tactica_de_vic / 10) + " puntos, pero cada partido perdido suma " + fP(D.aj.tactica_de_jug / 10) + ": nunca pierdes puntos." }
+];
 const entCambiado = n => entFilas.some(f => f.jornada === n && f.cambios >= 1);
 const semCurso = () => { const j = jornadasJuego().find(x => !cerrada(x)); return j ? j.n : null; };   // la primera semana sin bloquear: la que usa El Ojeador
 const pctVenta = () => entDe(semCurso()) === "ojeador" ? 60 : 50;
@@ -1130,7 +1154,7 @@ const hayCoste = n => DINERO() && COSTE_PCT() > 0 && D.aj.coste_jornada_inicio !
 const costeJug = (id, n) => Math.round(precioJ(id) * COSTE_PCT() * (entDe(n) === "contable" ? 0.5 : 1) / 100);
 const enRojo = n => !!(merc.rojas && merc.rojas.has(n));
 const costePagado = n => (merc.costes || []).filter(c => c.jornada === n).reduce((t, c) => t + c.importe, 0);
-const ptsJug = (n, id) => { if (enRojo(n)) return 0; const s = stats(n, id); return s ? s.pts * multJug(n, id) : 0; };
+const ptsJug = (n, id) => { if (enRojo(n)) return 0; const s = stats(n, id); return s ? ptsTac(s.gan, s.jug, multJug(n, id), tacDe(n)) : 0; };
 const ptsMiJornada = n => { const e = efectivo(n); return Math.round([...e.tit, ...Object.keys(e.sustituye)].reduce((s, id) => s + ptsJug(n, id), 0)); };
 /* Racha: resultado de sus últimos 4 partidos individuales (G ganado, P perdido), en orden cronológico. */
 const rachaDe = pid => { let t = ""; for (const j of D.jornadas) { const r = (D.res[j.n] || {})[pid]; if (r && r[2]) t += r[2]; } return t.slice(-4); };
@@ -1203,7 +1227,7 @@ async function cargarPrivado() {
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
     sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
     sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid),
-    sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", uid),
+    selEnt(uid),
     cargarSaldo()   // en paralelo con lo demás
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
@@ -1782,13 +1806,20 @@ function animarCapitan(pid) {
 }
 async function cargarEntrenadores() {
   if (!sesion) return;
-  const r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", sesion.user.id);
+  const r = await selEnt(sesion.user.id);
   if (!r.error) { entFilas = r.data; entOk = true; }
 }
 async function ponerEntrenador(n, id) {
   if (await op(async () => (await sb.rpc("poner_entrenador", { p_jornada: n, p_entrenador: id })).error)) {
     await cargarEntrenadores();
     const e = entInfo(id); toast(e ? e.nombre + " es tu entrenador" : "Te quedas sin entrenador");
+    render();
+  }
+}
+async function ponerTactica(n, id) {
+  if (await op(async () => (await sb.rpc("poner_tactica", { p_jornada: n, p_tactica: id })).error)) {
+    await cargarEntrenadores();
+    const t = TACTICAS.find(x => x.id === id); toast("Táctica " + (t ? t.nombre.toLowerCase() : "equilibrada"));
     render();
   }
 }
@@ -2111,6 +2142,15 @@ function vistaAli() {
     const estilo = e ? "--c:" + e.color : "";
     return cierr ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador: " + (e ? e.nombre : "ninguno") + ". Toca para elegir", onclick: () => abrirEntrenadores(n) }, cuerpo);
   };
+  /* Táctica de la semana: tres botones seguidos, sin hoja; se cambia las veces que quieras hasta el viernes a las 00:00. */
+  const tacFila = () => {
+    if (!tacOk() || (perfil && perfil.es_admin)) return null;
+    const t = tacDe(n), info = TACTICAS.find(x => x.id === t) || TACTICAS[0];
+    if (cierr) return t ? h("div", { class: "tac-fila fijo", style: "--c:" + info.color }, h("b", {}, "Táctica " + info.nombre.toLowerCase()), h("em", { class: "tac-txt" }, info.txt())) : null;
+    return h("div", { class: "tac-fila" },
+      h("div", { class: "tac-seg", role: "group", "aria-label": "Táctica de la semana" }, TACTICAS.map(x => h("button", { type: "button", class: "tac-op" + (x.id === t ? " on" : ""), style: "--c:" + x.color, "aria-pressed": String(x.id === t), disabled: busy, onclick: () => { if (x.id !== t) ponerTactica(n, x.id); } }, x.nombre))),
+      h("em", { class: "tac-txt" }, h("b", {}, "Táctica: "), info.txt()));
+  };
   const cancha = h("div", { class: "cancha" },
     h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
       h("button", { type: "button", class: "info", "aria-label": "Cómo se elige la alineación", title: "Cómo se elige la alineación", onclick: () => abrirModal("Alineación titular", [
@@ -2118,7 +2158,7 @@ function vistaAli() {
         "El suplente solo puntúa si un titular de su mismo sexo no juega ningún individual esa semana. Sustituye a uno solo. Tienes un puesto de suplente para jugadores y otro para jugadoras.",
         !cierr ? "Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la semana siguiente. Desliza hacia la derecha para ver semanas anteriores." : actual ? "Ahora está bloqueada. Podrás cambiarla desde el lunes a las 00:00 (hora de Madrid)." : "Esta semana ya está cerrada: solo puedes consultarla. Desliza o usa las flechas para cambiar de semana."]) }, "i"),
       null),
-    coachFila(),
+    coachFila(), tacFila(),
     h("div", { class: "eq-sx" }, panelSx("M"), panelSx("F")));
 
   /* Banquillo: los jugadores tuyos que no están en la alineación de esta semana. */
@@ -2581,13 +2621,13 @@ function abrirFicha(pid) {
 
 /* ---------- Alineación de otro entrenador (solo jornadas ya cerradas; lo exige la base de datos) ---------- */
 const aliAjenas = {}, entAjenos = {};
-function efectivoDeFilas(n, filas, coach) {
+function efectivoDeFilas(n, filas, coach, tac) {
   const rol = r => filas.filter(x => x.rol === r).map(x => x.jugador_id);
   const tit = rol("titular"), reservas = rol("reserva"), cap = (filas.find(x => x.capitan && x.rol === "titular") || {}).jugador_id || null;
   const ausentes = tit.filter(id => { const p = pj.get(id); const st = stats(n, id); return p && equipoJugo(n, p.equipo_id) && !(st && st.jug > 0); });
   const sustituye = {};
   for (const r of reservas) { const a = ausentes.find(x => sexoDe(x) === sexoDe(r)); if (a) sustituye[r] = a; }
-  const pts = id => { const st = stats(n, id); return st ? st.pts * (cap === id ? (coach === "capitan" ? 2.5 : 2) : reservas.includes(id) && coach === "estratega" ? 1.5 : 1) : 0; };
+  const pts = id => { const st = stats(n, id); return st ? ptsTac(st.gan, st.jug, cap === id ? (coach === "capitan" ? 2.5 : 2) : reservas.includes(id) && coach === "estratega" ? 1.5 : 1, tac) : 0; };
   const total = Math.round([...tit, ...Object.keys(sustituye)].reduce((t, id) => t + pts(id), 0));
   return { tit, reservas, cap, ausentes, sustituye, pts, total, coach };
 }
@@ -2607,10 +2647,10 @@ function verAli(uid, nombre) {
       if (r.error) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "No se pudo cargar la alineación.")); return; }
       aliAjenas[clave] = r.data;
     }
-    if (!entAjenos[uid]) { const re = await sb.from("entrenadores_semana").select("jornada,entrenador").eq("user_id", uid); entAjenos[uid] = re.error ? [] : re.data; }
+    if (!entAjenos[uid]) { const re = await selEnt(uid); entAjenos[uid] = re.error ? [] : re.data; }
     const filas = aliAjenas[clave];
     if (!filas.length) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, nombre + " no tenía alineación en la " + wDe(n) + ".")); return; }
-    const ef = efectivoDeFilas(n, filas, entDeFilas(entAjenos[uid], n));
+    const ef = efectivoDeFilas(n, filas, entDeFilas(entAjenos[uid], n), tacDeFilas(entAjenos[uid], n));
     const nota = (id, rolx) => {
       if (rolx === "titular") return ef.ausentes.includes(id) ? "No jugó" : tieneRes(n) ? fP(ef.pts(id)) + " pts" : "Sin resultados aún";
       return ef.sustituye[id] ? "Entra por " + (pj.get(ef.sustituye[id]) || { nombre: "un titular" }).nombre + " · " + fP(ef.pts(id)) + " pts" : "Reserva";
@@ -2934,7 +2974,7 @@ function vistaReg() {
       h("ul", { class: "rules" },
         h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
         h("li", {}, "Tu alineación son 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
-        h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0." + (tacOk() ? " Cada semana puedes cambiar de táctica, gratis, hasta el viernes a las 00:00: Ofensiva (victoria " + fP(D.aj.tactica_of_vic / 10) + ", derrota −" + fP(D.aj.tactica_of_der / 10) + ") o Defensiva (victoria " + fP(D.aj.tactica_de_vic / 10) + ", derrota +" + fP(D.aj.tactica_de_jug / 10) + "). Los multiplicadores del capitán y del Estratega solo afectan a las victorias. Con Ofensiva una mala semana puede dar puntos y dinero negativos." : "")),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa semana. Sustituye a uno solo."),
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa semana valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
