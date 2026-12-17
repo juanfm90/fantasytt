@@ -572,28 +572,19 @@ async function rpc(fn, a = {}) {
   }
   if (fn === "poner_entrenador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige entrenador");
-    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
+    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador, tac = a.p_tactica == null ? null : a.p_tactica;
     if (nuevo !== null && !ID.includes(nuevo)) return E("Ese entrenador no existe");
-    if (!editable(a.p_jornada)) return E("El entrenador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
+    if (tac !== null && !["ofensiva", "defensiva"].includes(tac)) return E("Esa táctica no existe");
+    if (!editable(a.p_jornada)) return E("El entrenador y la táctica solo se pueden cambiar de lunes a viernes (00:00) de la semana en curso");
     db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
     if (f) {
-      if (f.entrenador === nuevo) return OK(null);
-      if (f.cambios >= 1) return E("Ya has cambiado de entrenador esta semana: puedes volver a hacerlo la semana que viene");
-      f.entrenador = nuevo; f.cambios++;
+      if (f.entrenador === nuevo && (f.tactica || null) === tac) return OK(null);
+      if (f.cambios >= 1) return E("Ya has cambiado de entrenador o de táctica esta semana: puedes volver a hacerlo la semana que viene");
+      f.entrenador = nuevo; f.tactica = tac; f.cambios++;
     } else {
-      if (entEn(yoId(), a.p_jornada - 1) === nuevo) return OK(null);
-      db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: nuevo, cambios: 1, tactica: tacEn(yoId(), a.p_jornada - 1) });
+      if (entEn(yoId(), a.p_jornada - 1) === nuevo && tacEn(yoId(), a.p_jornada - 1) === tac) return OK(null);
+      db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: nuevo, cambios: 1, tactica: tac });
     }
-    guardar(); return OK(null);
-  }
-  if (fn === "poner_tactica") {
-    if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige táctica");
-    const nueva = a.p_tactica == null ? null : a.p_tactica;
-    if (nueva !== null && !["ofensiva", "defensiva"].includes(nueva)) return E("Esa táctica no existe");
-    if (!editable(a.p_jornada)) return E("La táctica solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
-    db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
-    if (f) f.tactica = nueva;
-    else { if (tacEn(yoId(), a.p_jornada - 1) === nueva) return OK(null); db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: entEn(yoId(), a.p_jornada - 1), cambios: 0, tactica: nueva }); }
     guardar(); return OK(null);
   }
   if (fn === "actividad_sala") {

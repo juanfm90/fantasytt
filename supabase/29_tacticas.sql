@@ -34,57 +34,36 @@ select u.user_id, j.n as jornada,
 revoke all on public.entrenador_ef from anon, authenticated;
 
 -- ============ ELEGIR ENTRENADOR (ahora conserva la táctica) ============
-create or replace function public.poner_entrenador(p_jornada int, p_entrenador text) returns void
+-- Entrenador y táctica son una sola elección: un único cambio por semana para los dos.
+drop function if exists public.poner_entrenador(int, text);
+drop function if exists public.poner_tactica(int, text);
+create or replace function public.poner_entrenador(p_jornada int, p_entrenador text, p_tactica text default null) returns void
 language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); fila record; heredado text;
+declare uid uuid := auth.uid(); fila record; h_ent text; h_tac text;
 begin
   if uid is null then raise exception 'Inicia sesión'; end if;
   if p_entrenador is not null and p_entrenador not in ('contable', 'capitan', 'ojeador', 'cantera', 'fisio', 'estratega') then
     raise exception 'Ese entrenador no existe';
   end if;
+  if p_tactica is not null and p_tactica not in ('ofensiva', 'defensiva') then raise exception 'Esa táctica no existe'; end if;
   if exists (select 1 from perfiles where id = uid and es_admin) then raise exception 'La cuenta de administrador no elige entrenador'; end if;
   if not coalesce(public.jornada_editable(p_jornada), false) then
-    raise exception 'El entrenador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso';
+    raise exception 'El entrenador y la táctica solo se pueden cambiar de lunes a viernes (00:00) de la semana en curso';
   end if;
   perform pg_advisory_xact_lock(hashtext('entrenador' || uid::text));
   select * into fila from entrenadores_semana where user_id = uid and jornada = p_jornada;
   if found then
-    if fila.entrenador is not distinct from p_entrenador then return; end if;
-    if fila.cambios >= 1 then raise exception 'Ya has cambiado de entrenador esta semana: puedes volver a hacerlo la semana que viene'; end if;
-    update entrenadores_semana set entrenador = p_entrenador, cambios = cambios + 1 where user_id = uid and jornada = p_jornada;
+    if fila.entrenador is not distinct from p_entrenador and fila.tactica is not distinct from p_tactica then return; end if;
+    if fila.cambios >= 1 then raise exception 'Ya has cambiado de entrenador o de táctica esta semana: puedes volver a hacerlo la semana que viene'; end if;
+    update entrenadores_semana set entrenador = p_entrenador, tactica = p_tactica, cambios = cambios + 1 where user_id = uid and jornada = p_jornada;
   else
-    heredado := public.entrenador_en(uid, p_jornada - 1);
-    if heredado is not distinct from p_entrenador then return; end if;
-    insert into entrenadores_semana (user_id, jornada, entrenador, cambios, tactica)
-      values (uid, p_jornada, p_entrenador, 1, public.tactica_en(uid, p_jornada - 1));
+    h_ent := public.entrenador_en(uid, p_jornada - 1); h_tac := public.tactica_en(uid, p_jornada - 1);
+    if h_ent is not distinct from p_entrenador and h_tac is not distinct from p_tactica then return; end if;
+    insert into entrenadores_semana (user_id, jornada, entrenador, cambios, tactica) values (uid, p_jornada, p_entrenador, 1, p_tactica);
   end if;
 end $$;
-revoke execute on function public.poner_entrenador(int, text) from public, anon;
-grant execute on function public.poner_entrenador(int, text) to authenticated;
-
--- ============ ELEGIR TÁCTICA (sin límite de cambios hasta el viernes 00:00) ============
-create or replace function public.poner_tactica(p_jornada int, p_tactica text) returns void
-language plpgsql security definer set search_path = public as $$
-declare uid uuid := auth.uid(); fila record;
-begin
-  if uid is null then raise exception 'Inicia sesión'; end if;
-  if p_tactica is not null and p_tactica not in ('ofensiva', 'defensiva') then raise exception 'Esa táctica no existe'; end if;
-  if exists (select 1 from perfiles where id = uid and es_admin) then raise exception 'La cuenta de administrador no elige táctica'; end if;
-  if not coalesce(public.jornada_editable(p_jornada), false) then
-    raise exception 'La táctica solo se puede cambiar de lunes a viernes (00:00) de la semana en curso';
-  end if;
-  perform pg_advisory_xact_lock(hashtext('entrenador' || uid::text));
-  select * into fila from entrenadores_semana where user_id = uid and jornada = p_jornada;
-  if found then
-    update entrenadores_semana set tactica = p_tactica where user_id = uid and jornada = p_jornada;
-  else
-    if public.tactica_en(uid, p_jornada - 1) is not distinct from p_tactica then return; end if;
-    insert into entrenadores_semana (user_id, jornada, entrenador, cambios, tactica)
-      values (uid, p_jornada, public.entrenador_en(uid, p_jornada - 1), 0, p_tactica);
-  end if;
-end $$;
-revoke execute on function public.poner_tactica(int, text) from public, anon;
-grant execute on function public.poner_tactica(int, text) to authenticated;
+revoke execute on function public.poner_entrenador(int, text, text) from public, anon;
+grant execute on function public.poner_entrenador(int, text, text) to authenticated;
 
 -- ============ PUNTOS CON LA TÁCTICA DE CADA SEMANA ============
 drop view if exists public.puntos_usuario;
