@@ -8,7 +8,7 @@ const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, ofertas_max: 3, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, ofertas_max: 3, duelo_premio: 5000, duelo_empate: 2500, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -136,6 +136,60 @@ const yoId = () => db.sesion;
 const yo = () => db.perfiles.find(p => p.id === yoId());
 const miSala = () => (yo() || {}).sala_id || null;
 // Actividad de la sala (supabase/26_actividad.sql): se apunta al fichar, ganar una subasta, traspasar o vender.
+function rpcDuelos(fn) {
+  const uid = yoId(); if (!uid) return E("Inicia sesión");
+  const sala = miSala(); db.duelos = db.duelos || [];
+  const SEM = /semanas=1/.test(location.search + location.hash);
+  const fin = j => new Date(j.fin + "T00:00:00Z").getTime();
+  const nom = id => (db.perfiles.find(x => x.id === id) || {}).nombre;
+  const aviso = (user_id, clave, titulo, texto) => { if (!db.avisos.some(x => x.user_id === user_id && x.clave === clave)) db.avisos.push({ id: db.avisos.length + 1, user_id, clave, tipo: "resultados", titulo, texto, creado: Date.now(), leido: false }); };
+  const emparejar = j => {
+    if (db.duelos.some(x => x.sala_id === sala && x.jornada === j.n)) return;
+    let arr = db.perfiles.filter(x => x.sala_id === sala && !x.es_admin).map(x => x.id).sort((x, y) => h32(x + j.n) - h32(y + j.n));
+    if (arr.length < 2) return;
+    const veces = (x, y) => db.duelos.filter(z => z.sala_id === sala && ((z.a === x && z.b === y) || (z.a === y && z.b === x))).length;
+    const nuevo = (a, b) => db.duelos.push({ id: db.duelos.length + 1, sala_id: sala, jornada: j.n, a, b, estado: "pendiente", pts_a: null, pts_b: null, ganador: null, premio_a: 0, premio_b: 0 });
+    if (arr.length % 2) { const bye = arr.map((x, o) => ({ x, o, c: db.duelos.filter(z => z.sala_id === sala && z.a === x && !z.b).length })).sort((p, q) => p.c - q.c || p.o - q.o)[0].x; arr = arr.filter(x => x !== bye); nuevo(bye, null); }
+    let mejor = null, mejorc = 1e9;
+    for (let k = 1; k <= 40 && mejorc > 0; k++) {   // varios repartos: nos quedamos con el que menos rivales repite
+      let rest = arr.slice().sort((x, y) => h32(x + j.n + k) - h32(y + j.n + k)), c = 0; const cand = [];
+      while (rest.length) { const u = rest.shift(); const p = rest.map((x, o) => ({ x, o, c: veces(u, x) })).sort((p, q) => p.c - q.c || p.o - q.o)[0].x; c += veces(u, p); rest = rest.filter(x => x !== p); cand.push([u, p]); }
+      if (c < mejorc) { mejorc = c; mejor = cand; }
+    }
+    (mejor || []).forEach(([u, p]) => nuevo(u, p));
+    db.duelos.filter(x => x.sala_id === sala && x.jornada === j.n).forEach(x => { aviso(x.a, "duelo-" + j.n, "Duelo de la semana", x.b ? "Esta semana te toca contra " + nom(x.b) + ". Gana quien sume más puntos." : "Esta semana descansas: tus puntos se comparan con la media de la sala."); if (x.b) aviso(x.b, "duelo-" + j.n, "Duelo de la semana", "Esta semana te toca contra " + nom(x.a) + ". Gana quien sume más puntos."); });
+    guardar();
+  };
+  if (fn === "asegurar_duelos") {
+    if (!sala || esAdmin()) return OK(null);
+    const sorted = jornadas.filter(j => j.n >= AJ.jornada_inicio).sort((x, y) => x.n - y.n);
+    for (const j of sorted) {
+      const enSemana = Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && Date.now() < new Date(j.cierre).getTime();
+      if (enSemana || (SEM && Date.now() > fin(j) + 864e5)) emparejar(j);
+    }
+    return OK(null);
+  }
+  if (fn === "resolver_duelos") {
+    let hechos = 0; const bp = puntosBase();
+    const pts = (u, n) => (bp.find(r => r.user_id === u && r.jornada === n) || { puntos: 0 }).puntos;
+    for (const x of db.duelos.filter(z => z.sala_id === sala && z.estado === "pendiente")) {
+      const j = jornadas.find(z => z.n === x.jornada); if (!j || Date.now() < fin(j) + 2 * 864e5 || !resultados.some(r => r.jornada === x.jornada)) continue;
+      const pa = pts(x.a, x.jornada); let pb, gan;
+      if (!x.b) { const ms = db.perfiles.filter(p => p.sala_id === sala && !p.es_admin); pb = Math.round(ms.reduce((t, p) => t + pts(p.id, x.jornada), 0) / ms.length); gan = pa > ms.reduce((t, p) => t + pts(p.id, x.jornada), 0) / ms.length ? x.a : null; }
+      else { pb = pts(x.b, x.jornada); gan = pa > pb ? x.a : pb > pa ? x.b : null; }
+      const tab = !gan && x.b;
+      Object.assign(x, { estado: "resuelto", pts_a: pa, pts_b: pb, ganador: gan, premio_a: gan === x.a ? AJ.duelo_premio : tab ? AJ.duelo_empate : 0, premio_b: gan === x.b ? AJ.duelo_premio : tab ? AJ.duelo_empate : 0 });
+      if (x.premio_a) db.ventas.push({ user_id: x.a, jugador_id: "duelo-" + x.jornada, perdida: -x.premio_a });
+      if (x.b && x.premio_b) db.ventas.push({ user_id: x.b, jugador_id: "duelo-" + x.jornada, perdida: -x.premio_b });
+      for (const u of [x.a, x.b].filter(Boolean)) aviso(u, "duelo-res-" + x.id, !x.b ? (gan ? "Has superado a la media" : "No has superado a la media") : !gan ? "Duelo en tablas" : gan === u ? "Has ganado el duelo" : "Has perdido el duelo", !x.b ? "Tus " + pa + " puntos contra una media de " + pb + "." : nom(x.a) + " " + pa + " - " + pb + " " + nom(x.b) + ".");
+      hechos++;
+    }
+    if (hechos) guardar();
+    return OK(hechos);
+  }
+  if (fn === "duelos_sala") return OK(db.duelos.filter(x => x.sala_id === sala).sort((x, y) => y.jornada - x.jornada || x.id - y.id).map(x => ({ ...x, a_nombre: nom(x.a), b_nombre: x.b ? nom(x.b) : null })));
+  return OK(null);
+}
 function rpcClausulas(fn, a) {
   const OKv = v => OK(v), ER = m => E(m);
   const uid = yoId(); if (!uid) return ER("Inicia sesión");
@@ -703,6 +757,7 @@ async function rpc(fn, a = {}) {
     guardar(); return OK(null);
   }
   /* Cláusulas y ofertas de compra (supabase/31_clausulas.sql) */
+  if (["asegurar_duelos", "resolver_duelos", "duelos_sala"].includes(fn)) return rpcDuelos(fn);
   if (["clausulas_sala", "blindar_jugador", "pagar_clausula", "hacer_oferta", "retirar_oferta_compra", "resolver_ofertas_compra", "ventana_ofertas", "ofertas_compra_mias"].includes(fn)) return rpcClausulas(fn, a);
   if (fn === "poner_patrocinador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige patrocinador");
