@@ -591,6 +591,10 @@ button.libre:disabled{opacity:.5;cursor:default}
 .fdato{display:grid;gap:1px;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line);min-width:0}
 .fdato strong{font:900 1.35rem/1.15 var(--font);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.fdato span{font-size:.76rem;color:var(--muted)}
 .fdueno{margin:0;font-weight:600}
+.fgan{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line,rgba(255,255,255,.14));font-size:.92rem}
+.fgan strong{display:block}.fgan small{display:block;opacity:.8;margin-top:2px}
+.fgan.yo{background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,140,30,.14));border-color:rgba(255,200,60,.55)}
+.fgan.yo .ic-s{color:#ffd24a}
 .ali-total{margin:12px 0;font-size:1.05rem}.ali-total strong{font:900 1.6rem var(--font)}
 .nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 table{width:100%;border-collapse:collapse}
@@ -1371,6 +1375,7 @@ const ICO_H = {
   crown: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/>', swap: '<path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/>',
   bench: '<path d="M4 14h16M6 14v5M18 14v5M5 10h14v4H5z"/>', card: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6"/>',
   tag: '<path d="M3.5 12.5V4.5h8l9 9-8 8-9-9z"/><circle cx="8" cy="9" r="1.2"/>', bank: '<path d="M3.5 9.5L12 4l8.5 5.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/>', team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14c2 .6 3.5 2.3 3.5 5"/>',
   up: '<path d="M12 19V6M6 12l6-6 6 6"/>', sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
@@ -1952,6 +1957,14 @@ function abrirSobres() {
 }
 /* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
 const claveResumen = () => "fantasy-resumen-" + (sesion ? sesion.user.id : "");
+/* Ganador (o ganadores, si empatan) de la semana en la sala: banner del resumen. */
+function ganSemana(ult, yo) {
+  const t = tablaPos(ult), max = t.length ? t[0].tot : 0; if (!(max > 0) || t.length < 2) return null;
+  const gan = t.filter(u => u.tot === max), yoGano = yo && gan.some(u => u.id === yo.id);
+  const nombres = gan.map(u => u.id === (yo && yo.id) ? "tú" : u.nombre);
+  const quien = yoGano ? (gan.length === 1 ? "¡Has ganado la semana!" : "¡Has ganado la semana, empatado con " + gan.filter(u => u.id !== yo.id).map(u => u.nombre).join(" y ") + "!") : "Gana la semana " + nombres.join(" y ") + " con " + max + " puntos";
+  return h("div", { class: "fgan" + (yoGano ? " yo" : "") }, icoH("trophy", 18), h("div", {}, h("strong", {}, quien), yoGano ? h("small", {}, max + " puntos, el mejor resultado de la sala") : null));
+}
 function comprobarResumen() {
   if (!sesion || !perfil || !perfil.sala_id || !D.aj) return;
   const js = jugadasCla(); if (!js.length) return;
@@ -1968,6 +1981,7 @@ function comprobarResumen() {
     h("div", { class: "fdatos" },
       dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato("+" + eur(de ? de.euros : 0), "para fichar") : null,
       yo ? dato(yo.pos + "º", "en la sala") : null, mejor && ptsJug(ult, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "mejor jugador · " + ptsJug(ult, mejor) + " pts") : null),
+    ganSemana(ult, yo),
     yo ? h("p", { class: "fdueno" }, (cambioPuesto(yo.id) > 0 ? "Subes " + cambioPuesto(yo.id) + (cambioPuesto(yo.id) === 1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : cambioPuesto(yo.id) < 0 ? "Bajas " + (-cambioPuesto(yo.id)) + (cambioPuesto(yo.id) === -1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : "") + (lider && lider.id !== yo.id ? "Lidera " + lider.nombre + " con " + lider.tot + " puntos." : "Vas líder de tu sala.")) : null,
     h("button", { class: "btn primary", type: "button", onclick: () => { cerrar(); vista = "cla"; render(); } }, "Ver la clasificación"));
   const cerrar = abrirPanel("Resumen de la " + wDe(ult), cuerpo, { ancho: false });
