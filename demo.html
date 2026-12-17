@@ -1637,7 +1637,7 @@ function panelOfertas(lleno) {
       motivo ? h("p", { class: "dm-nota" }, motivo) : null, b);
   };
   return seccionMer("intercambio", "swap", "Intercambio", "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda.",
-    ajenas.length ? h("span", { class: "sm-chip" }, ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
+    ajenas.length ? h("span", { class: "sm-chip" }, ajenas.some(o => o.caduca) ? "Caduca en " + quedan(ajenas.filter(o => o.caduca).map(o => o.caduca).sort()[0]) : ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
     ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."));
 }
 function panelSubastas(lleno) {
