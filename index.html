@@ -287,6 +287,17 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .cat{font:800 .56rem/1.3 var(--font);letter-spacing:.08em;opacity:.8}
 .carta .c-menu{position:absolute;right:-2px;top:-3px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--tx);cursor:pointer;z-index:3}
 .carta .c-menu span{width:30px;height:30px;border-radius:50%;background:rgba(7,40,32,.9);border:1.5px solid rgba(255,255,255,.75);box-shadow:0 1px 3px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:0;line-height:0;box-sizing:border-box}
+.carta .c-fav{color:#fff}
+.carta .c-fav span::before{display:none}
+.carta .c-fav svg{display:block;transition:transform .18s}
+.carta .c-fav[aria-pressed=true] span{background:#e5365f;border-color:#fff}
+.carta .c-fav[aria-pressed=true] svg{fill:#fff;transform:scale(1.08)}
+.carta .c-fav:active svg{transform:scale(.85)}
+.btn-fav{flex:none;position:relative;display:grid;place-items:center;width:46px;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.btn-fav[aria-pressed=true]{background:#e5365f;border-color:#e5365f;color:#fff}
+.btn-fav[aria-pressed=true] svg{fill:currentColor}
+.btn-fav .nf{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:var(--accent-fg);font:800 .7rem/18px var(--font);text-align:center;padding:0 5px;font-style:normal}
+.btn-fav[aria-pressed=true] .nf{background:#fff;color:#c01f47}
 .carta .c-menu span::before{content:"";width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:-7px 0 #fff,7px 0 #fff}
 .carta .c-val{display:flex;align-items:center;justify-content:space-between;gap:6px;height:46px;padding:0 2px}
 .carta .val{font:900 2.4rem/1 var(--font);font-stretch:112%;font-variant-numeric:tabular-nums;letter-spacing:-.03em;text-shadow:0 1px 0 rgba(255,255,255,.4)}
@@ -873,7 +884,7 @@ let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al 
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
 let dirSemana = 0, jPar = null, parSoloMios = false, jugSoloMios = false;
-let vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let fFav = false, vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
@@ -1262,6 +1273,12 @@ async function pujar(pid) {
 async function retirarPuja(pid) {
   if (await op(async () => (await sb.rpc("retirar_puja", { pid })).error)) { await Promise.all([cargarMercado(), cargarSaldo()]); toast("Puja retirada."); render(); }
 }
+/* Favoritos de la venta directa: se guardan en este dispositivo (por usuario). */
+const claveFav = () => "fantasy-fav-" + (sesion ? sesion.user.id : "");
+let favs = new Set(), favsDe = null;
+function cargarFavs() { const k = claveFav(); if (favsDe === k) return; favsDe = k; try { favs = new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch (e) { favs = new Set(); } }
+function guardarFavs() { try { localStorage.setItem(claveFav(), JSON.stringify([...favs])); } catch (e) {} }
+const nFavs = () => { cargarFavs(); return [...favs].filter(id => pj.has(id) && !plant.includes(id)).length; };
 const cartaOculta = () => { const c = h("div", { class: "carta oculta", "aria-hidden": "true" }, h("div", { class: "cand" }), h("strong", {}, "Jugador oculto"), h("small", {}, "Se liberará más adelante")); return c; };
 async function despedir(pid) {
   if (await op(async () => (await sb.from("plantilla").delete().eq("user_id", sesion.user.id).eq("jugador_id", pid)).error)) {
@@ -1373,6 +1390,7 @@ const ICO_H = {
   crown: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/>', swap: '<path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/>',
   bench: '<path d="M4 14h16M6 14v5M18 14v5M5 10h14v4H5z"/>', card: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6"/>',
   tag: '<path d="M3.5 12.5V4.5h8l9 9-8 8-9-9z"/><circle cx="8" cy="9" r="1.2"/>', bank: '<path d="M3.5 9.5L12 4l8.5 5.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17"/>',
+  heart: '<path d="M12 20.2s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.5c0 5.7-7.5 10.3-7.5 10.3Z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3M12 13v4M8.5 20h7M10 17h4"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.2"/>', team: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18 14c2 .6 3.5 2.3 3.5 5"/>',
   up: '<path d="M12 19V6M6 12l6-6 6 6"/>', sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
@@ -1654,27 +1672,35 @@ function vistaMer() {
   const lst = h("div", { class: "venta-grid" }), cnt = h("span", { class: "muted" }), nota = h("p", { class: "muted", style: "margin:8px 0 0" });
   const nFiltros = () => [fSx, fCat, fEq, fPuedo, fLibres, verOcupados].filter(Boolean).length;
   const bFil = h("button", { type: "button", class: "btn-filtros", "aria-label": "Abrir filtros" }, icoH("sliders"), " Filtros ", h("em", { class: "nf" }, ""));
+  const bFav = h("button", { type: "button", class: "btn-fav", "aria-label": "Ver solo mis favoritos", title: "Mis favoritos" }, icoH("heart", 20), h("em", { class: "nf" }, ""));
+  const pintaFav = () => { const k = nFavs(), e = bFav.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; bFav.setAttribute("aria-pressed", String(fFav)); };
+  bFav.onclick = () => { fFav = !fFav; mostrados = 60; fill(); };
   const pintaBadge = () => { const k = nFiltros(), e = bFil.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; };
   const cartaVenta = (p, apagada) => {
     const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0, dueno = ocupados[p.id];
     const bloq = lleno || busy || tope || falta > 0 || !!dueno;
     const motivo = dueno ? "Fichado por " + dueno : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : lleno ? "Plantilla completa" : falta > 0 ? "Te faltan " + eur(falta) : "";
-    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio"), h("b", {}, eur(precio))) : null,
+    cargarFavs();
+    const fb = h("button", { type: "button", class: "c-menu c-fav", "aria-pressed": String(favs.has(p.id)), "aria-label": (favs.has(p.id) ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre, onclick: e => {
+      e.stopPropagation(); if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id); guardarFavs();
+      if (fFav) { fill(); return; }
+      const on = favs.has(p.id); fb.setAttribute("aria-pressed", String(on)); fb.setAttribute("aria-label", (on ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre); pintaFav(); } }, h("span", {}, icoH("heart", 16)));
+    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio"), h("b", {}, eur(precio))) : null,
       acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: bloq, onclick: () => fichar(p.id) }, motivo || "Fichar")] });
   };
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (verOcupados || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
+    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!fFav || favs.has(p.id)) && (verOcupados || fFav || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
         && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id))
         && (!nq || p.nombre.toLowerCase().includes(nq) || (eq.get(p.equipo_id) && eq.get(p.equipo_id).corto.toLowerCase().includes(nq))))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    const sinFiltro = !nq && !nFiltros(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
+    const sinFiltro = !nq && !nFiltros() && !fFav, nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
     const todo = rows.concat(Array(ocultas).fill(null));
-    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, "Ningún jugador coincide.")]));
+    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : "Ningún jugador coincide.")]));
     if (todo.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (todo.length - mostrados) + " restantes)"));
     cnt.textContent = rows.length;
     nota.textContent = nOc && !sinFiltro ? "Otros " + nOc + " jugadores siguen ocultos y no aparecen en la búsqueda ni en los filtros." : "";
-    pintaBadge(); fill.n = rows.length;
+    pintaBadge(); pintaFav(); fill.n = rows.length;
   };
   /* Panel de filtros (hoja inferior): los cambios se aplican al momento. */
   const abrirFiltros = () => {
@@ -1705,7 +1731,7 @@ function vistaMer() {
     h("div", { class: "mer-cab" }, h("h1", { class: "mer-tit" }, "Mercado"),
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
-    h("div", { class: "mer-busca" }, inp, bFil),
+    h("div", { class: "mer-busca" }, inp, bFav, bFil),
     panelSobres(),
     panelSubastas(lleno), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
