@@ -310,6 +310,14 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta.oculta{min-height:150px}
 .carta .acc .fichar.vetado{background:none;color:var(--tx);border:1.5px dashed var(--ln);font-size:.7rem;line-height:1.15;opacity:1}
 .venta-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:stretch}
+/* Pantallas anchas (web): subastas e intercambio en dos columnas, más tarjetas por fila en venta directa y ranking centrado */
+@media (min-width:760px){
+  .sec-mer.subasta,.sec-mer.intercambio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px;align-items:start}
+  .sec-mer.subasta > :not(.duo-mer),.sec-mer.intercambio > :not(.duo-mer){grid-column:1/-1}
+  .sec-mer .duo-mer{max-width:none;margin:0 0 16px}
+  .venta-grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:12px}
+  .rk-wrap{max-width:680px;margin:0 auto}
+}
 .venta-grid .carta{max-width:none}
 .venta-grid .carta .pie{margin-top:auto}
 .mer-info{margin:0 0 8px;font:500 .76rem/1.4 var(--font);color:var(--muted)}
@@ -1804,7 +1812,7 @@ function vistaCla() {
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
-  return h("div", {}, cab, seg, semNav, podio, lista, mas,
+  return h("div", { class: "rk-wrap" }, cab, seg, semNav, podio, lista, mas,
     h("p", { class: "rk-nota" }, "Toca un entrenador para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
