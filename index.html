@@ -228,7 +228,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .sob-cab{text-align:center;padding:26px 0 18px;display:grid;gap:4px;justify-items:center}
 .sob-cab h2{margin:0;font:800 1.5rem var(--font);color:#ffd45a;text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .sob-cab p{margin:0;color:#fff3cf;font:600 .92rem var(--font)}
-.sob-fila{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:6px 0 12px}
+.sob-fila{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:6px 0 12px;margin-bottom:30px}
 .sobre{outline:0;position:relative;width:min(158px,41vw);aspect-ratio:150/240;border:0;padding:0;background:none;cursor:pointer;color:#102018;font-family:var(--font);filter:drop-shadow(0 16px 18px var(--sb));animation:sobFlota 3.4s ease-in-out infinite}
 .sobre.oro{--sb:rgba(255,190,50,.5)}.sobre.plata{--sb:rgba(120,170,235,.45);animation-delay:-1.7s}
 .sobre:focus-visible{outline:3px solid #fff;outline-offset:6px;border-radius:12px}
@@ -253,14 +253,14 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 @keyframes sbSale{to{transform:scale(.9);opacity:.35}}
 .sobre.abierto{animation:none;opacity:.5;filter:grayscale(.6);cursor:default}
 .sobre.abierto .sb-top,.sobre.abierto .sb-sheen{display:none}
-.sob-res{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-top:10px}
+.sob-res{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-top:10px;max-width:860px;margin:0 auto}
 .sob-fila[hidden],.sobre[hidden]{display:none}
-.sob-sec{min-width:0}
+.sob-sec{min-width:0;text-align:center}
 .sob-sec h3{margin:0 0 2px;font:800 1.15rem var(--font);color:#fff}
 .sob-sec p{margin:0 0 12px;color:#cfe0d8;font:500 .86rem/1.4 var(--font)}
 .sob-sec.oro h3{color:#ffd45a}
-.sob-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 4px 16px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:thin;scroll-padding-left:14px}
-.sob-it{flex:none;width:172px;scroll-snap-align:start;border-radius:18px;perspective:800px}
+.sob-car{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,172px));justify-content:center;gap:16px 14px;padding:10px 0 18px}
+.sob-it{border-radius:18px;perspective:800px;text-align:left}
 .sob-sec.oro .sob-it{box-shadow:0 0 0 2px rgba(255,212,90,.65),0 0 24px rgba(255,197,61,.4)}
 .sob-it .carta{height:100%}
 .sob-flip{position:relative;height:100%}
@@ -1898,7 +1898,7 @@ function abrirSobres() {
       coste: DINERO() || su ? h("span", { class: "pr" }, h("small", {}, su ? "Mínima" : "Precio"), h("b", {}, eur(su ? su.minimo : precioJ(id)))) : null });
   };
   const mostrar = g => {
-    const car = h("div", { class: "sob-car", tabindex: "0", "aria-label": "Jugadores del sobre" }, ...g.ids.map((id, i) => {
+    const car = h("div", { class: "sob-car", role: "list", "aria-label": "Jugadores del sobre" }, ...g.ids.map((id, i) => {
       const nuevo = !reducido && i < 6;
       const it = h("div", { class: "sob-it" + (nuevo ? " deal" : ""), style: nuevo ? "--d:" + (i * 140) + "ms" : "" }, h("div", { class: "sob-flip" }, carta1(id, g.k), nuevo ? h("div", { class: "sob-dorso", "aria-hidden": "true" }, h("i", {})) : null));
       if (nuevo) it.addEventListener("animationend", e => { if (e.target.classList.contains("sob-flip")) it.classList.remove("deal"); }, { once: true });
