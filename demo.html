@@ -222,6 +222,65 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .cap-txt span{font:600 .95rem var(--font);color:#fff3cf}
 .cap-estr{position:fixed;color:#ffe08a;font-style:normal;line-height:1;text-shadow:0 0 8px #ffc53d;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.cap-vel{display:none}}
+/* ---- Sobres de liberación ---- */
+.sob-vel{position:fixed;inset:0;z-index:310;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 18%,rgba(255,190,50,.22),rgba(3,18,14,0) 62%),#04140f;padding:max(18px,env(safe-area-inset-top,0px)) 14px calc(86px + env(safe-area-inset-bottom,0px));animation:sobEntra .35s ease-out}
+@keyframes sobEntra{from{opacity:0}to{opacity:1}}
+.sob-x{position:fixed;right:max(12px,env(safe-area-inset-right,0px));top:max(10px,env(safe-area-inset-top,0px));z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(7,40,32,.9);color:#fff;font:400 1.6rem/1 var(--font);cursor:pointer}
+.sob-cab{text-align:center;padding:26px 0 18px;display:grid;gap:4px;justify-items:center}
+.sob-cab h2{margin:0;font:800 1.5rem var(--font);color:#ffd45a;text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.sob-cab p{margin:0;color:#fff3cf;font:600 .92rem var(--font)}
+.sob-saldo{font:700 .84rem var(--font);color:var(--good)}
+.sob-fila{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;padding:6px 0 12px}
+.sobre{outline:0;position:relative;width:min(150px,40vw);aspect-ratio:150/216;border:0;padding:0;background:none;cursor:pointer;color:#102018;font-family:var(--font);animation:sobFlota 3.2s ease-in-out infinite}
+.sobre.plata{animation-delay:-1.6s}
+.sobre:focus-visible{filter:drop-shadow(0 0 0 #fff);outline:3px solid #fff;outline-offset:6px;border-radius:12px}
+@keyframes sobFlota{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
+.sb-cuerpo,.sb-top{position:absolute;left:0;right:0;background:var(--fol);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+.sobre.oro{--fol:linear-gradient(160deg,#fff0b0 0%,#f7c531 34%,#c78a00 70%,#ffe08a 100%);--sb:rgba(255,197,61,.55)}
+.sobre.plata{--fol:linear-gradient(160deg,#eef6f3 0%,#a9c9c0 38%,#5f8f83 72%,#cfe6df 100%);--sb:rgba(159,232,198,.4)}
+.sb-top{top:0;height:15%;border-radius:10px 10px 0 0;border-bottom:2px dashed rgba(60,40,0,.45);box-sizing:border-box;background:var(--fol),repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 2px,transparent 2px 7px);background-blend-mode:multiply;z-index:2;transform-origin:100% 100%}
+.sb-cuerpo{top:13%;bottom:0;border-radius:0 0 12px 12px;display:grid;align-content:center;justify-items:center;gap:6px;padding:10px;text-align:center;background:var(--fol),repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 2px,transparent 2px 7px);background-blend-mode:normal;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 14px 28px var(--sb)}
+.sb-cuerpo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12%;border-radius:0 0 12px 12px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 2px,transparent 2px 7px)}
+.sb-bola{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9a0,#ff8a1f 55%,#c25400);box-shadow:0 4px 8px rgba(0,0,0,.3)}
+.sb-cuerpo b{font:800 1.02rem/1.1 var(--font);text-transform:uppercase;letter-spacing:.02em}
+.sb-cuerpo small{font:700 .78rem var(--font);opacity:.8}
+.sb-brillo{position:absolute;inset:0;border-radius:12px;overflow:hidden;pointer-events:none;z-index:3}
+.sb-brillo::before{content:"";position:absolute;top:-10%;bottom:-10%;width:42%;left:0;background:linear-gradient(105deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-160%) skewX(-12deg);animation:sbBrillo 3.2s ease-in-out infinite}
+@keyframes sbBrillo{0%,55%{transform:translateX(-160%) skewX(-12deg)}100%{transform:translateX(330%) skewX(-12deg)}}
+.sb-toca{position:absolute;left:0;right:0;bottom:-26px;text-align:center;font:700 .78rem var(--font);color:#fff3cf;font-style:normal}
+.sobre.abre{animation:sbSacude .5s ease-in-out}
+@keyframes sbSacude{0%,100%{transform:rotate(0)}15%{transform:rotate(-6deg) translateX(-3px)}35%{transform:rotate(6deg) translateX(3px)}55%{transform:rotate(-4deg)}75%{transform:rotate(3deg)}}
+.sobre.abre .sb-top{animation:sbRasga .5s .5s ease-in forwards}
+@keyframes sbRasga{to{transform:translate(80px,-110px) rotate(32deg);opacity:0}}
+.sobre.abre::after{content:"";position:absolute;left:50%;top:30%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;background:radial-gradient(circle,#fff,rgba(255,224,138,.85) 40%,transparent 70%);opacity:0;animation:sbDestello .6s .5s ease-out forwards;pointer-events:none;z-index:4}
+@keyframes sbDestello{from{transform:scale(.2);opacity:1}to{transform:scale(3.4);opacity:0}}
+.sobre.abre .sb-cuerpo{animation:sbSale .35s .75s ease-in forwards}
+@keyframes sbSale{to{transform:scale(.9);opacity:.35}}
+.sobre.abierto{animation:none;opacity:.5;filter:grayscale(.6);cursor:default}
+.sobre.abierto .sb-top{display:none}.sobre.abierto .sb-brillo{display:none}
+.sob-res{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;padding-top:34px}
+.sob-sec{min-width:0}
+.sob-sec h3{margin:0 0 2px;font:800 1.15rem var(--font);color:#fff}
+.sob-sec p{margin:0 0 12px;color:#cfe0d8;font:500 .86rem/1.4 var(--font)}
+.sob-sec.oro h3{color:#ffd45a}
+.sob-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 4px 16px;margin:0 -14px;padding-left:14px;padding-right:14px;scrollbar-width:thin;scroll-padding-left:14px}
+.sob-it{flex:none;width:172px;scroll-snap-align:start;border-radius:18px;perspective:800px}
+.sob-sec.oro .sob-it{box-shadow:0 0 0 2px rgba(255,212,90,.65),0 0 24px rgba(255,197,61,.4)}
+.sob-it .carta{height:100%}
+.sob-flip{position:relative;height:100%}
+.sob-it.deal .sob-flip{transform-style:preserve-3d;animation:sobCarta .85s cubic-bezier(.2,.85,.25,1) var(--d,0ms) both}
+.sob-it.deal .sob-flip>.carta{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+@keyframes sobCarta{0%{transform:translateY(-70px) scale(.55) rotateY(180deg);opacity:0}25%{opacity:1}100%{transform:none;opacity:1}}
+.sob-dorso{position:absolute;inset:0;border-radius:18px;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;background:var(--fol,linear-gradient(160deg,#fff0b0,#f7c531 40%,#c78a00));border:2px solid rgba(255,255,255,.5)}
+.sob-sec.plata .sob-dorso{background:linear-gradient(160deg,#eef6f3,#a9c9c0 40%,#5f8f83)}
+.sob-dorso i{width:44%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9a0,#ff8a1f 55%,#c25400)}
+.sob-pie{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;gap:10px;justify-content:center;padding:12px max(14px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(3,18,14,.95) 40%)}
+.sob-pie .btn{min-height:44px;padding:0 20px}
+.sob-aviso{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 14px;border-radius:14px;background:linear-gradient(120deg,rgba(255,197,61,.2),rgba(255,197,61,.06));border:1px solid rgba(255,212,90,.6)}
+.sob-aviso>div{flex:1;min-width:0;display:grid;gap:1px}
+.sob-aviso strong{font:800 .95rem var(--font)}.sob-aviso small{color:var(--muted);font:500 .78rem var(--font)}
+.sob-mini{flex:none;width:30px;height:40px;border-radius:5px;background:linear-gradient(160deg,#fff0b0,#f7c531 45%,#c78a00);box-shadow:0 3px 8px rgba(255,197,61,.4)}
+@media (prefers-reduced-motion:reduce){.sobre,.sb-brillo::before,.sob-vel{animation:none}.sob-it.deal .sob-flip{animation:none}}
 .carta.capi::before{border:3px solid #ff9f1a;inset:3px}
 .carta.azul.capi::before{border-color:#ffd24d}
 .carta>*{position:relative;z-index:1}
@@ -808,7 +867,7 @@ let miembros = [];     // entrenadores de la sala (sin el administrador): salen 
 let dinero = null;     // {saldo, ingresos, gastado, perdido} (null si no hay dinero activado)
 let pagado = {};       // pagado[jugador_id] = euros que pagaste
 let ocupados = {};     // ocupados[jugador_id] = entrenador de tu sala que ya lo ha fichado (supabase/15_exclusividad.sql)
-let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null };   // supabase/16_liberacion_subastas.sql
+let merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map() };   // supabase/16_liberacion_subastas.sql
 let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al repintar)
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
@@ -969,6 +1028,7 @@ async function cargarPrivado() {
   })()]);
   derivarMis();
   setTimeout(comprobarResumen, 0);
+  setTimeout(comprobarSobres, 700);
   cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
   cargarAvisos();
 }
@@ -979,12 +1039,13 @@ async function cargarPlantilla() {   // las subastas cerradas pueden haber añad
   plant = r.data.map(x => x.jugador_id); pagado = Object.fromEntries(r.data.map(x => [x.jugador_id, x.precio_pagado || 0]));
 }
 async function cargarMercado() {
-  merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null };
+  merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map() };
   if (!sesion || !perfil || !perfil.sala_id) return;
   const r = await sb.rpc("mercado_estado");
   if (r.error || !r.data) return;   // si aún no existe el SQL 16, el mercado funciona como antes
   const d = r.data;
-  merc = { ok: true, ocultos: new Set(perfil.es_admin ? [] : (d.ocultos || [])), subastas: perfil.es_admin ? [] : (d.subastas || []), mis: d.mis_pujas || [], proxima: d.proxima ? new Date(d.proxima) : null };
+  merc = { ok: true, ocultos: new Set(perfil.es_admin ? [] : (d.ocultos || [])), subastas: perfil.es_admin ? [] : (d.subastas || []), mis: d.mis_pujas || [], proxima: d.proxima ? new Date(d.proxima) : null,
+    tanda: d.tanda || 0, lib: new Map((d.liberados || []).map(x => [x.j, x.t])) };   // supabase/24_sobres.sql
 }
 async function cargarOcupados() {
   ocupados = {};
@@ -1643,6 +1704,7 @@ function vistaMer() {
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
     h("div", { class: "mer-busca" }, inp, bFil),
+    panelSobres(),
     panelSubastas(lleno), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
       info, lst, nota,
@@ -1760,6 +1822,92 @@ function panelSubastas(lleno) {
     cartas, res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
 
+/* ---------- Sobres: los jugadores recién liberados se abren como sobres de cartas ---------- */
+const claveSobres = () => "fantasy-sobres-" + (sesion ? sesion.user.id : "");
+function leerSobres() { try { const o = JSON.parse(localStorage.getItem(claveSobres()) || "null"); if (o && o.t === merc.tanda && Array.isArray(o.ab)) return o; } catch (e) {} return { t: merc.tanda, ab: [] }; }
+function guardarSobres(o) { try { localStorage.setItem(claveSobres(), JSON.stringify(o)); } catch (e) {} }
+function contenidoSobres() {   // [{k: "oro" | "plata", ids}] de la última tanda liberada
+  if (!merc.ok || !merc.tanda || !merc.lib.size || (perfil && perfil.es_admin)) return [];
+  const T = merc.tanda, subs = merc.subastas.filter(x => x.tanda === T).map(x => x.jugador_id).filter(id => pj.has(id));
+  const resto = [...merc.lib].filter(([id, t]) => t === T && !subs.includes(id) && pj.has(id)).map(([id]) => id).sort((a, b) => valDe(b) - valDe(a));
+  return [subs.length ? { k: "oro", ids: subs } : null, resto.length ? { k: "plata", ids: resto } : null].filter(Boolean);
+}
+const sobresPendientes = () => { const ab = leerSobres().ab; return contenidoSobres().filter(g => !ab.includes(g.k)); };
+let sobresAuto = 0;
+function comprobarSobres() {
+  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || sobresAuto >= 6 || !sobresPendientes().length) return;
+  if (document.querySelector(".sob-vel, .modal-fondo, .hoja-fondo")) { sobresAuto++; setTimeout(comprobarSobres, 1500); return; }   // espera a que se cierre el resumen
+  sobresAuto = 99; abrirSobres();
+}
+function panelSobres() {
+  const n = sobresPendientes().length; if (!n) return null;
+  return h("div", { class: "sob-aviso" }, h("span", { class: "sob-mini", "aria-hidden": "true" }), h("div", {}, h("strong", {}, n === 1 ? "Tienes 1 sobre sin abrir" : "Tienes " + n + " sobres sin abrir"), h("small", {}, "Jugadores nuevos de la tanda " + merc.tanda)),
+    h("button", { type: "button", class: "btn small", onclick: () => abrirSobres() }, "Abrir"));
+}
+function abrirSobres() {
+  document.querySelectorAll(".sob-vel").forEach(e => e.remove());
+  const grupos = contenidoSobres(); if (!grupos.length) return;
+  const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, previo = document.activeElement, pintores = [];
+  const total = grupos.reduce((t, g) => t + g.ids.length, 0);
+  const cerrar = async alMercado => { vel.remove(); document.removeEventListener("keydown", tecla); if (previo && previo.focus && !alMercado) previo.focus(); if (alMercado) await irA("mer"); else render(); };
+  const tecla = e => { if (e.key === "Escape") cerrar(false); };
+  const saldo = h("span", { class: "sob-saldo" });
+  const pintaSaldo = () => { saldo.textContent = DINERO() && dinero ? "Saldo " + eur(dinero.saldo) : ""; };
+  const repinta = () => { pintaSaldo(); pintores.forEach(f => f(false)); };
+  const carta1 = (id, k) => {
+    const p = pj.get(id), dueno = ocupados[id], mio = plant.includes(id);
+    if (k === "oro") {
+      const su = enSubasta(id);
+      return carta(id, { mini: true, sinest: true, coste: h("span", { class: "pr" }, h("small", {}, "Mínima"), h("b", {}, eur(su ? su.minimo : precioJ(id)))),
+        acc: [h("button", { class: "fichar", type: "button", disabled: !su || mio || !!dueno, onclick: async () => { await cerrar(true); const e = document.querySelector(".sec-mer.subasta"); if (e) e.scrollIntoView({ behavior: "smooth", block: "start" }); } }, mio ? "Tuyo" : dueno ? "Fichado" : "Pujar")] });
+    }
+    const precio = DINERO() ? precioJ(id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0, tope = topeEquipo(id), lleno = plant.length >= MAXP();
+    const motivo = mio ? "Es tuyo" : dueno ? "Fichado por " + dueno : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : lleno ? "Plantilla completa" : falta > 0 ? "Te faltan " + eur(falta) : "";
+    return carta(id, { mini: true, sinest: true, fichada: !!dueno && !mio, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio"), h("b", {}, eur(precio))) : null,
+      acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: !!motivo || busy, onclick: async () => { await fichar(id); repinta(); } }, motivo || "Fichar")] });
+  };
+  const mostrar = g => {
+    const car = h("div", { class: "sob-car", tabindex: "0", "aria-label": "Jugadores del sobre" });
+    const pinta = anim => car.replaceChildren(...g.ids.map((id, i) => {
+      const nuevo = anim && !reducido && i < 6;
+      const it = h("div", { class: "sob-it" + (nuevo ? " deal" : ""), style: nuevo ? "--d:" + (i * 140) + "ms" : "" }, h("div", { class: "sob-flip" }, carta1(id, g.k), nuevo ? h("div", { class: "sob-dorso", "aria-hidden": "true" }, h("i", {})) : null));
+      if (nuevo) it.addEventListener("animationend", e => { if (e.target.classList.contains("sob-flip")) it.classList.remove("deal"); }, { once: true });
+      return it;
+    }));
+    pinta(true); pintores.push(pinta);
+    const oro = g.k === "oro";
+    const sec = h("section", { class: "sob-sec " + g.k },
+      h("h3", {}, oro ? "Sobre de subastas" : "Sobre de venta directa"),
+      h("p", {}, oro ? "Los " + g.ids.length + " mejores de esta liberación. Puja por ellos antes de que cierre la subasta." : g.ids.length + " jugadores a precio fijo: el primero que paga se lo queda."), car);
+    res.append(sec);
+    setTimeout(() => sec.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "start" }), 60);
+  };
+  const abrir = (g, el) => {
+    if (el.classList.contains("abre") || el.classList.contains("abierto")) return;
+    const o = leerSobres(); if (!o.ab.includes(g.k)) { o.ab.push(g.k); guardarSobres(o); }
+    el.classList.add("abre"); el.disabled = true;
+    setTimeout(() => { el.classList.remove("abre"); el.classList.add("abierto"); el.querySelector(".sb-toca").textContent = "Abierto"; mostrar(g); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }, reducido ? 0 : 1000);
+  };
+  const sobre = g => {
+    const oro = g.k === "oro", ya = leerSobres().ab.includes(g.k);
+    const el = h("button", { class: "sobre " + g.k, type: "button", "aria-label": oro ? "Abrir el sobre de subastas" : "Abrir el sobre de venta directa" },
+      h("span", { class: "sb-top" }), h("span", { class: "sb-cuerpo" }, h("i", { class: "sb-bola" }), h("b", {}, oro ? "Subastas" : "Venta directa"), h("small", {}, oro ? "Los " + g.ids.length + " mejores" : g.ids.length + " jugadores")),
+      h("span", { class: "sb-brillo" }), h("em", { class: "sb-toca" }, "Toca para abrir"));
+    el.onclick = () => abrir(g, el);
+    if (ya) { el.classList.add("abierto"); el.querySelector(".sb-toca").textContent = "Abierto"; el.disabled = true; }
+    return el;
+  };
+  const res = h("div", { class: "sob-res" });
+  const filas = grupos.map(sobre);
+  const vel = h("div", { class: "sob-vel", role: "dialog", "aria-modal": "true", "aria-label": "Nuevos jugadores" },
+    h("button", { type: "button", class: "sob-x", "aria-label": "Cerrar", onclick: () => cerrar(false) }, "×"),
+    h("div", { class: "sob-cab" }, h("h2", {}, "Nueva liberación"), h("p", {}, "Tanda " + merc.tanda + " · " + total + " jugadores nuevos"), saldo),
+    h("div", { class: "sob-fila" }, ...filas), res,
+    h("div", { class: "sob-pie" }, h("button", { type: "button", class: "btn", onclick: () => cerrar(false) }, "Cerrar"), h("button", { type: "button", class: "btn primary", onclick: () => cerrar(true) }, "Ir al Mercado")));
+  pintaSaldo(); document.body.append(vel); document.addEventListener("keydown", tecla);
+  grupos.forEach((g, i) => { if (leerSobres().ab.includes(g.k)) mostrar(g); });
+  vel.tabIndex = -1; vel.focus({ preventScroll: true });
+}
 /* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
 const claveResumen = () => "fantasy-resumen-" + (sesion ? sesion.user.id : "");
 function comprobarResumen() {

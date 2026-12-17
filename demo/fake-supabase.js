@@ -420,8 +420,8 @@ async function rpc(fn, a = {}) {
   if (fn === "mercado_estado") {
     if (!yoId()) return E("Inicia sesión"); procesar(); const t = ahora();
     const prox = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(tAbre).filter(x => x > t).sort((x, y) => x - y)[0];
-    return OK({ ahora: new Date(t).toISOString(), ocultos: jugadores.filter(p => oculto(p.id)).map(p => p.id), proxima: prox ? new Date(prox).toISOString() : null,
-      subastas: db.subastas.filter(x => x.abre <= t && x.cierra > t).map(x => ({ jugador_id: x.jugador_id, cierra: new Date(x.cierra).toISOString(), minimo: precioJ(x.jugador_id),
+    return OK({ ahora: new Date(t).toISOString(), tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(k => tAbre(k) <= t).length, liberados: jugadores.filter(p => !oculto(p.id)).map(p => ({ j: p.id, t: db.lib[p.id] || 1 })), ocultos: jugadores.filter(p => oculto(p.id)).map(p => p.id), proxima: prox ? new Date(prox).toISOString() : null,
+      subastas: db.subastas.filter(x => x.abre <= t && x.cierra > t).map(x => ({ jugador_id: x.jugador_id, tanda: x.tanda, cierra: new Date(x.cierra).toISOString(), minimo: precioJ(x.jugador_id),
         mi_puja: (db.pujas.find(u => u.user_id === yoId() && u.jugador_id === x.jugador_id && u.estado === "activa") || {}).importe || null })),
       mis_pujas: db.pujas.filter(u => u.user_id === yoId() && u.estado !== "activa").sort((x, y) => y.actualizada - x.actualizada).slice(0, 10).map(u => ({ jugador_id: u.jugador_id, importe: u.importe, estado: u.estado })) });
   }
