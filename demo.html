@@ -1917,7 +1917,9 @@ function entrenador() {
   const mios = por.get(uid) || 0;
   const soyAdmin = !!(perfil && perfil.es_admin);
   if (uid && !soyAdmin && !por.has(uid)) por.set(uid, 0);
-  const pos = 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = Math.max(por.size, 1);
+  // Mismo criterio que el Ranking: puntos y, si empatan, quien más patrimonio tiene.
+  const tabla = tablaPos("tot"), yo = tabla.find(u => u.id === uid);
+  const pos = yo ? yo.pos : 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = yo ? tabla.length : Math.max(por.size, 1);
   const cel = (lab, val, sub, cls) => h("div", { class: cls || "" }, h("span", { class: "lab" }, lab), h("strong", {}, val, sub ? h("small", {}, " " + sub) : null));
   const nom = perfil ? perfil.nombre : "";
   return h("section", { class: "entr", "aria-label": "Tu equipo" },
