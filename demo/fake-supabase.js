@@ -8,7 +8,7 @@ const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, oferta_horas: 48, ofertas_max: 3, oferta_espera_horas: 48, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -136,6 +136,86 @@ const yoId = () => db.sesion;
 const yo = () => db.perfiles.find(p => p.id === yoId());
 const miSala = () => (yo() || {}).sala_id || null;
 // Actividad de la sala (supabase/26_actividad.sql): se apunta al fichar, ganar una subasta, traspasar o vender.
+function rpcClausulas(fn, a) {
+  const OKv = v => OK(v), ER = m => E(m);
+  const uid = yoId(); if (!uid) return ER("Inicia sesión");
+  db.ofc = db.ofc || []; db.clausulazos = db.clausulazos || [];
+  if (!db.ofcSeed && miSala()) {   // demo: Lucía te ofrece dinero por uno de tus jugadores para poder probar la bandeja
+    db.ofcSeed = true;
+    const mio = db.plant.find(r => r.user_id === "u-pedro" && catEq(jugadores.find(z => z.id === r.jugador_id).equipo_id) === "S");
+    if (mio) db.ofc.push({ id: 1, sala_id: "s-demo", comprador: "u-lucia", vendedor: "u-pedro", jugador_id: mio.jugador_id, precio: Math.max(Math.ceil(precioJ(mio.jugador_id) / 2 / 100) * 100, Math.min(Math.round(clausulaDe(mio) * 0.7 / 100) * 100, Math.floor((saldoDe("u-lucia").saldo - 500) / 100) * 100)), estado: "pendiente", creada: Date.now() - 3600e3 });
+  }
+  const nombreP = id => (db.perfiles.find(x => x.id === id) || {}).nombre;
+  const nomJ = id => (jugadores.find(z => z.id === id) || {}).nombre;
+  const dueno = pid => db.plant.find(r => r.jugador_id === pid && mismaSala(r.user_id) && !(db.perfiles.find(x => x.id === r.user_id) || {}).es_admin);
+  const aviso = (user_id, clave, titulo, texto) => { if (!db.avisos.some(x => x.user_id === user_id && x.clave === clave)) db.avisos.push({ id: db.avisos.length + 1, user_id, clave, tipo: "traspaso", titulo, texto, creado: Date.now(), leido: false }); };
+  const horas = AJ.oferta_horas * 3600e3;
+  const mover = (v, c, pid, precio) => {
+    const fila = db.plant.find(x => x.user_id === v && x.jugador_id === pid); if (!fila) return "Ese jugador ya no está en esa plantilla";
+    const disp = saldoDe(c).saldo; if (precio > disp) return "No tienes dinero suficiente: cuesta " + precio + " € y tienes " + disp + " €";
+    db.plant = db.plant.filter(x => x !== fila);
+    const m = puedeTener(c, pid); if (m) { db.plant.push(fila); return m; }
+    db.ventas.push({ user_id: v, jugador_id: pid, perdida: fila.precio_pagado - precio }); quitarDeAbiertas(v, pid);
+    db.plant.push({ user_id: c, jugador_id: pid, precio_pagado: precio, creado: Date.now() });
+    db.ofc.filter(o => o.jugador_id === pid && o.vendedor === v && o.estado === "pendiente").forEach(o => { o.estado = "retirada"; });
+    return null;
+  };
+  if (fn === "clausulas_sala") return !miSala() ? OKv([]) : OKv(db.plant.filter(r => mismaSala(r.user_id) && !(db.perfiles.find(x => x.id === r.user_id) || {}).es_admin).map(r => ({ jugador_id: r.jugador_id, user_id: r.user_id, nombre: nombreP(r.user_id), clausula: clausulaDe(r), tope: clausulaTope(r), blindaje: r.blindaje || 0, protegido_hasta: new Date(protegidoHasta(r)).toISOString() })));
+  if (fn === "caducar_ofertas_compra") { db.ofc.filter(o => o.estado === "pendiente" && Date.now() - o.creada >= horas).forEach(o => { o.estado = "caducada"; }); return OKv(null); }
+  if (fn === "ofertas_compra_mias") return OKv(db.ofc.filter(o => o.estado === "pendiente" && Date.now() - o.creada < horas && (o.comprador === uid || o.vendedor === uid)).sort((x, y) => y.creada - x.creada).map(o => { const f = db.plant.find(r => r.user_id === o.vendedor && r.jugador_id === o.jugador_id); return { id: o.id, jugador_id: o.jugador_id, precio: o.precio, comprador_id: o.comprador, comprador: nombreP(o.comprador), vendedor_id: o.vendedor, vendedor: nombreP(o.vendedor), creada: new Date(o.creada).toISOString(), caduca: new Date(o.creada + horas).toISOString(), clausula: f ? clausulaDe(f) : 0 }; }));
+  if (esAdmin()) return ER("La cuenta de administrador no hace traspasos");
+  if (!miSala()) return ER("Únete a una sala con un enlace de invitación para jugar");
+  if (fn === "blindar_jugador") {
+    const f = db.plant.find(r => r.user_id === uid && r.jugador_id === a.p_jugador); if (!f) return ER("Ese jugador no está en tu plantilla");
+    const imp = Math.round((a.p_importe || 0) / 100) * 100; if (imp < 1000) return ER("Blindar cuesta como mínimo 1.000 €");
+    const cl = clausulaDe(f), tope = clausulaTope(f);
+    if (cl >= tope) return ER("Ya está blindado al máximo (" + tope + " €)");
+    if (cl + imp > tope) return ER("La cláusula no puede pasar de " + tope + " €: como mucho puedes subirla " + (tope - cl) + " €");
+    const disp = saldoDe(uid).saldo; if (imp > disp) return ER("No tienes dinero suficiente: blindar cuesta " + imp + " € y tienes " + disp + " €");
+    f.blindaje = (f.blindaje || 0) + imp; db.ventas.push({ user_id: uid, jugador_id: a.p_jugador, perdida: imp }); guardar(); return OKv(null);
+  }
+  const f = dueno(a.p_jugador);
+  if (fn === "pagar_clausula" || fn === "hacer_oferta") {
+    if (!f) return ER("Ese jugador no está fichado por nadie de tu sala: puedes ficharlo directamente");
+    if (f.user_id === uid) return ER("Ese jugador ya es tuyo");
+  }
+  if (fn === "pagar_clausula") {
+    if (Date.now() < protegidoHasta(f)) return ER("Está protegido: lo fichó hace poco. Podrás pagar su cláusula el " + new Date(protegidoHasta(f)).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
+    if (db.clausulazos.filter(x => x.comprador === uid && Date.now() - x.creado < 7 * 864e5).length >= AJ.clausula_max_semana) return ER("Solo puedes pagar " + AJ.clausula_max_semana + " cláusula cada 7 días");
+    const cl = clausulaDe(f), v = f.user_id, e = mover(v, uid, a.p_jugador, cl); if (e) return ER(e);
+    db.clausulazos.push({ comprador: uid, vendedor: v, jugador_id: a.p_jugador, importe: cl, creado: Date.now() });
+    evento("clausula", uid, a.p_jugador, cl, v);
+    aviso(v, "clausula-" + Date.now(), "Te han fichado a " + nomJ(a.p_jugador), nombreP(uid) + " ha pagado su cláusula: " + fmtE(cl) + ". El dinero ya está en tu saldo.");
+    guardar(); return OKv(null);
+  }
+  if (fn === "hacer_oferta") {
+    const pr = a.p_precio, min = Math.ceil(precioJ(a.p_jugador) / 2), cl = clausulaDe(f);
+    if (pr == null || pr < min) return ER("La oferta mínima por este jugador es " + min + " €");
+    if (pr >= cl) return ER("Con " + pr + " € ya alcanzas su cláusula (" + cl + " €): págala directamente");
+    if (db.ofc.some(o => o.comprador === uid && o.jugador_id === a.p_jugador && o.estado === "rechazada" && Date.now() - o.cerrada < AJ.oferta_espera_horas * 3600e3)) return ER("Te han rechazado hace poco una oferta por este jugador: espera un poco para volver a ofrecer");
+    db.ofc.filter(o => o.comprador === uid && o.jugador_id === a.p_jugador && o.estado === "pendiente").forEach(o => { o.estado = "retirada"; });
+    if (db.ofc.filter(o => o.comprador === uid && o.estado === "pendiente").length >= AJ.ofertas_max) return ER("Ya tienes " + AJ.ofertas_max + " ofertas pendientes: espera a que te respondan o retira alguna");
+    const disp = saldoDe(uid).saldo; if (pr > disp) return ER("No tienes dinero suficiente: ofreces " + pr + " € y tienes " + disp + " €");
+    const id = db.ofc.length + 1; db.ofc.push({ id, sala_id: miSala(), comprador: uid, vendedor: f.user_id, jugador_id: a.p_jugador, precio: pr, estado: "pendiente", creada: Date.now() });
+    aviso(f.user_id, "oferta-" + id, "Oferta por " + nomJ(a.p_jugador), nombreP(uid) + " te ofrece " + fmtE(pr) + " por él. Tienes " + AJ.oferta_horas + " horas para responder desde el Mercado.");
+    guardar(); return OKv(null);
+  }
+  if (fn === "responder_oferta") {
+    const o = db.ofc.find(x => x.id === a.p_id); if (!o || o.vendedor !== uid || o.estado !== "pendiente") return ER("Esa oferta ya no está disponible");
+    if (Date.now() - o.creada >= horas) { o.estado = "caducada"; return ER("Esa oferta ha caducado"); }
+    if (!a.p_acepta) { o.estado = "rechazada"; o.cerrada = Date.now(); aviso(o.comprador, "oferta-no-" + o.id, "Oferta rechazada por " + nomJ(o.jugador_id), nombreP(uid) + " ha rechazado tu oferta de " + fmtE(o.precio) + "."); guardar(); return OKv(null); }
+    const e = mover(uid, o.comprador, o.jugador_id, o.precio); if (e) return ER("No se puede cerrar la oferta: " + e);
+    o.estado = "aceptada"; o.cerrada = Date.now(); evento("traspaso", o.comprador, o.jugador_id, o.precio, uid);
+    aviso(o.comprador, "oferta-si-" + o.id, nomJ(o.jugador_id) + " es tuyo", nombreP(uid) + " ha aceptado tu oferta de " + fmtE(o.precio) + ". Ya está en tu plantilla."); guardar(); return OKv(null);
+  }
+  if (fn === "retirar_oferta_compra") { db.ofc.filter(o => o.id === a.p_id && o.comprador === uid && o.estado === "pendiente").forEach(o => { o.estado = "retirada"; }); guardar(); return OKv(null); }
+  return OKv(null);
+}
+const fmtE = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €";
+const refCl = r => Math.max(r.precio_pagado, precioJ(r.jugador_id));
+const clausulaTope = r => Math.round(refCl(r) * AJ.clausula_max_pct / 100 / 100) * 100;
+const clausulaDe = r => Math.min(Math.round(refCl(r) * AJ.clausula_pct / 100 / 100) * 100 + (r.blindaje || 0), clausulaTope(r));
+const protegidoHasta = r => (r.creado || 0) + AJ.clausula_proteccion_dias * 864e5;
 const evento = (tipo, uid, jid, importe, otro) => { const p = db.perfiles.find(x => x.id === uid); if (!p || !p.sala_id || p.es_admin) return; (db.actividad = db.actividad || []).push({ id: Date.now() + Math.random(), sala_id: p.sala_id, tipo, user_id: uid, jugador_id: jid, importe, otro_id: otro || null, creado: Date.now() }); };
 const esAdmin = () => !!(yo() && yo().es_admin);
 const mismaSala = uid => { const p = db.perfiles.find(x => x.id === uid); return !!(p && p.sala_id && p.sala_id === miSala()); };
@@ -595,6 +675,8 @@ async function rpc(fn, a = {}) {
     }
     guardar(); return OK(null);
   }
+  /* Cláusulas y ofertas de compra (supabase/31_clausulas.sql) */
+  if (["clausulas_sala", "blindar_jugador", "pagar_clausula", "hacer_oferta", "responder_oferta", "retirar_oferta_compra", "caducar_ofertas_compra", "ofertas_compra_mias"].includes(fn)) return rpcClausulas(fn, a);
   if (fn === "poner_patrocinador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige patrocinador");
     const nuevo = a.p_patrocinador == null ? null : a.p_patrocinador;
