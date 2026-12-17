@@ -8,7 +8,7 @@ const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -184,6 +184,57 @@ const auth = {
 
 /* ---------- Consultas ---------- */
 const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && enFranja(m.fecha) && (m.local === eqId || m.visitante === eqId));
+/* Porra (supabase/28_porra.sql): quiniela (3 partidos, 2.000 € por acierto) y apuesta (reparto del bote en la sala). */
+const inicioSem = n => { const j = jornadas.find(x => x.n === n); const d = new Date(j.fin + "T00:00:00"); d.setDate(d.getDate() - 6); return d.getTime(); };
+const abiertaPorra = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.porra_jornada_inicio && Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && !cerrada(n); };
+const resPartido = m => m.goles_local == null ? null : m.goles_local > m.goles_visitante ? "L" : m.goles_local < m.goles_visitante ? "V" : "E";
+const PRUEBA_RES = /porra_res=1/.test(location.search + location.hash);   // solo para probar la demo: da resultado a los partidos de la porra
+function partidoPorra(m) {
+  if (PRUEBA_RES && m.goles_local == null && cerrada(m.semana)) { const h = h32(m.local + m.visitante + "r"); return { ...m, goles_local: h % 3 === 0 ? 3 : 4, goles_visitante: h % 3 === 0 ? 3 : (h % 2 ? 1 : 4 + (h >> 3) % 2) }; }
+  return m;
+}
+function seleccionPorra(n) {
+  db.pporra = db.pporra || {};
+  if (db.pporra[n]) return db.pporra[n];
+  const j = jornadas.find(x => x.n === n), ord = (t, m) => h32(n + t + m.jornada + m.local);
+  const cand = partidos.filter(m => m.semana === n && m.fecha >= j.fecha).sort((a, b) => ord(":q:", a) - ord(":q:", b));
+  if (!cand.length) return { quiniela: [], apuesta: null };
+  const q = cand.slice(0, AJ.quiniela_partidos), resto = cand.filter(m => !q.includes(m)), ap = (resto.length ? resto : cand).slice().sort((a, b) => ord(":a:", a) - ord(":a:", b))[0];
+  db.pporra[n] = { quiniela: q.map(m => ({ jornada: m.jornada, local: m.local })), apuesta: { jornada: ap.jornada, local: ap.local } }; guardar();
+  return db.pporra[n];
+}
+const pDe = (r) => partidoPorra(partidos.find(m => m.jornada === r.jornada && m.local === r.local));
+function apuestasBase() {
+  const out = [];
+  for (const a of db.apuestas || []) {
+    const sala = (db.perfiles.find(x => x.id === a.user_id) || {}).sala_id, res = resPartido(pDe(a));
+    const mismos = (db.apuestas || []).filter(b => b.semana === a.semana && (db.perfiles.find(x => x.id === b.user_id) || {}).sala_id === sala);
+    const bg = mismos.filter(b => b.ganador === res).reduce((t, b) => t + b.importe, 0), bp = mismos.filter(b => b.ganador !== res).reduce((t, b) => t + b.importe, 0);
+    const pago = res == null ? null : (res === "E" || !bg || !bp) ? a.importe : a.ganador === res ? a.importe + Math.floor(a.importe * bp / bg) : 0;
+    out.push({ ...a, res, pago });
+  }
+  return out;
+}
+const premioQuiniela = uid => (db.picks || []).filter(k => k.user_id === uid && resPartido(pDe(k)) === k.ganador).length * AJ.quiniela_premio;
+const netoPorra = uid => premioQuiniela(uid) + apuestasBase().filter(a => a.user_id === uid).reduce((t, a) => t + (a.pago || 0) - a.importe, 0);
+function porraJson(n, uid) {
+  const j = jornadas.find(x => x.n === n), sala = (db.perfiles.find(x => x.id === uid) || {}).sala_id, sel = seleccionPorra(n);
+  const cerr = cerrada(n), abierta = abiertaPorra(n);
+  const info = r => { const m = pDe(r); return { jornada: m.jornada, local: m.local, visitante: m.visitante, fecha: m.fecha, gl: m.goles_local, gv: m.goles_visitante, res: resPartido(m) }; };
+  const q = sel.quiniela.map(r => ({ ...info(r), pick: ((db.picks || []).find(k => k.user_id === uid && k.semana === n && k.jornada === r.jornada && k.local === r.local) || {}).ganador || null }));
+  const mias = (db.picks || []).filter(k => k.user_id === uid && k.semana === n), hits = mias.filter(k => resPartido(pDe(k)) === k.ganador).length;
+  let ap = null;
+  if (sel.apuesta) {
+    const base = apuestasBase().filter(a => a.semana === n && (db.perfiles.find(x => x.id === a.user_id) || {}).sala_id === sala), mia = base.find(a => a.user_id === uid);
+    ap = { ...info(sel.apuesta), bote_l: base.filter(a => a.ganador === "L").reduce((t, a) => t + a.importe, 0), bote_v: base.filter(a => a.ganador === "V").reduce((t, a) => t + a.importe, 0),
+      mia: mia ? { ganador: mia.ganador, importe: mia.importe, pago: mia.pago } : null,
+      apuestas: cerr ? base.map(a => ({ nombre: db.perfiles.find(x => x.id === a.user_id).nombre, ganador: a.ganador, importe: a.importe, pago: a.pago })).sort((x, y) => y.importe - x.importe) : null };
+  }
+  let sq = null;
+  if (cerr) { const us = [...new Set((db.picks || []).filter(k => k.semana === n).map(k => k.user_id))].filter(u => (db.perfiles.find(x => x.id === u) || {}).sala_id === sala);
+    sq = us.map(u => ({ nombre: db.perfiles.find(x => x.id === u).nombre, aciertos: (db.picks || []).filter(k => k.user_id === u && k.semana === n && resPartido(pDe(k)) === k.ganador).length })).sort((x, y) => y.aciertos - x.aciertos); }
+  return { semana: n, abierta, cerrada: cerr, cierre: j.cierre, quiniela: q, enviada: mias.length > 0, aciertos: hits, premio: hits * AJ.quiniela_premio, apuesta: ap, sala_quiniela: sq };
+}
 /* Entrenadores (supabase/27_entrenadores.sql): el último elegido hasta esa semana; se cambia una vez por semana. */
 const entEn = (uid, n) => { const r = (db.entre || []).filter(f => f.user_id === uid && f.jornada <= n).sort((a, b) => b.jornada - a.jornada)[0]; return r ? r.entrenador : null; };
 const semActual = () => { const j = jornadas.find(x => x.n >= AJ.jornada_inicio && !cerrada(x.n)); return j ? j.n : null; };
@@ -296,7 +347,7 @@ function saldoDe(uid) {
   const cos = costes().filter(c => c.user_id === uid).reduce((t, c) => t + c.importe, 0);
   const gas = db.plant.filter(a => a.user_id === uid).reduce((t, a) => t + (a.precio_pagado || 0), 0);
   const per = db.ventas.filter(v => v.user_id === uid).reduce((t, v) => t + v.perdida, 0);
-  return { saldo: AJ.dinero_inicial + ing - gas - per - cos - reservado(uid), ingresos: ing, gastado: gas, perdido: per };
+  return { saldo: AJ.dinero_inicial + ing - gas - per - cos + netoPorra(uid) - reservado(uid), ingresos: ing, gastado: gas, perdido: per };
 }
 function leer(t) {
   switch (t) {
@@ -490,6 +541,32 @@ async function rpc(fn, a = {}) {
     db.pujas = db.pujas.filter(u => !(u.user_id === yoId() && u.jugador_id === a.pid && u.estado === "activa" && subastaAbierta(u.jugador_id))); guardar(); return OK(null);
   }
   if (fn === "mi_saldo") { procesar(); } if (fn === "mi_saldo") return yoId() ? OK([saldoDe(yoId())]) : E("Inicia sesión");
+  if (fn === "porra_estado") {
+    if (!yoId()) return E("Inicia sesión"); if (!miSala() || esAdmin()) return OK(null);
+    const act = [...jornadas].reverse().find(j => j.n >= AJ.porra_jornada_inicio && Date.now() >= inicioSem(j.n));
+    if (!act) return OK(null);
+    return OK({ minimo: AJ.apuesta_minima, premio_acierto: AJ.quiniela_premio, actual: porraJson(act.n, yoId()), anterior: act.n - 1 >= AJ.porra_jornada_inicio ? porraJson(act.n - 1, yoId()) : null });
+  }
+  if (fn === "enviar_quiniela") {
+    if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no juega la quiniela"); if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
+    if (!abiertaPorra(a.p_semana)) return E("La quiniela de esa semana no está abierta");
+    const sel = seleccionPorra(a.p_semana); db.picks = db.picks || [];
+    if (db.picks.some(k => k.user_id === yoId() && k.semana === a.p_semana)) return E("Ya has enviado tu quiniela de esta semana");
+    const ok = sel.quiniela.length && a.p_picks.length === sel.quiniela.length && sel.quiniela.every(r => a.p_picks.some(x => x.jornada === r.jornada && x.local === r.local && (x.ganador === "L" || x.ganador === "V")));
+    if (!ok) return E("Marca quién gana en los " + sel.quiniela.length + " partidos de la quiniela");
+    a.p_picks.forEach(x => db.picks.push({ user_id: yoId(), semana: a.p_semana, jornada: x.jornada, local: x.local, ganador: x.ganador })); guardar(); return OK(null);
+  }
+  if (fn === "apostar") {
+    if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no apuesta"); if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar");
+    if (a.p_ganador !== "L" && a.p_ganador !== "V") return E("Elige el equipo ganador");
+    if (!(a.p_importe >= AJ.apuesta_minima)) return E("La apuesta mínima es de " + AJ.apuesta_minima + " €");
+    if (!abiertaPorra(a.p_semana)) return E("La apuesta de esa semana no está abierta");
+    const sel = seleccionPorra(a.p_semana); db.apuestas = db.apuestas || [];
+    if (!sel.apuesta) return E("Todavía no hay partido para la apuesta");
+    if (db.apuestas.some(b => b.user_id === yoId() && b.semana === a.p_semana)) return E("Ya has apostado esta semana");
+    const disp = saldoDe(yoId()).saldo; if (a.p_importe > disp) return E("No tienes dinero suficiente: apuestas " + a.p_importe + " € y tienes " + disp + " €");
+    db.apuestas.push({ user_id: yoId(), semana: a.p_semana, jornada: sel.apuesta.jornada, local: sel.apuesta.local, ganador: a.p_ganador, importe: a.p_importe }); guardar(); return OK(null);
+  }
   if (fn === "poner_entrenador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige entrenador");
     const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
