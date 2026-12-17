@@ -914,6 +914,29 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .bol-q .ev-sello{bottom:6px;right:8px}
 @media (prefers-reduced-motion:reduce){.despliega,.imprime,.ev-sello.nuevo,.ev-x path{animation:none}}
 .cmp{display:grid;gap:14px;justify-items:center}.cmp-img{width:100%;max-width:420px;height:auto;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.5)}.cmp-bt{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}
+.tac-chip{display:inline-flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
+.tac-chip small{font:700 .62rem var(--font);color:var(--c)}
+.tac-cara{display:inline-block;width:var(--t,46px);height:var(--t,46px);flex:0 0 var(--t,46px)}.tac-cara svg{width:100%;height:100%;display:block}
+.ent-hoja{display:grid;gap:10px;padding-bottom:4px}
+.ent-nota{margin:0;font:500 .82rem/1.4 var(--font);color:var(--muted)}
+.ent-sec{margin:6px 0 0;font:800 .95rem var(--font)}
+.ent-lista{display:grid;gap:2px}
+.ent-lista .ent-it.on{background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:12px}
+.tac-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tac-op2{position:relative;display:grid;justify-items:center;gap:4px;padding:10px 4px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
+.tac-op2 b{font:800 .82rem var(--font)}
+.tac-op2.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,var(--surface));box-shadow:0 0 0 1px var(--c) inset}
+.tac-op2:not(.on):not(:disabled):hover{border-color:var(--accent)}.tac-op2:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.tac-op2:disabled{opacity:.6;cursor:default}
+.tac-ck{position:absolute;top:6px;right:8px;color:var(--c);font:800 .9rem var(--font)}
+.tac-op2:nth-child(2).on .tac-cara svg{animation:tacLoco .5s ease-in-out infinite alternate}
+.tac-op2:nth-child(1).on .tac-cara svg{animation:tacZzz 2.4s ease-in-out infinite}
+@keyframes tacLoco{from{transform:rotate(-5deg) scale(1)}to{transform:rotate(5deg) scale(1.06)}}
+@keyframes tacZzz{50%{transform:translateY(2px)}}
+@media (prefers-reduced-motion:reduce){.tac-op2 .tac-cara svg{animation:none!important}}
+.tac-txt{font:500 .8rem/1.4 var(--font);color:var(--muted);margin:0}.tac-txt b{color:var(--fg)}
+.ent-resumen{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}.ent-resumen>span:not(.ent-ins){flex:1;min-width:0;display:grid}.ent-resumen small{font:600 .68rem var(--font);color:var(--muted)}.ent-resumen b{font:800 .9rem var(--font)}
+.ent-pie{position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent,var(--bg-modal,var(--surface)) 30%)}
+.ent-pie .btn{width:100%;min-height:46px}
 </style>
 </head>
 <body class="sinnav">
@@ -1120,6 +1143,30 @@ const insignia = (id, tam = 44) => {
 const entInfo = id => ENTRENADORES.find(e => e.id === id) || null;
 const entDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r ? r.entrenador : null; };
 const entDe = n => entDeFilas(entFilas, n);
+/* Filas de entrenador y táctica de un usuario; sin el SQL 29 no existe la columna tactica y se piden solo las demás. */
+async function selEnt(uid) {
+  let r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios,tactica").eq("user_id", uid);
+  if (r.error) r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", uid);
+  return r;
+}
+/* Tácticas (supabase/29_tacticas.sql): cambian cuánto puntúa cada victoria y qué pasa al perder. */
+const tacOk = () => entOk && !!D.aj && D.aj.tactica_of_vic != null;
+const tacDeFilas = (filas, n) => { let r = null; for (const f of filas) if (f.jornada <= n && (!r || f.jornada > r.jornada)) r = f; return r && r.tactica ? r.tactica : null; };
+const tacDe = n => tacOk() ? tacDeFilas(entFilas, n) : null;
+const tacVal = t => t === "ofensiva" ? { vic: D.aj.tactica_of_vic / 10, der: -D.aj.tactica_of_der / 10 } : t === "defensiva" ? { vic: D.aj.tactica_de_vic / 10, der: D.aj.tactica_de_jug / 10 } : { vic: PV(), der: 0 };
+const ptsTac = (gan, jug, mult, t) => { const v = tacVal(t); return gan * mult * v.vic + Math.max(jug - gan, 0) * v.der; };
+/* Caras de las tácticas: ofensiva desatada, equilibrada dormida, defensiva tras el escudo. */
+const CARAS_TAC = {
+  ofensiva: '<circle cx="24" cy="26" r="16" fill="#ff6b4a"/><path d="M10 12l4 5M24 6v7M38 12l-4 5" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="23" r="5.2" fill="#fff"/><circle cx="31" cy="23" r="5.2" fill="#fff"/><circle cx="18.6" cy="24.4" r="2" fill="#1b1b1b"/><circle cx="29.4" cy="24.4" r="2" fill="#1b1b1b"/><path d="M9.5 16l11 4.6M38.5 16l-11 4.6" stroke="#1b1b1b" stroke-width="3.2" stroke-linecap="round"/><path d="M14 33q10 11 20 0z" fill="#7a1010"/><path d="M16.5 33.4h15" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+  null: '<circle cx="22" cy="28" r="16" fill="#9fb4c7"/><path d="M8.5 22q1-13 15-14.5 8-.6 11 6z" fill="#6573d9"/><circle cx="35" cy="8" r="2.8" fill="#fff"/><path d="M12.5 27q3.4 3.6 7 0M24.5 27q3.4 3.6 7 0" stroke="#243247" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="35.5" rx="3.2" ry="2.6" fill="#51657a"/><path d="M33 17h6l-6 7h6M41 7h4l-4 4.6h4" stroke="#e8f1ff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  defensiva: '<path d="M24 3.5l16 6v11.5c0 11-7 19.5-16 23.5C15 40.500 8 32 8 21V9.500z" fill="#5aa9ff" stroke="#1c4f8f" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 3.500v41" stroke="#8fc6ff" stroke-width="1.6" opacity=".7"/><path d="M13.500 19.500l7.500 2.500M34.500 19.500L27 22" stroke="#12335c" stroke-width="3.2" stroke-linecap="round"/><circle cx="18" cy="26.500" r="2.200" fill="#12335c"/><circle cx="30" cy="26.500" r="2.200" fill="#12335c"/><path d="M19 34.500h10" stroke="#12335c" stroke-width="3" stroke-linecap="round"/>'
+};
+const caraTac = (id, tam = 46) => { const sp = h("span", { class: "tac-cara", style: "--t:" + tam + "px", "aria-hidden": "true" }); sp.innerHTML = '<svg viewBox="0 0 48 48">' + CARAS_TAC[id] + '</svg>'; return sp; };
+const TACTICAS = [
+  { id: null, nombre: "Equilibrada", color: "#9fc2b3", txt: () => "Cada victoria da " + fP(PV()) + " puntos. Perder no resta." },
+  { id: "ofensiva", nombre: "Ofensiva", color: "#ff6b4a", txt: () => "Cada victoria da " + fP(D.aj.tactica_of_vic / 10) + " puntos, pero cada derrota resta " + fP(D.aj.tactica_of_der / 10) + "." },
+  { id: "defensiva", nombre: "Defensiva", color: "#5aa9ff", txt: () => "Cada victoria da " + fP(D.aj.tactica_de_vic / 10) + " puntos, pero cada partido perdido suma " + fP(D.aj.tactica_de_jug / 10) + ": nunca pierdes puntos." }
+];
 const entCambiado = n => entFilas.some(f => f.jornada === n && f.cambios >= 1);
 const semCurso = () => { const j = jornadasJuego().find(x => !cerrada(x)); return j ? j.n : null; };   // la primera semana sin bloquear: la que usa El Ojeador
 const pctVenta = () => entDe(semCurso()) === "ojeador" ? 60 : 50;
@@ -1132,7 +1179,7 @@ const hayCoste = n => DINERO() && COSTE_PCT() > 0 && D.aj.coste_jornada_inicio !
 const costeJug = (id, n) => Math.round(precioJ(id) * COSTE_PCT() * (entDe(n) === "contable" ? 0.5 : 1) / 100);
 const enRojo = n => !!(merc.rojas && merc.rojas.has(n));
 const costePagado = n => (merc.costes || []).filter(c => c.jornada === n).reduce((t, c) => t + c.importe, 0);
-const ptsJug = (n, id) => { if (enRojo(n)) return 0; const s = stats(n, id); return s ? s.pts * multJug(n, id) : 0; };
+const ptsJug = (n, id) => { if (enRojo(n)) return 0; const s = stats(n, id); return s ? ptsTac(s.gan, s.jug, multJug(n, id), tacDe(n)) : 0; };
 const ptsMiJornada = n => { const e = efectivo(n); return Math.round([...e.tit, ...Object.keys(e.sustituye)].reduce((s, id) => s + ptsJug(n, id), 0)); };
 /* Racha: resultado de sus últimos 4 partidos individuales (G ganado, P perdido), en orden cronológico. */
 const rachaDe = pid => { let t = ""; for (const j of D.jornadas) { const r = (D.res[j.n] || {})[pid]; if (r && r[2]) t += r[2]; } return t.slice(-4); };
@@ -1205,7 +1252,7 @@ async function cargarPrivado() {
     sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
     sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
     sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid),
-    sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", uid),
+    selEnt(uid),
     cargarSaldo()   // en paralelo con lo demás
   ]);
   for (const r of [p, a, c, pl]) if (r.error) throw r.error;
@@ -1784,31 +1831,50 @@ function animarCapitan(pid) {
 }
 async function cargarEntrenadores() {
   if (!sesion) return;
-  const r = await sb.from("entrenadores_semana").select("jornada,entrenador,cambios").eq("user_id", sesion.user.id);
+  const r = await selEnt(sesion.user.id);
   if (!r.error) { entFilas = r.data; entOk = true; }
 }
-async function ponerEntrenador(n, id) {
-  if (await op(async () => (await sb.rpc("poner_entrenador", { p_jornada: n, p_entrenador: id })).error)) {
+async function ponerEntrenador(n, id, tac) {
+  if (await op(async () => (await sb.rpc("poner_entrenador", { p_jornada: n, p_entrenador: id, p_tactica: tac })).error)) {
     await cargarEntrenadores();
-    const e = entInfo(id); toast(e ? e.nombre + " es tu entrenador" : "Te quedas sin entrenador");
+    const e = entInfo(id), t = TACTICAS.find(x => x.id === tac);
+    toast((e ? e.nombre : "Sin entrenador") + " · táctica " + (t ? t.nombre.toLowerCase() : "equilibrada"));
     render();
   }
 }
-/* Hoja con los entrenadores: todos gratis; se cambia una vez por semana, hasta el viernes a las 00:00. */
+/* Hoja de entrenador y táctica: se eligen juntos, es gratis y vale un único cambio por semana, hasta el viernes a las 00:00. */
 function abrirEntrenadores(n) {
-  const actual = entDe(n), bloq = entCambiado(n);
-  let cerrarHoja = null;
-  const fila = e => {
-    const on = e.id === actual;
-    return { nodo: h("button", { type: "button", class: "hoja-it ent-it" + (on ? " on" : ""), style: "--c:" + e.color, disabled: bloq && !on, "aria-pressed": String(on),
-      onclick: () => { cerrarHoja(); if (!on) ponerEntrenador(n, e.id); } },
-      insignia(e.id, 44), h("span", { class: "tx" }, h("b", {}, e.nombre), h("small", {}, e.efecto)), on ? h("span", { class: "ent-ok" }, "Elegido") : null) };
+  const ent0 = entDe(n), tac0 = tacOk() ? tacDe(n) : null, bloq = entCambiado(n), conTac = tacOk();
+  let ent = ent0, tac = tac0, paso = 1, cerrar = null;
+  const guarda = () => { cerrar(); ponerEntrenador(n, ent, tac); };
+  const cuerpo = h("div", { class: "ent-hoja" });
+  const pinta = () => {
+    const nota = h("p", { class: "ent-nota" }, bloq ? "Ya has cambiado esta semana: podrás volver a cambiar la semana que viene." : "Es gratis. Puedes cambiar el entrenador y la táctica una vez por semana, hasta el viernes a las 00:00.");
+    if (paso === 1) {
+      const lista = [...ENTRENADORES, null].map(e => {
+        const on = (e ? e.id : null) === ent;
+        return h("button", { type: "button", class: "hoja-it ent-it" + (on ? " on" : ""), style: "--c:" + (e ? e.color : "#9fc2b3"), disabled: bloq, "aria-pressed": String(on),
+          onclick: () => { ent = e ? e.id : null; if (conTac) { paso = 2; pinta(); cuerpo.closest(".modal").scrollTo(0, 0); } else if (ent !== ent0) guarda(); else cerrar(); } },
+          insignia(e ? e.id : null, 40), h("span", { class: "tx" }, h("b", {}, e ? e.nombre : "Sin entrenador"), h("small", {}, e ? e.efecto : "No aplicar ningún bonus.")), on ? h("span", { class: "ent-ok" }, "Elegido") : null);
+      });
+      cuerpo.replaceChildren(nota, conTac ? h("h3", { class: "ent-sec" }, "Paso 1 de 2 · Elige entrenador") : null, h("div", { class: "ent-lista" }, lista));
+      if (conTac && !bloq) cuerpo.append(h("p", { class: "tac-txt" }, "Después elegirás la táctica de la semana."));
+      return;
+    }
+    const e = entInfo(ent), info = TACTICAS.find(t => t.id === tac) || TACTICAS[0], cambio = ent !== ent0 || tac !== tac0;
+    const tarjetas = TACTICAS.map(t => {
+      const on = t.id === tac;
+      return h("button", { type: "button", class: "tac-op2" + (on ? " on" : ""), style: "--c:" + t.color, disabled: bloq, "aria-pressed": String(on), onclick: () => { tac = t.id; pinta(); } },
+        caraTac(t.id, 54), h("b", {}, t.nombre), on ? h("span", { class: "tac-ck", "aria-hidden": "true" }, "✓") : null);
+    });
+    cuerpo.replaceChildren(nota,
+      h("div", { class: "ent-resumen", style: "--c:" + (e ? e.color : "#9fc2b3") }, insignia(ent, 34), h("span", {}, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador")), bloq ? null : h("button", { type: "button", class: "btn small", onclick: () => { paso = 1; pinta(); } }, "Cambiar")),
+      h("h3", { class: "ent-sec" }, "Paso 2 de 2 · Elige táctica"), h("div", { class: "tac-grid" }, tarjetas),
+      h("p", { class: "tac-txt tac-desc" }, h("b", {}, info.nombre + ": "), info.txt()),
+      h("div", { class: "ent-pie" }, h("button", { type: "button", class: "btn primary ent-ok-btn", disabled: !cambio || bloq, onclick: guarda }, cambio ? "Confirmar cambios" : "Sin cambios")));
   };
-  const its = ENTRENADORES.map(fila);
-  its.push({ sep: true }, { nodo: h("button", { type: "button", class: "hoja-it ent-it", disabled: !actual || bloq, onclick: () => { cerrarHoja(); ponerEntrenador(n, null); } },
-    insignia(null, 44), h("span", { class: "tx" }, h("b", {}, "Sin entrenador"), h("small", {}, "No aplicar ningún bonus."))) });
-  cerrarHoja = abrirHoja("Entrenador", h("div", { class: "hoja-tit" }, h("b", {}, "Entrenador de la " + wDe(n)),
-    h("small", {}, bloq ? "Ya lo has cambiado esta semana: podrás volver a cambiarlo la semana que viene." : "Es gratis. Puedes cambiarlo una vez por semana, hasta el viernes a las 00:00.")), its);
+  pinta();
+  cerrar = abrirPanel("Entrenador y táctica de la " + wDe(n), cuerpo);
 }
 async function ponerCapitan(n, pid) {
   const quitar = capitanDe(n) === pid;
@@ -2105,13 +2171,14 @@ function vistaAli() {
   /* Entrenador de la semana: una fila compacta (se edita poco); al tocarla se elige entre los seis. */
   const coachFila = () => {
     if (!entOk) return null;
-    const id = entDe(n), e = entInfo(id);
-    if (cierr && !e) return null;   // semana bloqueada y sin entrenador: nada que enseñar
+    const id = entDe(n), e = entInfo(id), t = tacOk() ? tacDe(n) : null, ti = TACTICAS.find(x => x.id === t) || TACTICAS[0];
+    if (cierr && !e && !t) return null;   // semana bloqueada y sin nada que enseñar
     const cuerpo = [insignia(id, 46),
       h("span", { class: "ent-tx" }, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador"), h("em", {}, e ? e.corto : "Elige uno gratis: da un bonus a tu equipo")),
-      cierr ? null : h("span", { class: "ent-cta" }, e ? "Cambiar" : "Elegir")];
+      tacOk() ? h("span", { class: "tac-chip", style: "--c:" + ti.color, title: "Táctica " + ti.nombre.toLowerCase() }, caraTac(t, 34), h("small", {}, ti.nombre)) : null,
+      cierr ? null : h("span", { class: "ent-cta" }, e || t ? "Cambiar" : "Elegir")];
     const estilo = e ? "--c:" + e.color : "";
-    return cierr ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador: " + (e ? e.nombre : "ninguno") + ". Toca para elegir", onclick: () => abrirEntrenadores(n) }, cuerpo);
+    return cierr ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador " + (e ? e.nombre : "ninguno") + " y táctica " + ti.nombre.toLowerCase() + ". Toca para cambiar", onclick: () => abrirEntrenadores(n) }, cuerpo);
   };
   const cancha = h("div", { class: "cancha" },
     h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
@@ -2583,13 +2650,13 @@ function abrirFicha(pid) {
 
 /* ---------- Alineación de otro entrenador (solo jornadas ya cerradas; lo exige la base de datos) ---------- */
 const aliAjenas = {}, entAjenos = {};
-function efectivoDeFilas(n, filas, coach) {
+function efectivoDeFilas(n, filas, coach, tac) {
   const rol = r => filas.filter(x => x.rol === r).map(x => x.jugador_id);
   const tit = rol("titular"), reservas = rol("reserva"), cap = (filas.find(x => x.capitan && x.rol === "titular") || {}).jugador_id || null;
   const ausentes = tit.filter(id => { const p = pj.get(id); const st = stats(n, id); return p && equipoJugo(n, p.equipo_id) && !(st && st.jug > 0); });
   const sustituye = {};
   for (const r of reservas) { const a = ausentes.find(x => sexoDe(x) === sexoDe(r)); if (a) sustituye[r] = a; }
-  const pts = id => { const st = stats(n, id); return st ? st.pts * (cap === id ? (coach === "capitan" ? 2.5 : 2) : reservas.includes(id) && coach === "estratega" ? 1.5 : 1) : 0; };
+  const pts = id => { const st = stats(n, id); return st ? ptsTac(st.gan, st.jug, cap === id ? (coach === "capitan" ? 2.5 : 2) : reservas.includes(id) && coach === "estratega" ? 1.5 : 1, tac) : 0; };
   const total = Math.round([...tit, ...Object.keys(sustituye)].reduce((t, id) => t + pts(id), 0));
   return { tit, reservas, cap, ausentes, sustituye, pts, total, coach };
 }
@@ -2609,10 +2676,10 @@ function verAli(uid, nombre) {
       if (r.error) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, "No se pudo cargar la alineación.")); return; }
       aliAjenas[clave] = r.data;
     }
-    if (!entAjenos[uid]) { const re = await sb.from("entrenadores_semana").select("jornada,entrenador").eq("user_id", uid); entAjenos[uid] = re.error ? [] : re.data; }
+    if (!entAjenos[uid]) { const re = await selEnt(uid); entAjenos[uid] = re.error ? [] : re.data; }
     const filas = aliAjenas[clave];
     if (!filas.length) { cuerpo.replaceChildren(chips, h("div", { class: "empty" }, nombre + " no tenía alineación en la " + wDe(n) + ".")); return; }
-    const ef = efectivoDeFilas(n, filas, entDeFilas(entAjenos[uid], n));
+    const ef = efectivoDeFilas(n, filas, entDeFilas(entAjenos[uid], n), tacDeFilas(entAjenos[uid], n));
     const nota = (id, rolx) => {
       if (rolx === "titular") return ef.ausentes.includes(id) ? "No jugó" : tieneRes(n) ? fP(ef.pts(id)) + " pts" : "Sin resultados aún";
       return ef.sustituye[id] ? "Entra por " + (pj.get(ef.sustituye[id]) || { nombre: "un titular" }).nombre + " · " + fP(ef.pts(id)) + " pts" : "Reserva";
@@ -2936,7 +3003,7 @@ function vistaReg() {
       h("ul", { class: "rules" },
         h("li", {}, "Tu plantilla tiene hasta " + MAXP() + " jugadores, con un máximo de " + MAXEQ() + " del mismo equipo real."),
         h("li", {}, "Tu alineación son 4 titulares (2 jugadores y 2 jugadoras) y hasta 2 reservas (1 jugador y 1 jugadora) de tu plantilla. Los demás son el banquillo."),
-        h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0."),
+        h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0." + (tacOk() ? " Junto al entrenador eliges una táctica gratis (un único cambio por semana, hasta el viernes a las 00:00): Ofensiva (victoria " + fP(D.aj.tactica_of_vic / 10) + ", derrota −" + fP(D.aj.tactica_of_der / 10) + ") o Defensiva (victoria " + fP(D.aj.tactica_de_vic / 10) + ", derrota +" + fP(D.aj.tactica_de_jug / 10) + "). Los multiplicadores del capitán y del Estratega solo afectan a las victorias. Con Ofensiva una mala semana puede dar puntos y dinero negativos." : "")),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa semana. Sustituye a uno solo."),
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa semana valen el doble."),
         h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),

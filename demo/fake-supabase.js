@@ -8,7 +8,7 @@ const D = window.DATOS, KEY = "fantasy-demo-db-v12";
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
-const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
+const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -236,6 +236,7 @@ function porraJson(n, uid) {
   return { semana: n, abierta, cerrada: cerr, cierre: j.cierre, quiniela: q, enviada: mias.length > 0, aciertos: hits, premio: hits * AJ.quiniela_premio, apuesta: ap, sala_quiniela: sq };
 }
 /* Entrenadores (supabase/27_entrenadores.sql): el último elegido hasta esa semana; se cambia una vez por semana. */
+const tacEn = (uid, n) => { const r = (db.entre || []).filter(f => f.user_id === uid && f.jornada <= n).sort((a, b) => b.jornada - a.jornada)[0]; return r ? r.tactica || null : null; };
 const entEn = (uid, n) => { const r = (db.entre || []).filter(f => f.user_id === uid && f.jornada <= n).sort((a, b) => b.jornada - a.jornada)[0]; return r ? r.entrenador : null; };
 const semActual = () => { const j = jornadas.find(x => x.n >= AJ.jornada_inicio && !cerrada(x.n)); return j ? j.n : null; };
 const cobroVenta = (uid, pagado) => entEn(uid, semActual()) === "ojeador" ? Math.floor(pagado * 60 / 100) : Math.floor(pagado / 2);
@@ -247,7 +248,7 @@ function semanasBase() {
   for (const a of efAll()) { if (a.jornada < AJ.jornada_inicio) continue; (grupos[a.user_id + "|" + a.jornada] = grupos[a.user_id + "|" + a.jornada] || []).push(a); }
   for (const rows of Object.values(grupos)) {
     const info = rows.map(a => { const r = resultados.find(x => x.jornada === a.jornada && x.jugador_id === a.jugador_id) || { jugados: 0, ganados: 0 };
-      const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id), coach: entEn(a.user_id, a.jornada) }; });
+      const pl = jugadores.find(x => x.id === a.jugador_id); return { ...a, liga: liga(a.jugador_id), jug: r.jugados, gan: r.ganados, jugo: equipoJugo(a.jornada, pl.equipo_id), coach: entEn(a.user_id, a.jornada), tactica: tacEn(a.user_id, a.jornada) }; });
     const aus = new Set(info.filter(x => x.rol === "titular" && x.jugo && x.jug === 0).map(x => x.liga));
     out.push({ user_id: rows[0].user_id, jornada: rows[0].jornada, info, cuentan: info.filter(x => x.rol === "titular" || aus.has(x.liga)) });
   }
@@ -256,8 +257,10 @@ function semanasBase() {
 const esRoja = (uid, n) => (db.rojas || []).some(z => z.user_id === uid && z.jornada === n);
 function puntosBase() {
   return semanasBase().filter(g => !esRoja(g.user_id, g.jornada)).map(g => {
-    const pts = Math.round(g.cuentan.reduce((t, x) => t + x.gan * multDe(x), 0) * AJ.puntos_victoria);
-    const euros = Math.round(g.cuentan.reduce((t, x) => t + x.gan * multDe(x) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? pctHonor(x) : 100), 0) * AJ.puntos_victoria * AJ.euros_por_punto / 100);
+    const ptsDe = x => x.gan * multDe(x) * (x.tactica === "ofensiva" ? AJ.tactica_of_vic / 10 : x.tactica === "defensiva" ? AJ.tactica_de_vic / 10 : AJ.puntos_victoria)
+      + Math.max(x.jug - x.gan, 0) * (x.tactica === "ofensiva" ? -AJ.tactica_of_der / 10 : x.tactica === "defensiva" ? AJ.tactica_de_jug / 10 : 0);
+    const pts = Math.round(g.cuentan.reduce((t, x) => t + ptsDe(x), 0));
+    const euros = Math.round(g.cuentan.reduce((t, x) => t + ptsDe(x) * (catEq(jugadores.find(z => z.id === x.jugador_id).equipo_id) === "H" ? pctHonor(x) : 100), 0) * AJ.euros_por_punto / 100);
     return { user_id: g.user_id, jornada: g.jornada, puntos: pts, euros };
   });
 }
@@ -569,17 +572,18 @@ async function rpc(fn, a = {}) {
   }
   if (fn === "poner_entrenador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige entrenador");
-    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador;
+    const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador, tac = a.p_tactica == null ? null : a.p_tactica;
     if (nuevo !== null && !ID.includes(nuevo)) return E("Ese entrenador no existe");
-    if (!editable(a.p_jornada)) return E("El entrenador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
+    if (tac !== null && !["ofensiva", "defensiva"].includes(tac)) return E("Esa táctica no existe");
+    if (!editable(a.p_jornada)) return E("El entrenador y la táctica solo se pueden cambiar de lunes a viernes (00:00) de la semana en curso");
     db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
     if (f) {
-      if (f.entrenador === nuevo) return OK(null);
-      if (f.cambios >= 1) return E("Ya has cambiado de entrenador esta semana: puedes volver a hacerlo la semana que viene");
-      f.entrenador = nuevo; f.cambios++;
+      if (f.entrenador === nuevo && (f.tactica || null) === tac) return OK(null);
+      if (f.cambios >= 1) return E("Ya has cambiado de entrenador o de táctica esta semana: puedes volver a hacerlo la semana que viene");
+      f.entrenador = nuevo; f.tactica = tac; f.cambios++;
     } else {
-      if (entEn(yoId(), a.p_jornada - 1) === nuevo) return OK(null);
-      db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: nuevo, cambios: 1 });
+      if (entEn(yoId(), a.p_jornada - 1) === nuevo && tacEn(yoId(), a.p_jornada - 1) === tac) return OK(null);
+      db.entre.push({ user_id: yoId(), jornada: a.p_jornada, entrenador: nuevo, cambios: 1, tactica: tac });
     }
     guardar(); return OK(null);
   }
