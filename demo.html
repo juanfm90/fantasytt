@@ -934,6 +934,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @keyframes tacZzz{50%{transform:translateY(2px)}}
 @media (prefers-reduced-motion:reduce){.tac-op2 .tac-cara svg{animation:none!important}}
 .tac-txt{font:500 .8rem/1.4 var(--font);color:var(--muted);margin:0}.tac-txt b{color:var(--fg)}
+.ent-resumen{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}.ent-resumen>span:not(.ent-ins){flex:1;min-width:0;display:grid}.ent-resumen small{font:600 .68rem var(--font);color:var(--muted)}.ent-resumen b{font:800 .9rem var(--font)}
 .ent-pie{position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent,var(--bg-modal,var(--surface)) 30%)}
 .ent-pie .btn{width:100%;min-height:46px}
 </style>
@@ -1844,28 +1845,33 @@ async function ponerEntrenador(n, id, tac) {
 /* Hoja de entrenador y táctica: se eligen juntos, es gratis y vale un único cambio por semana, hasta el viernes a las 00:00. */
 function abrirEntrenadores(n) {
   const ent0 = entDe(n), tac0 = tacOk() ? tacDe(n) : null, bloq = entCambiado(n), conTac = tacOk();
-  let ent = ent0, tac = tac0, cerrar = null;
-  const btnOk = h("button", { type: "button", class: "btn primary ent-ok-btn", onclick: () => { cerrar(); ponerEntrenador(n, ent, tac); } }, "Confirmar");
+  let ent = ent0, tac = tac0, paso = 1, cerrar = null;
+  const guarda = () => { cerrar(); ponerEntrenador(n, ent, tac); };
   const cuerpo = h("div", { class: "ent-hoja" });
   const pinta = () => {
-    const cambio = ent !== ent0 || tac !== tac0;
-    btnOk.disabled = !cambio || bloq; btnOk.textContent = cambio ? "Confirmar cambios" : "Sin cambios";
-    const listaEnt = [...ENTRENADORES, null].map(e => {
-      const on = (e ? e.id : null) === ent;
-      return h("button", { type: "button", class: "hoja-it ent-it" + (on ? " on" : ""), style: "--c:" + (e ? e.color : "#9fc2b3"), disabled: bloq, "aria-pressed": String(on), onclick: () => { ent = e ? e.id : null; pinta(); } },
-        insignia(e ? e.id : null, 40), h("span", { class: "tx" }, h("b", {}, e ? e.nombre : "Sin entrenador"), h("small", {}, e ? e.efecto : "No aplicar ningún bonus.")), on ? h("span", { class: "ent-ok" }, "Elegido") : null);
-    });
-    const listaTac = TACTICAS.map(t => {
+    const nota = h("p", { class: "ent-nota" }, bloq ? "Ya has cambiado esta semana: podrás volver a cambiar la semana que viene." : "Es gratis. Puedes cambiar el entrenador y la táctica una vez por semana, hasta el viernes a las 00:00.");
+    if (paso === 1) {
+      const lista = [...ENTRENADORES, null].map(e => {
+        const on = (e ? e.id : null) === ent;
+        return h("button", { type: "button", class: "hoja-it ent-it" + (on ? " on" : ""), style: "--c:" + (e ? e.color : "#9fc2b3"), disabled: bloq, "aria-pressed": String(on),
+          onclick: () => { ent = e ? e.id : null; if (conTac) { paso = 2; pinta(); cuerpo.closest(".modal").scrollTo(0, 0); } else if (ent !== ent0) guarda(); else cerrar(); } },
+          insignia(e ? e.id : null, 40), h("span", { class: "tx" }, h("b", {}, e ? e.nombre : "Sin entrenador"), h("small", {}, e ? e.efecto : "No aplicar ningún bonus.")), on ? h("span", { class: "ent-ok" }, "Elegido") : null);
+      });
+      cuerpo.replaceChildren(nota, conTac ? h("h3", { class: "ent-sec" }, "Paso 1 de 2 · Elige entrenador") : null, h("div", { class: "ent-lista" }, lista));
+      if (conTac && !bloq) cuerpo.append(h("p", { class: "tac-txt" }, "Después elegirás la táctica de la semana."));
+      return;
+    }
+    const e = entInfo(ent), info = TACTICAS.find(t => t.id === tac) || TACTICAS[0], cambio = ent !== ent0 || tac !== tac0;
+    const tarjetas = TACTICAS.map(t => {
       const on = t.id === tac;
       return h("button", { type: "button", class: "tac-op2" + (on ? " on" : ""), style: "--c:" + t.color, disabled: bloq, "aria-pressed": String(on), onclick: () => { tac = t.id; pinta(); } },
         caraTac(t.id, 54), h("b", {}, t.nombre), on ? h("span", { class: "tac-ck", "aria-hidden": "true" }, "✓") : null);
     });
-    const info = TACTICAS.find(t => t.id === tac) || TACTICAS[0];
-    cuerpo.replaceChildren(
-      h("p", { class: "ent-nota" }, bloq ? "Ya has cambiado esta semana: podrás volver a cambiar la semana que viene." : "Es gratis. Puedes cambiar el entrenador y la táctica una vez por semana, hasta el viernes a las 00:00."),
-      h("h3", { class: "ent-sec" }, "Entrenador"), h("div", { class: "ent-lista" }, listaEnt),
-      ...(conTac ? [h("h3", { class: "ent-sec" }, "Táctica de la semana"), h("div", { class: "tac-grid" }, listaTac), h("p", { class: "tac-txt tac-desc" }, h("b", {}, info.nombre + ": "), info.txt())] : []),
-      h("div", { class: "ent-pie" }, btnOk));
+    cuerpo.replaceChildren(nota,
+      h("div", { class: "ent-resumen", style: "--c:" + (e ? e.color : "#9fc2b3") }, insignia(ent, 34), h("span", {}, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador")), bloq ? null : h("button", { type: "button", class: "btn small", onclick: () => { paso = 1; pinta(); } }, "Cambiar")),
+      h("h3", { class: "ent-sec" }, "Paso 2 de 2 · Elige táctica"), h("div", { class: "tac-grid" }, tarjetas),
+      h("p", { class: "tac-txt tac-desc" }, h("b", {}, info.nombre + ": "), info.txt()),
+      h("div", { class: "ent-pie" }, h("button", { type: "button", class: "btn primary ent-ok-btn", disabled: !cambio || bloq, onclick: guarda }, cambio ? "Confirmar cambios" : "Sin cambios")));
   };
   pinta();
   cerrar = abrirPanel("Entrenador y táctica de la " + wDe(n), cuerpo);
