@@ -1403,7 +1403,7 @@ function vistaAli() {
     if (DINERO()) {
       its.push({ sep: true });
       const of = ofertas.find(o => o.vendedor_id === sesion.user.id && o.jugador_id === id);
-      its.push(of ? { ic: "tag", t: "Retirar oferta · " + eur(of.precio), d: "Está en venta para tu sala. Deja de estar a la venta.", onclick: () => retirarOferta(id) }
+      its.push(of ? { ic: "tag", t: "Retirar oferta · " + eur(of.precio), d: "Está en venta para tu sala" + (of.caduca ? " y caduca en " + quedan(of.caduca) : "") + ". Deja de estar a la venta.", onclick: () => retirarOferta(id) }
         : { ic: "tag", t: "Oferta de venta", d: "Pones el precio y el primero de tu sala que paga se lo queda.", onclick: () => abrirOferta(id) });
       let conf = false;
       its.push({ ic: "bank", t: "Vender al banco · " + eur(ventaDe(id)), d: "Recibes la mitad de su precio al instante.", peligro: true, sinCerrar: true,
@@ -1571,8 +1571,9 @@ function bannerMercado() {
 let ofertas = [], precioOferta = {};
 async function cargarOfertas() {
   if (!sesion || !perfil || !perfil.sala_id) { ofertas = []; return; }
+  await sb.rpc("caducar_ofertas");   // retira las de más de 7 días y avisa a quien las puso (sin el SQL 22 no hace nada)
   const r = await sb.rpc("ofertas_sala");
-  if (!r.error && Array.isArray(r.data)) ofertas = r.data;   // sin el SQL 18 simplemente no hay módulo
+  if (!r.error && Array.isArray(r.data)) ofertas = r.data.filter(o => !o.caduca || new Date(o.caduca) > Date.now());   // sin el SQL 18 simplemente no hay módulo
 }
 const limitesOferta = pid => { const n = precioJ(pid); return { min: Math.ceil(n / 2), max: n * 3 }; };
 /* Hoja para poner precio a un jugador y ofrecerlo al resto de la sala. */
@@ -1586,7 +1587,7 @@ function abrirOferta(id) {
   inp.onkeydown = e => { if (e.key === "Enter") ir(); };
   cerrar = abrirHoja("Oferta de venta", h("div", { class: "hoja-tit" }, h("b", {}, p.nombre), h("small", {}, "Valor " + eur(precioJ(id)))), [
     { nodo: h("div", { class: "of-form" },
-      h("p", { class: "muted" }, "Escribe el precio. El primero de tu sala que lo pague se lo queda y tú cobras el importe completo. Puede ir de " + eur(min) + " a " + eur(max) + "."),
+      h("p", { class: "muted" }, "Escribe el precio. El primero de tu sala que lo pague se lo queda y tú cobras el importe completo. La oferta dura 7 días. Puede ir de " + eur(min) + " a " + eur(max) + "."),
       h("label", { class: "inp-eur" }, inp),
       h("button", { class: "btn-grande", type: "button", disabled: busy, onclick: ir }, "Hacer oferta")) }]);
   setTimeout(() => { inp.focus(); inp.select(); }, 60);
@@ -1632,11 +1633,11 @@ function panelOfertas(lleno) {
     const motivo = falta > 0 ? "Te faltan " + eur(falta) : lleno ? "Tu plantilla está completa" : tope ? "Ya tienes " + MAXEQ() + " de " + nomEq(p.equipo_id) : "";
     const b = dosPasos("oc" + o.id, "Comprar", "¿Seguro? Pagar " + eur(o.precio), () => comprarOferta(o), "grande"); b.disabled = busy || lleno || tope || falta > 0;
     return duoMer(carta(o.jugador_id, { coste: h("span", { class: "pr" }, h("small", {}, "Precio fijo"), h("b", {}, eur(o.precio))), apagada: falta > 0 }),
-      datoMer("team", "Lo vende", o.vendedor), datoMer("tag", "Valor de mercado", eur(precioJ(o.jugador_id))), dinero ? datoMer("bank", "Te quedarían", falta > 0 ? "No te llega" : eur(dinero.saldo - o.precio)) : null,
+      datoMer("team", "Lo vende", o.vendedor), datoMer("tag", "Valor de mercado", eur(precioJ(o.jugador_id))), o.caduca ? datoMer("clock", "Caduca en", quedan(o.caduca)) : null, dinero ? datoMer("bank", "Te quedarían", falta > 0 ? "No te llega" : eur(dinero.saldo - o.precio)) : null,
       motivo ? h("p", { class: "dm-nota" }, motivo) : null, b);
   };
   return seccionMer("intercambio", "swap", "Intercambio", "Jugadores que otros entrenadores de tu sala te venden a precio fijo: el primero que paga se lo queda.",
-    ajenas.length ? h("span", { class: "sm-chip" }, ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
+    ajenas.length ? h("span", { class: "sm-chip" }, ajenas.some(o => o.caduca) ? "Caduca en " + quedan(ajenas.filter(o => o.caduca).map(o => o.caduca).sort()[0]) : ajenas.length + (ajenas.length === 1 ? " oferta" : " ofertas")) : null,
     ajenas.length ? ajenas.map(compra) : h("p", { class: "dm-nota" }, "Ahora mismo nadie de tu sala vende jugadores."));
 }
 function panelSubastas(lleno) {

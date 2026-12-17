@@ -389,7 +389,8 @@ async function rpc(fn, a = {}) {
     for (const r of puntos().filter(x => x.user_id === uid)) { const c = new Date(jornadas.find(x => x.n === r.jornada).cierre).getTime(); if (c > t - 14 * 864e5) nuevo("res-" + r.jornada, "resultados", "Resultados de la " + wDe(r.jornada), "Sumaste " + r.puntos + " puntos" + (r.euros > 0 ? " y ganaste " + eu(r.euros) + " para fichar" : "") + ".", c); }
     guardar(); return OK(null);
   }
-  if (fn === "ofertas_sala") return !yoId() || !miSala() ? OK([]) : OK(db.ofertas.filter(o => o.estado === "activa" && o.sala_id === miSala()).sort((x, y) => y.creada - x.creada).map(o => ({ id: o.id, jugador_id: o.jugador_id, precio: o.precio, vendedor_id: o.vendedor, vendedor: (db.perfiles.find(x => x.id === o.vendedor) || {}).nombre, creada: new Date(o.creada).toISOString() })));
+  if (fn === "ofertas_sala") return !yoId() || !miSala() ? OK([]) : OK(db.ofertas.filter(o => o.estado === "activa" && o.sala_id === miSala() && Date.now() - o.creada < 7 * 864e5).sort((x, y) => y.creada - x.creada).map(o => ({ id: o.id, jugador_id: o.jugador_id, precio: o.precio, vendedor_id: o.vendedor, vendedor: (db.perfiles.find(x => x.id === o.vendedor) || {}).nombre, creada: new Date(o.creada).toISOString(), caduca: new Date(o.creada + 7 * 864e5).toISOString() })));
+  if (fn === "caducar_ofertas") return OK(null);
   if (fn === "ofrecer_jugador") {
     if (!yoId()) return E("Inicia sesión"); if (!miSala()) return E("Únete a una sala con un enlace de invitación para jugar"); if (esAdmin()) return E("La cuenta de administrador no hace traspasos");
     if (!db.plant.some(x => x.user_id === yoId() && x.jugador_id === a.p_jugador)) return E("Ese jugador no está en tu plantilla");
@@ -403,7 +404,7 @@ async function rpc(fn, a = {}) {
   if (fn === "comprar_jugador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no hace traspasos");
     const o = db.ofertas.find(x => x.id === a.p_oferta);
-    if (!o || o.estado !== "activa" || o.sala_id !== miSala()) return E("Esa oferta ya no está disponible");
+    if (!o || o.estado !== "activa" || o.sala_id !== miSala() || Date.now() - o.creada >= 7 * 864e5) return E("Esa oferta ya no está disponible");
     if (o.vendedor === yoId()) return E("No puedes comprar a tu propio jugador");
     const fila = db.plant.find(x => x.user_id === o.vendedor && x.jugador_id === o.jugador_id); if (!fila) return E("Esa oferta ya no está disponible");
     const disp = saldoDe(yoId()).saldo; if (o.precio > disp) return E("No tienes dinero suficiente: cuesta " + o.precio + " € y tienes " + disp + " €");
