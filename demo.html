@@ -477,6 +477,19 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .fr-pos{flex:none;width:26px;text-align:center;font:800 1rem var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
 .fr-av{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#14442F;display:grid;place-items:center;font:800 .9rem var(--font)}
 .fr-nm{flex:1;min-width:0;display:grid}.fr-nm b{font:800 .95rem/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr-nm b small{color:var(--accent);font-weight:700}.fr-nm>small{font:500 .74rem/1.35 var(--font);color:var(--muted)}
+.act-sec{margin:22px 0 4px}
+.act-tit{margin:0 2px 8px;font:700 1.02rem/1.2 var(--font)}
+.act-lista{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.act-fila{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.act-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--accent)}
+.act-fila.subasta .act-ico{color:#f4b400}.act-fila.traspaso .act-ico{color:#6fc6ff}.act-fila.venta .act-ico{color:var(--muted)}
+.act-txt{min-width:0;font:500 .86rem/1.4 var(--font);overflow-wrap:anywhere}
+.act-txt b{font-weight:700}.act-txt b.yo{color:var(--accent)}
+.act-jug{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:2px}
+.act-jug:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+.act-eur{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.act-hora{font:500 .72rem/1 var(--font);color:var(--muted);white-space:nowrap}
+.act-vacio{margin:0 2px;font:500 .84rem/1.45 var(--font);color:var(--muted)}
 .rk-nota{margin:12px 2px 0;font:500 .78rem/1.45 var(--font);color:var(--muted)}
 /* ---- Mi equipo: paneles por sexo con su suplente ---- */
 .cancha{background:none;border-radius:0;padding:0;color:inherit}
@@ -1135,6 +1148,14 @@ async function refrescarClasif() {
 /* ---------- Avisos (la campana) ---------- */
 let avisos = [], avisosNuevos = new Set();
 const hace = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + (Math.round(m / 1440) === 1 ? " día" : " días"); };
+/* ---------- Actividad de la sala (supabase/26_actividad.sql): lo último que han hecho los demás ---------- */
+let actividad = [], actVis = 6;
+async function cargarActividad() {
+  if (!sesion || !perfil || !perfil.sala_id) { actividad = []; return; }
+  const r = await sb.rpc("actividad_sala", { p_limite: 30 });
+  if (!r.error && r.data) actividad = r.data;   // si el SQL aún no está aplicado, la sección simplemente no sale
+  else actividad = null;
+}
 async function cargarAvisos() {
   if (!sesion || !perfil || !perfil.sala_id) { avisos = []; renderAvisos(); return; }
   await sb.rpc("sincronizar_avisos");   // genera los que falten (idempotente)
@@ -2220,6 +2241,29 @@ function cambioPuesto(uid) {
   return ahora && antes ? antes.pos - ahora.pos : null;
 }
 const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la semana anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la semana anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
+function seccionActividad() {
+  if (!actividad) return null;   // SQL sin aplicar
+  const yo = sesion.user.id;
+  const jug = pid => { const p = pj.get(pid); return p ? h("button", { class: "act-jug", type: "button", onclick: () => abrirFicha(pid) }, p.nombre) : h("span", {}, "un jugador"); };
+  const quien = (id, nombre) => h("b", { class: id === yo ? "yo" : "" }, id === yo ? "Tú" : nombre || "Alguien");
+  const ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank" };
+  const texto = a => {
+    const imp = h("span", { class: "act-eur" }, eur(a.importe)), tu = a.user_id === yo;
+    if (a.tipo === "fichaje") return [quien(a.user_id, a.nombre), tu ? " fichaste a " : " fichó a ", jug(a.jugador_id), " por ", imp];
+    if (a.tipo === "subasta") return [quien(a.user_id, a.nombre), tu ? " ganaste la subasta de " : " ganó la subasta de ", jug(a.jugador_id), " por ", imp];
+    if (a.tipo === "traspaso") return [quien(a.user_id, a.nombre), tu ? " compraste a " : " compró a ", jug(a.jugador_id), " a ", quien(a.otro_id, a.otro), " por ", imp];
+    return [quien(a.user_id, a.nombre), tu ? " vendiste a " : " vendió a ", jug(a.jugador_id), " y cobró ".replace("cobró", tu ? "cobraste" : "cobró"), imp];
+  };
+  const visibles = actividad.slice(0, actVis);
+  return h("section", { class: "act-sec", "aria-label": "Actividad de la sala" },
+    h("h2", { class: "act-tit" }, "Actividad de la sala"),
+    visibles.length ? h("ul", { class: "act-lista" }, visibles.map(a => h("li", { class: "act-fila " + a.tipo },
+      h("span", { class: "act-ico", "aria-hidden": "true" }, icoH(ICO[a.tipo] || "card", 16)),
+      h("span", { class: "act-txt" }, texto(a)),
+      h("time", { class: "act-hora", datetime: a.creado, title: new Date(a.creado).toLocaleString("es-ES") }, hace(a.creado)))))
+      : h("p", { class: "act-vacio" }, "Todavía no ha pasado nada. Aquí verás los fichajes, las subastas ganadas, los traspasos y las ventas de tu sala."),
+    actividad.length > actVis ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { actVis += 8; render(); } }, "Ver más (" + (actividad.length - actVis) + ")") : null);
+}
 function vistaCla() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -2252,7 +2296,7 @@ function vistaCla() {
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
-  return h("div", { class: "rk-wrap" }, cab, seg, semNav, podio, lista, mas,
+  return h("div", { class: "rk-wrap" }, cab, seg, semNav, podio, lista, mas, seccionActividad(),
     h("p", { class: "rk-nota" }, "Toca un entrenador para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
@@ -2522,7 +2566,7 @@ async function irA(v) {
   if (v === "par" || v === "lig") { calSub = v; v = "cal"; }
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0);
-  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas()]); await cargarOcupados(); if (vista === v) render(); }
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
