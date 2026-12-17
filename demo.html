@@ -208,11 +208,12 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta::after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 30%,rgba(255,255,255,.17) 41%,rgba(255,255,255,.05) 48%,transparent 56%);pointer-events:none}
 .carta.oro::before,.carta.plata::before{border-width:2px}
 .cap-vel{position:fixed;inset:0;z-index:300;background:radial-gradient(circle at 50% 46%,rgba(255,190,50,.22),rgba(3,18,14,.86) 72%);overflow:hidden;cursor:pointer}
-.cap-pos{position:fixed;perspective:900px;will-change:transform,filter;pointer-events:none}
+.cap-pos{position:fixed;perspective:900px;will-change:transform;pointer-events:none}
+.cap-halo{position:absolute;left:-45%;right:-45%;top:-32%;bottom:-32%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,70,.95),rgba(255,190,50,.75) 50%,rgba(255,180,40,.28) 76%,transparent 100%);opacity:0;will-change:opacity;pointer-events:none}
 .cap-flip{position:relative;width:100%;height:100%;transform-style:preserve-3d}
 .cap-cara{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cap-cara.fr>.carta{height:100%;margin:0}
-.cap-brillo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.75) 46%,rgba(255,236,170,.5) 54%,transparent 72%);mix-blend-mode:screen}
+.cap-brillo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.75) 46%,rgba(255,236,170,.5) 54%,transparent 72%)}
 .cap-dorso{transform:rotateY(180deg);display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#ffe08a,#f2b400 52%,#a86f00);border:3px solid #ffd45a;box-sizing:border-box}
 .cap-dorso::before{content:"";position:absolute;inset:7px;border:2px solid rgba(90,55,0,.55);border-radius:13px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.14) 0 6px,transparent 6px 12px)}
 .cap-dorso span{position:relative;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#072820;color:#ffd45a;font:800 clamp(1.6rem,6vw,2.4rem)/1 var(--font);border:3px solid #ffd45a;box-shadow:0 0 0 4px rgba(7,40,32,.25)}
@@ -1241,7 +1242,8 @@ function animarCapitan(pid) {
   const frente = h("div", { class: "cap-cara fr" }, copia, brillo);
   const dorso = h("div", { class: "cap-cara cap-dorso" }, h("span", {}, "C"));
   const flip = h("div", { class: "cap-flip" }, frente, dorso);
-  const pos = h("div", { class: "cap-pos", style: "left:" + (cx - w / 2) + "px;top:" + (cy - hh / 2) + "px;width:" + w + "px;height:" + hh + "px" }, flip);
+  const halo = h("i", { class: "cap-halo" });
+  const pos = h("div", { class: "cap-pos", style: "left:" + (cx - w / 2) + "px;top:" + (cy - hh / 2) + "px;width:" + w + "px;height:" + hh + "px" }, halo, flip);
   const txt = h("div", { class: "cap-txt", style: "top:" + Math.min(vh - 90, cy + (hh * k) / 2 + 22) + "px" }, h("b", {}, "¡Capitán!"), h("span", {}, "Sus puntos valen el doble"));
   const vel = h("div", { class: "cap-vel", "aria-hidden": "true" }, pos, txt);
   document.body.append(vel);
@@ -1251,11 +1253,12 @@ function animarCapitan(pid) {
   const t = (x, y, sc, rot) => "translate(" + x + "px," + y + "px) scale(" + sc + ")";
   vel.animate([{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .82 }, { opacity: 0 }], { duration: D, easing: "linear" }).onfinish = fin;
   pos.animate([
-    { transform: t(dx, dy, 1), filter: "drop-shadow(0 0 0 rgba(255,197,61,0))", easing: "cubic-bezier(.2,.9,.25,1)" },
-    { transform: t(0, 0, k), filter: "drop-shadow(0 0 10px rgba(255,197,61,.5))", offset: .3 },
-    { transform: t(0, 0, k * 1.06), filter: "drop-shadow(0 0 30px rgba(255,197,61,.95))", offset: .66, easing: "ease-in-out" },
-    { transform: t(0, 0, k), filter: "drop-shadow(0 0 20px rgba(255,197,61,.7))", offset: .8, easing: "cubic-bezier(.55,0,.8,.4)" },
-    { transform: t(dx, dy, 1), filter: "drop-shadow(0 0 0 rgba(255,197,61,0))" }], { duration: D });
+    { transform: t(dx, dy, 1), easing: "cubic-bezier(.2,.9,.25,1)" },
+    { transform: t(0, 0, k), offset: .3 },
+    { transform: t(0, 0, k * 1.06), offset: .66, easing: "ease-in-out" },
+    { transform: t(0, 0, k), offset: .8, easing: "cubic-bezier(.55,0,.8,.4)" },
+    { transform: t(dx, dy, 1) }], { duration: D });
+  halo.animate([{ opacity: 0 }, { opacity: .35, offset: .3 }, { opacity: 1, offset: .66 }, { opacity: .7, offset: .8 }, { opacity: 0 }], { duration: D, easing: "linear" });
   flip.animate([{ transform: "rotateY(0deg)" }, { transform: "rotateY(0deg)", offset: .28 }, { transform: "rotateY(360deg)", offset: .64, easing: "cubic-bezier(.3,.1,.2,1)" }, { transform: "rotateY(360deg)" }], { duration: D });
   brillo.animate([{ transform: "translateX(-130%)" }, { transform: "translateX(130%)" }], { duration: D * .26, delay: D * .56, easing: "ease-in-out", fill: "both" });
   txt.animate([{ opacity: 0, transform: "translateY(10px) scale(.9)" }, { opacity: 1, transform: "none", offset: .2 }, { opacity: 1, transform: "none", offset: .8 }, { opacity: 0 }], { duration: D * .34, delay: D * .6, fill: "both", easing: "ease-out" });
