@@ -314,6 +314,10 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .duo-der .btn-grande,.btn.grande{margin-top:auto;min-height:48px;border-radius:12px;border:0;background:var(--c);color:#0B1410;font:800 .95rem var(--font);cursor:pointer;width:100%}
 .btn.grande{background:var(--c)}
 .btn-grande[disabled],.btn.grande[disabled]{opacity:.5;cursor:default}
+.ajustes-puja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chip-aj{min-height:34px;border-radius:9px;border:1px solid var(--c);background:transparent;color:var(--c);font:700 .74rem var(--font);font-variant-numeric:tabular-nums;cursor:pointer;padding:0 2px}
+.chip-aj:hover{background:rgba(255,255,255,.08)}.chip-aj:active{transform:scale(.97)}
+@media(max-width:359px){.sm-cab{flex-wrap:wrap}.sm-cab .sm-tit{flex:1 1 120px}.sm-cab .sm-chip{margin-left:44px}.chip-aj{font-size:.64rem}}
 .inp-eur{position:relative;display:block}.inp-eur::after{content:"€";position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font:700 .9rem var(--font);pointer-events:none}
 .inp-puja{width:100%;padding-right:28px !important;box-sizing:border-box;min-height:40px;border:1px solid var(--c);border-radius:10px;padding:0 10px;background:rgba(0,0,0,.25);color:var(--fg);font:700 .95rem var(--font)}
 .carta .coste .pr{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
@@ -1675,13 +1679,19 @@ function panelSubastas(lleno) {
   const cartas = merc.subastas.map(s => {
     const p = pj.get(s.jugador_id); if (!p) return null;
     const tope = topeEquipo(s.jugador_id), dueno = ocupados[s.jugador_id], min = s.minimo;
-    const inp = h("input", { type: "number", min: min + 100, step: 100, inputmode: "numeric", "aria-label": "Tu puja en euros", class: "inp-puja", value: pujaIn[s.jugador_id] != null ? pujaIn[s.jugador_id] : (s.mi_puja ? s.mi_puja + 1000 : min + 1000) });
-    inp.oninput = e => { pujaIn[s.jugador_id] = e.target.value; };
-    const lanzar = () => { pujaIn[s.jugador_id] = inp.value; pujar(s.jugador_id); };   // lee el importe del cuadro al pulsar
+    const num = t => Number(String(t).replace(/\D/g, "")) || 0, miles = n => n ? n.toLocaleString("es-ES") : "";
+    const ini = pujaIn[s.jugador_id] != null ? num(pujaIn[s.jugador_id]) : (s.mi_puja ? s.mi_puja + 1000 : min + 1000);
+    const inp = h("input", { type: "text", inputmode: "numeric", autocomplete: "off", "aria-label": "Tu puja en euros", class: "inp-puja", value: miles(ini) });
+    pujaIn[s.jugador_id] = ini;
+    const fijar = n => { n = Math.max(min + 100, Math.round(n / 100) * 100); pujaIn[s.jugador_id] = n; inp.value = miles(n); };
+    inp.oninput = e => { const n = num(e.target.value); pujaIn[s.jugador_id] = n; e.target.value = miles(n); };
+    const lanzar = () => { pujaIn[s.jugador_id] = num(inp.value); pujar(s.jugador_id); };   // lee el importe del cuadro al pulsar
     inp.onkeydown = e => { if (e.key === "Enter") lanzar(); };
+    const ajuste = (txt, d) => h("button", { type: "button", class: "chip-aj", "aria-label": (d > 0 ? "Subir " : "Bajar ") + eur(Math.abs(d)), onclick: () => fijar(num(inp.value) + d) }, txt);
     return duoMer(carta(s.jugador_id, { fichada: !!dueno, coste: h("span", { class: "pr" }, h("small", {}, "Mínima"), h("b", {}, eur(min))) }),
       datoMer("clock", "Cierra en", quedan(s.cierra)), datoMer("info", "Tu puja", s.mi_puja ? eur(s.mi_puja) : "Aún sin pujar"),
       dueno ? h("p", { class: "dm-nota" }, "Fichado por " + dueno) : [h("label", { class: "inp-eur" }, inp),
+        h("div", { class: "ajustes-puja" }, ajuste("−1.000", -1000), ajuste("+1.000", 1000), ajuste("+5.000", 5000)),
         h("button", { class: "btn-grande", type: "button", disabled: busy || (tope && !s.mi_puja) || (lleno && !s.mi_puja), onclick: lanzar }, s.mi_puja ? "Subir puja" : "Pujar"),
         s.mi_puja ? h("button", { type: "button", class: "btn small", disabled: busy, onclick: () => retirarPuja(s.jugador_id) }, "Retirar puja") : null]);
   });
