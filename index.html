@@ -829,6 +829,72 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @keyframes entraDer{from{opacity:.2;transform:translateX(34px)}to{opacity:1;transform:none}}
 @keyframes entraIzq{from{opacity:.2;transform:translateX(-34px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.zona-sem.entra-der,.zona-sem.entra-izq{animation:none}}
+
+/* Eventos semanales: Quiniela y Apuesta */
+.m-punto{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(255,138,43,.25);margin-left:auto;margin-right:6px;flex:none}
+.ev-avisos{display:grid;gap:10px;margin:0 0 14px}.ev-avisos .sob-aviso{margin:0}
+.ev-aviso.quiniela{background:linear-gradient(120deg,rgba(255,120,170,.26),rgba(255,120,170,.07));border-color:rgba(255,150,190,.7)}
+.ev-aviso.apuesta{background:linear-gradient(120deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border-color:rgba(255,255,255,.55)}
+.porra-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg)}
+.ev-aviso.quiniela .porra-ico{background:#c2185b;color:#fff}.ev-aviso.apuesta .porra-ico{background:#f7f7f2;color:#17261f}
+.ev-vel.ev-q{background:radial-gradient(circle at 50% 14%,rgba(255,110,165,.3),rgba(3,18,14,0) 62%),#0b0a12}
+.ev-vel.ev-a{background:radial-gradient(circle at 50% 14%,rgba(90,220,160,.26),rgba(3,18,14,0) 62%),#04140f}
+.ev-vel .sob-cab h2{color:#fff}.ev-vel.ev-q .sob-cab h2{color:#ffb3cf}.ev-vel.ev-a .sob-cab h2{color:#9ff0c6}
+.ev-vel .sob-cab p{color:#e8f1ec}
+.sobre.ev-q{--sb:rgba(255,110,165,.55)}.sobre.ev-a{--sb:rgba(120,235,180,.5)}
+.sobre.ev-q .sb-chispa{color:#ffd0e2;text-shadow:0 0 8px #ff5b97}.sobre.ev-a .sb-chispa{color:#d8ffe9;text-shadow:0 0 8px #43d68f}
+.sobre.ev-q .sb-toca,.sobre.ev-a .sb-toca{color:#fff}
+.ev-vel .sobre.abre::after{background:radial-gradient(circle,#fff,rgba(255,200,225,.85) 40%,transparent 70%)}
+.ev-cuerpo{max-width:460px;margin:0 auto}
+.bol{position:relative;padding:14px 14px 18px;border-radius:6px;color:#222;box-shadow:0 18px 38px rgba(0,0,0,.55);overflow:hidden}
+.bol-cab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:2px solid currentColor}
+.bol-cab strong{font:800 1.15rem var(--font);letter-spacing:.06em}.bol-cab span{font:700 .8rem var(--font)}
+.bol-sub{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0 10px;font:600 .7rem var(--font)}
+.bol-nota{margin:10px 0 0;font:600 .78rem/1.4 var(--font);opacity:.85}
+.bol-sala{display:grid;gap:3px;margin-top:12px;padding-top:8px;border-top:1px dashed currentColor;font:600 .78rem var(--font)}.bol-sala b{font-weight:800}
+.bol-sala span{display:flex;justify-content:space-between;gap:8px}.bol-sala i{font-style:normal;font-weight:800}
+.bol-q{background:repeating-linear-gradient(0deg,rgba(194,24,91,.05) 0 1px,transparent 1px 22px),linear-gradient(#fff4f7,#ffe3ec);color:#7a0c36;border:2px solid #c2185b}
+.bol-q .bol-cab{color:#c2185b}
+.bq-filas{display:grid;gap:10px}
+.bq-fila{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;padding:8px;border:1.5px solid #c2185b;border-radius:4px;background:rgba(255,255,255,.55)}
+.bq-fila.ok{background:rgba(60,180,110,.18);border-color:#16874a}.bq-fila.ko{background:rgba(220,60,70,.1)}
+.bq-n{grid-row:1;align-self:center;font:800 1.1rem var(--font);color:#c2185b}
+.bq-par{display:grid;gap:4px}.bq-info{grid-column:2;font:600 .72rem var(--font);opacity:.85}
+.ev-lin{display:grid;grid-template-columns:18px 30px minmax(0,1fr) 34px;align-items:center;gap:8px;width:100%;padding:4px 6px;border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ev-lin:disabled{cursor:default}.ev-lin:not(:disabled):hover{background:rgba(194,24,91,.1)}
+.ev-num{font:800 .8rem var(--font);opacity:.7;text-align:center}
+.ev-nom{display:grid;min-width:0;font:700 .92rem var(--font);overflow-wrap:anywhere}.ev-nom small{font:600 .68rem var(--font);opacity:.7}
+.ev-caja{position:relative;width:32px;height:32px;border:2px solid currentColor;border-radius:3px;background:#fff}
+.ev-x{position:absolute;inset:-3px;display:block}.ev-x svg{width:100%;height:100%;overflow:visible}
+.ev-x path{fill:none;stroke:#1a2fa8;stroke-width:3.2;stroke-linecap:round;stroke-dasharray:30;stroke-dashoffset:0;animation:evTrazo .28s ease-out}
+.ev-x .x2{animation-delay:.12s;animation-fill-mode:backwards}
+@keyframes evTrazo{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}
+.ev-lin.gana .ev-nom{color:#0f7a42}.ev-lin.pierde{opacity:.55}
+.despliega{animation:evDespliega .75s cubic-bezier(.2,.8,.25,1) both;transform-origin:50% 0}
+@keyframes evDespliega{from{opacity:0;transform:perspective(900px) rotateX(-70deg) scale(.7)}to{opacity:1;transform:none}}
+.imprime{animation:evImprime .9s steps(18,end) both}
+@keyframes evImprime{from{clip-path:inset(0 0 100% 0);transform:translateY(-30px)}to{clip-path:inset(0);transform:none}}
+.bol-a{background:#f8f8f3;color:#1a1d1b;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;border-radius:4px 4px 0 0;padding-bottom:26px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+.bol-a .bol-cab{color:#1a1d1b;border-bottom:2px dashed #1a1d1b}.bol-a .bol-cab strong,.bol-a *{font-family:inherit}
+.ba-lin{display:flex;justify-content:space-between;gap:8px;margin:6px 0;font-size:.78rem;font-weight:700}.ba-lin.sm{font-size:.72rem;font-weight:500;opacity:.75}
+.ba-sep{margin:10px 0;border-top:2px dashed #1a1d1b;opacity:.5}
+.ba-par{display:grid;gap:6px}.bol-a .ev-lin{border:1.5px solid #1a1d1b;border-radius:3px;padding:6px;background:#fff}
+.bol-a .ev-lin.sel{background:#d9f5e6;border-color:#17804f}.bol-a .ev-lin:not(:disabled):hover{background:#eef8f2}
+.bol-a .ev-x path{stroke:#17804f}
+.ba-imp{display:grid;gap:4px;font-size:.78rem;font-weight:800}.ba-in{display:flex;align-items:center;gap:6px}
+.ba-in input{flex:1;min-width:0;font:800 1.2rem ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border:2px solid #1a1d1b;border-radius:3px;background:#fff;color:#1a1d1b}
+.ba-in input:focus{outline:2px solid #17804f}.ba-in b{font-size:1.2rem}
+.ba-raps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.ba-rap{font:700 .78rem ui-monospace,Menlo,Consolas,monospace;padding:5px 10px;border:1.5px solid #1a1d1b;border-radius:3px;background:#fff;color:#1a1d1b;cursor:pointer}
+.ba-lin b.g{color:#0f7a42}.ba-lin b.p{color:#b3261e}
+.ba-aviso{margin:8px 0 0;padding:8px;border:1.5px solid #b3261e;background:#fdecea;font-size:.74rem;font-weight:700;line-height:1.35}
+.ba-barras{height:44px;margin-top:14px;background:repeating-linear-gradient(90deg,#1a1d1b 0 2px,transparent 2px 4px,#1a1d1b 4px 5px,transparent 5px 9px,#1a1d1b 9px 12px,transparent 12px 14px)}
+.ev-sello{position:absolute;right:12px;bottom:70px;padding:6px 14px;border:4px solid #1a2fa8;border-radius:6px;color:#1a2fa8;font:900 1.35rem var(--font);letter-spacing:.08em;transform:rotate(-12deg);opacity:.85;pointer-events:none;mix-blend-mode:multiply;background:rgba(255,255,255,.1)}
+.ev-sello.verde{border-color:#0f7a42;color:#0f7a42}.ev-sello.rojo{border-color:#b3261e;color:#b3261e}
+.ev-sello.nuevo{animation:evSello .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes evSello{from{opacity:0;transform:rotate(-30deg) scale(3)}to{opacity:.85;transform:rotate(-12deg) scale(1)}}
+.bol-q .ev-sello{bottom:6px;right:8px}
+@media (prefers-reduced-motion:reduce){.despliega,.imprime,.ev-sello.nuevo,.ev-x path{animation:none}}
 </style>
 </head>
 <body class="sinnav">
@@ -1110,7 +1176,7 @@ async function cargarPublico() {
   if (jSel == null) jSel = (jActual() || { n: INI() }).n;   // la semana en curso
 }
 async function cargarPrivado() {
-  if (!sesion) { perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
+  if (!sesion) { porra = null; perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   const uid = sesion.user.id;
   const [p, a, c, pl, fj, en] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
@@ -1140,11 +1206,13 @@ async function cargarPrivado() {
     await cargarOcupados();
   })()]);
   derivarMis();
+  porraAuto = 0;
   setTimeout(comprobarTutorial, 0);
   setTimeout(comprobarResumen, 0);
   setTimeout(comprobarSobres, 700);
   cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
   cargarAvisos();
+  cargarPorra().then(() => { renderHead(); if (vista === "ali") render(); setTimeout(comprobarPorra, 900); });
 }
 async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
   if (!sesion) return;
@@ -1188,6 +1256,169 @@ async function refrescarClasif() {
   miembros = todos.filter(x => !admins.has(x.id));
   const pt = await sb.rpc("patrimonios_sala");
   patri = {}; if (!pt.error) for (const r of pt.data || []) patri[r.user_id] = Number(r.patrimonio);
+}
+
+/* ---------- Eventos semanales (supabase/28_porra.sql): la Quiniela y la Apuesta, cada una con su boleto ---------- */
+let porra = null, porraAuto = 0;   // porra = respuesta de porra_estado (null si no hay evento o el SQL no está aplicado)
+async function cargarPorra() {
+  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin) { porra = null; return; }
+  const r = await sb.rpc("porra_estado");
+  porra = r.error ? null : r.data;
+}
+const EV = { quiniela: { nombre: "Quiniela", ico: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="m8 9 1.6 1.6L12.5 7.5M8 15l1.6 1.6 2.9-3.1M15 9h2M15 15h2"/>' },
+             apuesta: { nombre: "Apuesta", ico: '<path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4V7.5Z"/><path d="M14 6v12" stroke-dasharray="1.6 2"/>' } };
+const claveEv = t => "fantasy-ev-" + t + "-" + (sesion ? sesion.user.id : "");
+/* ¿Falta jugarlo esta semana? */
+function evPend(t) {
+  const a = porra && porra.actual; if (!a || !a.abierta) return false;
+  return t === "quiniela" ? a.quiniela.length > 0 && !a.enviada : !!a.apuesta && !a.apuesta.mia;
+}
+const porraPend = () => ["quiniela", "apuesta"].filter(evPend);
+/* Se abren solos, uno detrás de otro, la primera vez de cada semana; se esperan los demás avisos. */
+function comprobarPorra() {
+  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || porraAuto >= 10) return;
+  const t = ["quiniela", "apuesta"].find(x => { if (!evPend(x)) return false; let v = 0; try { v = Number(localStorage.getItem(claveEv(x))) || 0; } catch (e) {} return v < porra.actual.semana; });
+  if (!t) return;
+  if (document.querySelector(".sob-vel, .tut-vel, .modal-fondo, .hoja-fondo, .ev-vel")) { porraAuto++; setTimeout(comprobarPorra, 1500); return; }
+  try { localStorage.setItem(claveEv(t), String(porra.actual.semana)); } catch (e) {}
+  abrirEvento(t);
+}
+/* Un aviso por cada evento pendiente, en Equipo. */
+function panelPorra() {
+  const p = porraPend(); if (!p.length) return null;
+  const a = porra.actual;
+  return h("div", { class: "ev-avisos" }, p.map(t => h("div", { class: "sob-aviso ev-aviso " + t },
+    h("span", { class: "porra-ico", "aria-hidden": "true" }, (() => { const e = h("span", {}); e.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + EV[t].ico + "</svg>"; return e; })()),
+    h("div", {}, h("strong", {}, t === "quiniela" ? "Quiniela de la " + wDe(a.semana) : "Apuesta de la " + wDe(a.semana)),
+      h("small", {}, (t === "quiniela" ? "Gratis · " + eur(porra.premio_acierto) + " por acierto" : "Desde " + eur(porra.minimo)) + " · cierra en " + quedan(a.cierre))),
+    h("button", { type: "button", class: "btn small", onclick: () => abrirEvento(t) }, "Jugar"))));
+}
+/* Sobre cerrado de cada evento: un boleto doblado que se rasga al tocarlo. */
+function svgBoleto(t) {
+  const q = t === "quiniela", p = q ? { a: "#ffe3ec", b: "#f6a6bf", c: "#c2185b", ink: "#7a0c36" } : { a: "#ffffff", b: "#e4e6e0", c: "#2b7a58", ink: "#17261f" };
+  const dientes = q ? "" : (() => { let d = ""; for (let i = 0; i <= 14; i++) d += " L" + (146 - i * 10).toFixed(0) + "," + (i % 2 ? 232 : 240); return d; })();
+  const cuerpo = q ? "M6,6 H144 V234 H6Z" : "M6,6 H144 V240" + dientes + " L6,240Z";
+  const barras = [...Array(22)].map((_, i) => '<rect x="' + (22 + i * 5.2) + '" y="190" width="' + (i % 3 ? 2 : 3.4) + '" height="30" fill="' + p.ink + '" opacity=".85"/>').join("");
+  return '<svg viewBox="0 0 150 246" aria-hidden="true"><defs><linearGradient id="bg' + t + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + p.a + '"/><stop offset="1" stop-color="' + p.b + '"/></linearGradient></defs>'
+    + '<g class="sb-body"><path d="' + cuerpo + '" fill="url(#bg' + t + ')" stroke="' + p.ink + '" stroke-width="1.5"/>'
+    + (q ? '<rect x="14" y="52" width="122" height="130" rx="3" fill="none" stroke="' + p.c + '" stroke-width="1.4"/>' + [0, 1, 2, 3].map(i => '<line x1="14" x2="136" y1="' + (84 + i * 25) + '" y2="' + (84 + i * 25) + '" stroke="' + p.c + '" stroke-width="1"/>').join("")
+       + [0, 1, 2].map(i => '<rect x="' + (92 + 0) + '" y="' + (58 + i * 25) + '" width="14" height="14" fill="none" stroke="' + p.c + '" stroke-width="1.4"/><rect x="' + 114 + '" y="' + (58 + i * 25) + '" width="14" height="14" fill="none" stroke="' + p.c + '" stroke-width="1.4"/>').join("") + '<path d="M95 61l8 8M103 61l-8 8" stroke="' + p.c + '" stroke-width="2"/><path d="M117 111l8 8M125 111l-8 8" stroke="' + p.c + '" stroke-width="2"/>'
+       : '<text x="75" y="64" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="' + p.ink + '">BOLETO SIMPLE</text><path d="M16 74H134M16 128H134M16 162H134" stroke="' + p.ink + '" stroke-dasharray="3 3" fill="none"/><text x="20" y="100" font-family="monospace" font-size="9" fill="' + p.ink + '">1  LOCAL</text><text x="20" y="116" font-family="monospace" font-size="9" fill="' + p.ink + '">2  VISITANTE</text><text x="20" y="150" font-family="monospace" font-size="9" fill="' + p.ink + '">IMPORTE ......... €</text>' + barras)
+    + '</g><g class="sb-top"><path d="M6,6 H144 V50 H6Z" fill="' + p.c + '" stroke="' + p.ink + '" stroke-width="1.5"/>'
+    + '<text x="75" y="' + (q ? 36 : 36) + '" text-anchor="middle" font-family="' + (q ? "Archivo,sans-serif" : "monospace") + '" font-size="' + (q ? 19 : 16) + '" font-weight="800" fill="#fff" letter-spacing="' + (q ? 1 : 0.5) + '">' + (q ? "QUINIELA" : "APUESTA") + '</text></g></svg>';
+}
+const ICO_X = '<svg viewBox="0 0 28 28" aria-hidden="true"><path class="x1" d="M5 5l18 18"/><path class="x2" d="M23 5L5 23"/></svg>';
+function abrirEvento(t, sem) {
+  document.querySelectorAll(".ev-vel").forEach(e => e.remove());
+  if (!porra || !porra.actual) { abrirModal("Eventos de la semana", ["Todavía no hay quiniela ni apuesta esta semana. Aparecerán cuando haya partidos disponibles."]); return; }
+  const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const q = t === "quiniela";
+  let verAnt = !!sem, borr = {}, apGan = null, apImp = "", conf = false, ocupado = false, recien = false, intro = null;
+  const cuerpo = h("div", { class: "ev-cuerpo" }), pie = h("div", { class: "sob-pie" });
+  const ev = () => verAnt ? porra.anterior : porra.actual;
+  const eqN = id => { const e = eq.get(id); return e ? e.corto : id; };
+  const cerrar = () => { vel.remove(); document.removeEventListener("keydown", tecla); setTimeout(comprobarPorra, 450); };
+  const tecla = e => { if (e.key === "Escape") cerrar(); };
+  const refrescar = async () => { await Promise.all([cargarPorra(), cargarSaldo()]); renderHead(); if (vista === "ali" || vista === "mer") render(); pinta(); };
+  const hacer = async fn => { if (ocupado) return; ocupado = true; pinta(); try { const r = await fn(); if (r && r.error) { toast(r.error.message || "No se pudo completar"); } else recien = true; } catch (e) { toast(msg(e)); } ocupado = false; await refrescar(); };
+  const sello = (txt, cls) => h("span", { class: "ev-sello " + (cls || "") + (recien ? " nuevo" : ""), "aria-hidden": "true" }, txt);
+  const marcaX = () => { const s = h("span", { class: "ev-x", "aria-hidden": "true" }); s.innerHTML = ICO_X; return s; };
+  const lado = (m, k, sel, accion, extra) => {
+    const id = k === "L" ? m.local : m.visitante, ganó = m.res === k;
+    return h("button", { type: "button", class: "ev-lin" + (sel ? " sel" : "") + (m.res ? (ganó ? " gana" : m.res === "E" ? "" : " pierde") : ""), disabled: !accion, "aria-pressed": String(!!sel), "aria-label": (k === "L" ? "Gana " : "Gana ") + eqN(id), onclick: accion || null },
+      h("span", { class: "ev-num" }, k === "L" ? "1" : "2"), escudo(id), h("span", { class: "ev-nom" }, eqN(id), extra ? h("small", {}, extra) : null), h("span", { class: "ev-caja" }, sel ? marcaX() : null));
+  };
+  const cabecera = (e, tit, sub) => h("div", { class: "bol-cab" }, h("strong", {}, tit), h("span", {}, sub));
+  const infoPart = m => m.res ? (m.gl + " - " + m.gv + (m.res === "E" ? " · empate" : " · final")) : nombreDia(m.fecha);
+
+  /* ----- Quiniela: papel rosa, casillas 1 / 2 y sello ----- */
+  const boletoQ = e => {
+    const lista = e.quiniela, abierta = e.abierta && !e.enviada && !verAnt, premio = porra.premio_acierto;
+    const completa = lista.every(m => borr[m.jornada + m.local]);
+    const filas = lista.map((m, i) => { const k = m.jornada + m.local, mi = e.enviada ? m.pick : borr[k], ac = m.res && m.pick ? m.res === m.pick : null;
+      return h("div", { class: "bq-fila" + (ac === true ? " ok" : ac === false ? " ko" : "") },
+        h("span", { class: "bq-n" }, String(i + 1)),
+        h("div", { class: "bq-par" }, lado(m, "L", mi === "L", abierta ? () => { borr[k] = "L"; conf = false; pinta(); } : null), lado(m, "V", mi === "V", abierta ? () => { borr[k] = "V"; conf = false; pinta(); } : null)),
+        h("span", { class: "bq-info" }, infoPart(m) + (ac === true ? " · ✔ +" + eur(premio) : ac === false ? " · ✘" : "")));
+    });
+    let pieB;
+    if (abierta) pieB = h("p", { class: "bol-nota" }, "Marca el ganador de cada partido. Se envía una sola vez y no se puede cambiar.");
+    else if (e.enviada) pieB = h("p", { class: "bol-nota" }, e.cerrada ? (e.aciertos ? "Has acertado " + e.aciertos + " de " + e.quiniela.length + ": " + eur(e.premio) + " para tu cuenta." : "Esta vez no hubo aciertos.") : "Boleto enviado. El dinero llega cuando haya resultados.");
+    else pieB = h("p", { class: "bol-nota" }, "No enviaste tu quiniela de esta semana.");
+    const sq = e.sala_quiniela && e.sala_quiniela.length ? h("div", { class: "bol-sala" }, h("b", {}, "Aciertos de tu sala"), e.sala_quiniela.map(x => h("span", {}, x.nombre, h("i", {}, String(x.aciertos))))) : null;
+    return h("div", { class: "bol bol-q" + (reducido ? "" : " despliega") },
+      cabecera(e, "LA QUINIELA", wDe(e.semana)), h("div", { class: "bol-sub" }, h("span", {}, "1 = gana el local · 2 = gana el visitante"), h("span", {}, eur(premio) + " por acierto")),
+      h("div", { class: "bq-filas" }, filas), pieB, sq,
+      e.enviada ? sello(e.cerrada ? (e.aciertos ? "+" + eur(e.premio) : "SIN PREMIO") : "SELLADO", e.cerrada && e.aciertos ? "verde" : "") : null);
+  };
+
+  /* ----- Apuesta: recibo de casa de apuestas ----- */
+  const boletoA = e => {
+    const m = e.apuesta; if (!m) return h("div", { class: "bol bol-a" }, cabecera(e, "BOLETO DE APUESTA", wDe(e.semana)), h("p", { class: "bol-nota" }, "Todavía no hay partido para la apuesta de esta semana."));
+    const min = porra.minimo, mia = m.mia, abierta = e.abierta && !mia && !verAnt, saldo = dinero ? dinero.saldo : 0, imp = Math.floor(Number(apImp) || 0);
+    const botes = { L: m.bote_l, V: m.bote_v }, nom = k => eqN(k === "L" ? m.local : m.visitante);
+    const estim = abierta && apGan && imp >= min ? (() => { const mio = botes[apGan] + imp, otro = botes[apGan === "L" ? "V" : "L"]; return otro > 0 ? imp + Math.floor(imp * otro / mio) : imp; })() : null;
+    const aviso = abierta && imp >= min && hayCoste(e.semana) ? (() => { const coste = (mis[e.semana] || []).filter(x => x.rol === "titular").reduce((s, x) => s + costeJug(x.id, e.semana), 0); return saldo - imp - coste < 0 ? "Con esta apuesta no te quedaría dinero para la convocatoria de esta semana (" + eur(coste) + ") y la semana no puntuaría." : null; })() : null;
+    const la = k => lado(m, k, mia ? mia.ganador === k : apGan === k, abierta ? () => { apGan = k; conf = false; pinta(); } : null, botes[k] ? eur(botes[k]) + " en juego" : "sin apuestas");
+    const cuerpoA = [cabecera(e, "BOLETO DE APUESTA", wDe(e.semana)),
+      h("div", { class: "ba-lin" }, h("span", {}, "SIMPLE · " + nombreDia(m.fecha)), h("span", {}, "Nº " + String(1000 + (m.local || "").length * 37 + e.semana * 11))),
+      h("div", { class: "ba-sep" }), h("div", { class: "ba-par" }, la("L"), la("V")), h("div", { class: "ba-sep" })];
+    if (abierta) {
+      const rap = v => h("button", { type: "button", class: "ba-rap", onclick: () => { apImp = String(Math.max(0, Math.min(saldo, (Number(apImp) || 0) + v))); conf = false; pinta(); } }, "+" + eur(v).replace(" €", ""));
+      cuerpoA.push(h("label", { class: "ba-imp", for: "pr-imp" }, h("span", {}, "IMPORTE"), h("span", { class: "ba-in" }, h("input", { id: "pr-imp", type: "number", inputmode: "numeric", min: String(min), step: "500", value: apImp, placeholder: "mín. " + min,
+        oninput: e2 => { apImp = e2.target.value; conf = false; const b = $("#pr-bet"); if (b) b.disabled = !(apGan && Math.floor(Number(apImp)) >= min && Number(apImp) <= saldo); } }), h("b", {}, "€"))),
+        h("div", { class: "ba-raps" }, [1000, 5000, 10000].map(rap)), h("p", { class: "ba-lin sm" }, h("span", {}, "Tu dinero"), h("span", {}, eur(saldo))),
+        h("p", { class: "ba-lin" }, h("span", {}, "COBRO ESTIMADO"), h("b", {}, estim != null ? eur(estim) : "—")),
+        aviso ? h("p", { class: "ba-aviso" }, aviso) : null,
+        h("p", { class: "bol-nota" }, "Se descuenta ahora. Si aciertas recuperas lo tuyo y te repartes lo que pierden los demás de tu sala según lo apostado. Empate o sin rivales: se devuelve."));
+    } else if (mia) {
+      const g = mia.pago != null && mia.pago > mia.importe, dev = mia.pago != null && mia.pago === mia.importe, perd = mia.pago === 0;
+      cuerpoA.push(h("p", { class: "ba-lin" }, h("span", {}, "APOSTADO"), h("b", {}, eur(mia.importe) + " a " + nom(mia.ganador))),
+        h("p", { class: "ba-lin" }, h("span", {}, mia.pago == null ? "COBRO" : g ? "GANADO" : dev ? "DEVUELTO" : "PERDIDO"), h("b", { class: g ? "g" : perd ? "p" : "" }, mia.pago == null ? "pendiente" : g ? "+" + eur(mia.pago - mia.importe) : dev ? eur(mia.importe) : "−" + eur(mia.importe))),
+        h("p", { class: "bol-nota" }, mia.pago == null ? "Ya no se puede cambiar: esperando el resultado." : dev ? "Empate o sin apuestas contrarias: te devuelven el dinero." : ""));
+    } else cuerpoA.push(h("p", { class: "bol-nota" }, "No apostaste esta semana."));
+    if (m.apuestas && m.apuestas.length) cuerpoA.push(h("div", { class: "ba-sep" }), h("div", { class: "bol-sala" }, h("b", {}, "Apuestas de tu sala"), m.apuestas.map(x => h("span", {}, x.nombre + " · " + eur(x.importe) + " a " + nom(x.ganador), h("i", {}, x.pago == null ? "" : x.pago > x.importe ? "+" + eur(x.pago - x.importe) : x.pago === x.importe ? "devuelta" : "perdida")))));
+    cuerpoA.push(h("div", { class: "ba-barras", "aria-hidden": "true" }));
+    if (mia) cuerpoA.push(sello(mia.pago == null ? "APOSTADO" : mia.pago > mia.importe ? "GANADA" : mia.pago === mia.importe ? "DEVUELTA" : "PERDIDA", mia.pago > mia.importe ? "verde" : mia.pago === 0 ? "rojo" : ""));
+    return h("div", { class: "bol bol-a" + (reducido ? "" : " imprime") }, cuerpoA);
+  };
+
+  const botonera = () => {
+    const e = ev(), btns = [];
+    if (!verAnt && q && e.quiniela.length && !e.enviada && e.abierta) { const completa = e.quiniela.every(m => borr[m.jornada + m.local]);
+      btns.push(h("button", { type: "button", class: "btn primary", disabled: !completa || ocupado, onclick: () => { if (!conf) { conf = true; pinta(); return; }
+        hacer(() => sb.rpc("enviar_quiniela", { p_semana: e.semana, p_picks: e.quiniela.map(m => ({ jornada: m.jornada, local: m.local, ganador: borr[m.jornada + m.local] })) })); } },
+        conf ? "¿Seguro? No se podrá cambiar · Enviar" : completa ? "Enviar quiniela" : "Marca los " + e.quiniela.length + " partidos")); }
+    if (!verAnt && !q && e.apuesta && !e.apuesta.mia && e.abierta) { const imp = Math.floor(Number(apImp) || 0), saldo = dinero ? dinero.saldo : 0, min = porra.minimo;
+      btns.push(h("button", { id: "pr-bet", type: "button", class: "btn primary", disabled: ocupado || !(apGan && imp >= min && imp <= saldo), onclick: () => { if (!conf) { conf = true; pinta(); return; } hacer(() => sb.rpc("apostar", { p_semana: e.semana, p_ganador: apGan, p_importe: imp })); } },
+        conf ? "¿Seguro? No se podrá cambiar · Apostar " + eur(imp) : !apGan ? "Elige un equipo" : imp < min ? "Mínimo " + eur(min) : imp > saldo ? "No tienes tanto dinero" : "Apostar " + eur(imp))); }
+    const ant = porra.anterior, hayAnt = ant && (q ? ant.enviada : ant.apuesta && ant.apuesta.mia);
+    if (hayAnt) btns.unshift(h("button", { type: "button", class: "btn", onclick: () => { verAnt = !verAnt; conf = false; recien = false; pinta(); } }, verAnt ? "Esta semana" : "Semana anterior"));
+    btns.push(h("button", { type: "button", class: "btn" + (btns.length ? "" : " primary"), onclick: cerrar }, "Cerrar"));
+    pie.replaceChildren(...btns);
+  };
+  const pinta = () => {
+    const e = ev(); if (!e) { verAnt = false; return pinta(); }
+    const foco = document.activeElement && document.activeElement.id === "pr-imp";
+    const jugable = !verAnt && e.abierta && (q ? e.quiniela.length && !e.enviada : e.apuesta && !e.apuesta.mia);
+    cab.replaceChildren(h("h2", {}, q ? "Quiniela de la semana" : "Apuesta de la semana"),
+      h("p", {}, verAnt ? "Semana anterior · " + wDe(e.semana) : e.abierta ? "Cierra en " + quedan(e.cierre) + " (viernes 00:00)" : "Cerrada: ya no se puede cambiar"));
+    if (jugable && intro !== false) {   // sobre cerrado: se toca y se rasga
+      const el = h("button", { class: "sobre ev-" + (q ? "q" : "a"), type: "button", "aria-label": "Abrir " + (q ? "la quiniela" : "la apuesta") });
+      el.innerHTML = svgBoleto(t);
+      for (let i = 0; i < 5; i++) el.append(h("i", { class: "sb-chispa c" + i, "aria-hidden": "true" }, "✦"));
+      el.append(h("em", { class: "sb-toca" }, "Toca para rellenarla"));
+      el.onclick = () => { el.classList.add("abre"); el.disabled = true; setTimeout(() => { intro = false; pinta(); if (navigator.vibrate) try { navigator.vibrate(20); } catch (x) {} }, reducido ? 0 : 1000); };
+      cuerpo.replaceChildren(h("div", { class: "sob-fila" }, el)); intro = null; pie.replaceChildren(h("button", { type: "button", class: "btn", onclick: cerrar }, "Más tarde"));
+      return;
+    }
+    cuerpo.replaceChildren(q ? boletoQ(e) : boletoA(e)); botonera(); recien = false;
+    if (foco) { const i = $("#pr-imp"); if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (x) {} } }
+  };
+  const cab = h("div", { class: "sob-cab" });
+  const vel = h("div", { class: "sob-vel ev-vel ev-" + (q ? "q" : "a"), role: "dialog", "aria-modal": "true", "aria-label": q ? "Quiniela de la semana" : "Apuesta de la semana" }, cab, cuerpo, pie);
+  document.body.append(vel); document.addEventListener("keydown", tecla); vel.tabIndex = -1; vel.focus({ preventScroll: true });
+  pinta();
 }
 
 /* ---------- Avisos (la campana) ---------- */
@@ -1236,7 +1467,7 @@ function renderHead() {
   const ICO_REG = '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5v-15Z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 8h6M9 12h6"/>';
   const ICO_ADM = '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/>';
   const ICO_SAL = '<path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9"/>';
-  const item = (txt, v, ico) => h("button", { class: "item", type: "button", onclick: () => { if (typeof v === "function") { $("#ajustes").open = false; v(); } else irA(v); } }, svg(ico), h("span", { class: "tx" }, txt), h("span", { class: "chev", "aria-hidden": "true" }, "›"));
+  const item = (txt, v, ico, punto) => h("button", { class: "item", type: "button", onclick: () => { if (typeof v === "function") { $("#ajustes").open = false; v(); } else irA(v); } }, svg(ico), h("span", { class: "tx" }, txt), punto ? h("i", { class: "m-punto", "aria-label": "Pendiente" }) : null, h("span", { class: "chev", "aria-hidden": "true" }, "›"));
   const nombre = sesion && perfil ? perfil.nombre : "Table Tennis Fantasy";
   menu.replaceChildren(...[
     h("div", { class: "m-cab" },
@@ -1246,6 +1477,7 @@ function renderHead() {
     errCarga ? h("p", { class: "sub" }, "Sin conexión con la base de datos") : null,
     h("div", { class: "m-lista" },
       sesion && perfil && perfil.sala_id && !perfil.es_admin ? item("Cómo se juega", () => abrirTutorial(true), ICO_TUT) : null,
+      ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].map(t => item(EV[t].nombre + " de la semana", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
@@ -2394,7 +2626,7 @@ let calSub = "par";
 function vistaCal() {
   const seg = h("div", { class: "segs cal-segs", role: "group", "aria-label": "Calendario" },
     [["par", "Partidos"], ["lig", "Clasificación"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(calSub === k), onclick: () => { calSub = k; render(); } }, t)));
-  return h("div", {}, seg, calSub === "lig" ? vistaLiga() : vistaPar());
+  return h("div", {}, panelPorra(), seg, calSub === "lig" ? vistaLiga() : vistaPar());
 }
 function vistaPar() {
   const js = jornadasJuego(); if (!js.length) return h("div", { class: "panel empty" }, "El calendario aún no está disponible.");
@@ -2629,6 +2861,7 @@ function vistaReg() {
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de la División de Honor cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
+        porra && porra.actual ? h("li", {}, "Quiniela y apuesta de la semana. Quiniela: gratis, una vez por semana, el mismo grupo de partidos para todos; marcas quién gana y cobras " + eur(porra.premio_acierto) + " por acierto. Apuesta: un partido para toda tu sala, apuestas desde " + eur(porra.minimo) + " a quién gana; el dinero sale al momento, los que aciertan recuperan lo suyo y se reparten lo que pierden los demás en proporción a lo apostado. Si hay empate o nadie apuesta al otro equipo, se devuelve. Ambas se cierran el viernes a las 00:00 y no se pueden cambiar.") : null,
         entOk ? h("li", {}, "Cada semana puedes elegir un entrenador, gratis, que da un bonus a tu equipo: " + ENTRENADORES.map(e => e.nombre + " (" + e.corto.charAt(0).toLowerCase() + e.corto.slice(1) + ")").join(", ") + ". Se elige de lunes a viernes a las 00:00, se mantiene las semanas siguientes y solo se puede cambiar una vez por semana.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Desde la " + wDe(D.aj.coste_jornada_inicio) + " pagas cada semana el " + COSTE_PCT() + " % del precio de los jugadores convocados: los 4 titulares siempre y el suplente solo si sustituye a un titular. El banquillo no paga. Se cobra aunque tus jugadores no jueguen ese fin de semana, y solo por los jugadores que ya tenías en tu alineación esa semana. Los titulares se cobran al bloquearse la alineación (viernes 00:00); el suplente, cuando se sabe que sustituye.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Si al bloquearse la alineación tu dinero está en números rojos (ya descontado el coste de esa semana), esa semana no puntúa ni da dinero. El coste de los titulares se paga igualmente, así que tendrás que recuperar dinero vendiendo jugadores.") : null,
