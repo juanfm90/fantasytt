@@ -164,14 +164,14 @@ const quitarDeAbiertas = (uid, pid) => {   // al vender: el servidor fija la pri
 /* ---------- Auth ---------- */
 const listeners = [];
 const sesionObj = id => { const email = Object.keys(db.usuarios).find(e => db.usuarios[e].id === id);
-  return { access_token: "demo." + id, refresh_token: "r", expires_in: 3600, token_type: "bearer", user: { id, email } }; };
+  return { access_token: "demo." + id, refresh_token: "r", expires_in: 3600, token_type: "bearer", user: { id, email, user_metadata: (db.usuarios[email] || {}).meta || {} } }; };
 const emitir = (ev, s) => listeners.forEach(f => { try { f(ev, s); } catch (e) {} });
 const auth = {
   async getSession() { return { data: { session: db.sesion ? sesionObj(db.sesion) : null }, error: null }; },
   onAuthStateChange(f) { listeners.push(f); return { data: { subscription: { unsubscribe() {} } } }; },
-  async signUp({ email, password }) {
+  async signUp({ email, password, options }) {
     if (db.usuarios[email]) return { data: { session: null, user: null }, error: { message: "User already registered" } };
-    const id = uuid(); db.usuarios[email] = { id, pw: password }; db.sesion = id; guardar();
+    const id = uuid(); db.usuarios[email] = { id, pw: password, meta: (options && options.data) || {} }; db.sesion = id; guardar();
     const s = sesionObj(id); emitir("SIGNED_IN", s); return { data: { session: s, user: s.user }, error: null };
   },
   async signInWithPassword({ email, password }) {
