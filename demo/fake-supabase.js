@@ -211,6 +211,7 @@ const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeA
 if (!db.lib) {
   db.lib = {}; db.subastas = []; db.pujas = [];
   jugadores.slice().sort((a, b) => h32(a.id + "demo") - h32(b.id + "demo")).forEach((p, i) => { db.lib[p.id] = Math.floor(i * 10 / jugadores.length) + 1; });
+  { const m = /tanda1=(\d+)/.exec(location.search + location.hash); if (m) jugadores.slice().sort((a, b) => h32(a.id + "demo") - h32(b.id + "demo")).forEach((p, i) => { if (i < +m[1]) db.lib[p.id] = 1; }); }   // prueba: ?tanda1=N libera N jugadores en la tanda 1
   db.plant.forEach(a => { db.lib[a.jugador_id] = 1; });
 }
 const oculto = pid => tAbre(db.lib[pid] || 1) > ahora();
