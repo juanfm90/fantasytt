@@ -975,6 +975,31 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 @keyframes frPlumaFin{to{opacity:0}}
 @keyframes frSello{from{opacity:0;transform:rotate(-12deg) scale(2.4)}to{opacity:.88;transform:rotate(-12deg) scale(1)}}
 @keyframes frGolpe{40%{transform:translateY(5px) scale(.993)}}
+/* Resumen semanal */
+.rs{display:grid;gap:14px}
+.rs-hero{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;padding:18px 14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:radial-gradient(circle at 50% 0%,rgba(255,210,74,.2),rgba(255,210,74,0) 62%),var(--surface)}
+.rs-hero.yo{border-color:rgba(255,200,60,.6);background:radial-gradient(circle at 50% 0%,rgba(255,210,74,.34),rgba(255,140,30,0) 66%),var(--surface)}
+.rs-hero small{font:600 .8rem var(--font);color:var(--muted)}
+.rs-hero>strong{font:800 1.35rem/1.2 var(--font);overflow-wrap:anywhere}
+.rs-corona{color:#ffd24a;filter:drop-shadow(0 3px 6px rgba(0,0,0,.45))}
+.rs-num{display:flex;align-items:baseline;gap:6px;margin:2px 0}
+.rs-num b{font:800 3.2rem/1 var(--font);font-variant-numeric:tabular-nums;color:#ffd24a}
+.rs-num span{font:700 .9rem var(--font);color:var(--muted)}
+.rs-hero.vacio{padding:14px}
+.rs-sec{display:grid;gap:8px}.rs-sec h3{margin:0;font:800 1rem var(--font)}
+.rs-lista,.rs-movs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.rs-fila{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.14));background:rgba(255,255,255,.05);color:inherit;font:inherit;text-align:left}
+button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:rgba(255,138,43,.12)}
+.rs-pos{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line,rgba(255,255,255,.2));font:800 .85rem var(--font)}
+.rs-nm{flex:1;min-width:0;display:grid;font:700 .95rem var(--font);overflow-wrap:anywhere}.rs-nm small,.rs-fila>small{font:600 .74rem var(--font);color:var(--muted)}
+.rs-pt{flex:none;font:800 1rem var(--font);font-variant-numeric:tabular-nums}
+.rs-mov{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);font:500 .9rem/1.35 var(--font)}
+.rs-flecha{flex:none;min-width:44px;text-align:center;font:800 .85rem var(--font);padding:3px 6px;border-radius:999px}
+.rs-mov.sube .rs-flecha{background:rgba(80,220,140,.18);color:#7ff0b0}.rs-mov.baja .rs-flecha{background:rgba(255,110,110,.18);color:#ff9d9d}
+.rs-mov.lider{color:#ffd24a}.rs-mov.lider span{color:var(--text,#fff)}
+.rs-btn{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,200,60,.45);background:linear-gradient(135deg,rgba(255,200,60,.16),rgba(255,140,30,.08));color:inherit;font:inherit;text-align:left;cursor:pointer}
+.rs-btn .ic-s{color:#ffd24a;flex:none}.rs-btn span{flex:1;min-width:0;display:grid}.rs-btn b{font:800 .95rem var(--font)}.rs-btn small{font:500 .76rem var(--font);color:var(--muted)}.rs-btn i{font:700 1.4rem var(--font);color:var(--muted);font-style:normal}
+.rs-btn:focus-visible,.rs-fila:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .cl-hoja{display:grid;gap:10px}
 .cl-aviso{background:rgba(255,140,40,.12);border:1px solid rgba(255,140,40,.4);border-radius:10px;padding:8px 10px}
 .cl-cab{display:flex;align-items:center;gap:12px}.cl-cab b{display:block;font:800 1rem/1.25 var(--font)}.cl-cab small{font:500 .78rem var(--font);color:var(--muted)}
@@ -2884,15 +2909,82 @@ function abrirSobres() {
   textoCab(); pintaPie(); document.body.append(vel);
   vel.tabIndex = -1; vel.focus({ preventScroll: true });
 }
-/* ---------- Resumen de la jornada: se abre una vez, la primera vez que entras tras tener resultados ---------- */
+/* ---------- Resumen semanal de la sala: ganador, podio, quién sube y baja, estrellas y movimientos. Se abre solo una vez por semana y desde el Ranking. ---------- */
 const claveResumen = () => "fantasy-resumen-" + (sesion ? sesion.user.id : "");
-/* Ganador (o ganadores, si empatan) de la semana en la sala: banner del resumen. */
-function ganSemana(ult, yo) {
-  const t = tablaPos(ult), max = t.length ? t[0].tot : 0; if (!(max > 0) || t.length < 2) return null;
-  const gan = t.filter(u => u.tot === max), yoGano = yo && gan.some(u => u.id === yo.id);
-  const nombres = gan.map(u => u.id === (yo && yo.id) ? "tú" : u.nombre);
-  const quien = yoGano ? (gan.length === 1 ? "¡Has ganado la semana!" : "¡Has ganado la semana, empatado con " + gan.filter(u => u.id !== yo.id).map(u => u.nombre).join(" y ") + "!") : "Gana la semana " + nombres.join(" y ") + " con " + max + " puntos";
-  return h("div", { class: "fgan" + (yoGano ? " yo" : "") }, icoH("trophy", 18), h("div", {}, h("strong", {}, quien), yoGano ? h("small", {}, max + " puntos, el mejor resultado de la sala") : null));
+function datosResumen(n) {
+  const js = jugadasCla(), i = js.indexOf(n), prev = i > 0 ? js[i - 1] : null, j = D.jornadas.find(x => x.n === n);
+  const sem = tablaPos(n), tot = tablaPos("tot", n), totPrev = prev != null ? tablaPos("tot", prev) : null;
+  const max = sem.length ? sem[0].tot : 0, ganadores = max > 0 ? sem.filter(u => u.tot === max) : [], segundo = sem.find(u => u.tot < max) || null;
+  const mov = tot.map(u => { const q = totPrev && totPrev.find(x => x.id === u.id); return { u, d: q ? q.pos - u.pos : 0 }; });
+  const sube = mov.filter(x => x.d > 0).sort((x, y) => y.d - x.d || x.u.pos - y.u.pos)[0] || null;
+  const baja = mov.filter(x => x.d < 0).sort((x, y) => x.d - y.d || y.u.pos - x.u.pos)[0] || null;
+  const estrellas = Object.keys(D.res[n] || {}).map(id => ({ id, s: stats(n, id) })).filter(x => x.s && x.s.jug > 0 && pj.get(x.id))
+    .sort((x, y) => y.s.pts - x.s.pts || y.s.gan / y.s.jug - x.s.gan / x.s.jug || y.s.jug - x.s.jug).slice(0, 3);
+  const ini = j ? lunesTs(j) : 0, fin = j ? new Date(j.cierre).getTime() + 4.5 * 864e5 : 0;
+  const movs = (actividad || []).filter(a => ["fichaje", "subasta", "traspaso", "clausula"].includes(a.tipo) && new Date(a.creado).getTime() >= ini && new Date(a.creado).getTime() < fin)
+    .sort((x, y) => y.importe - x.importe).slice(0, 3);
+  return { j, sem, tot, max, ganadores, segundo, sube, baja, lider: tot[0] || null, liderPrev: totPrev ? totPrev[0] : null, estrellas, movs, prev };
+}
+function abrirResumen(n0) {
+  let n = n0, cerrar = null;
+  const yo = sesion.user.id, cuerpo = h("div", { class: "rs" }), reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dueno = pid => plant.includes(pid) ? "Tuyo" : ocupados[pid] ? "De " + ocupados[pid] : "Libre";
+  const sec = (tit, ...kids) => h("section", { class: "rs-sec" }, h("h3", {}, tit), ...kids);
+  const fecha = (t, o) => new Date(t).toLocaleDateString("es-ES", o);
+  const pinta = (anim = true) => {
+    const r = datosResumen(n), js = jugadasCla(), i = js.indexOf(n), j = r.j;
+    const yoGano = r.ganadores.some(u => u.id === yo), nombres = r.ganadores.map(u => u.id === yo ? "Tú" : u.nombre);
+    const rango = j ? fecha(lunesTs(j), { day: "numeric", month: "short" }) + " – " + (j.fin ? fecha(j.fin + "T12:00:00", { day: "numeric", month: "short" }) : "") : "";
+    const hero = r.ganadores.length
+      ? h("div", { class: "rs-hero" + (yoGano ? " yo" : "") },
+          h("span", { class: "rs-corona" }, icoH("crown", 34)),
+          h("small", {}, wDe(n) + (rango ? " · " + rango : "")),
+          h("strong", {}, yoGano ? (r.ganadores.length > 1 ? "Has ganado la semana" : "¡Has ganado la semana!") : nombres.join(" y ")),
+          h("div", { class: "rs-num" }, h("b", { id: "rs-pts" }, reducido || !anim ? String(r.max) : "0"), h("span", {}, "puntos")),
+          h("small", {}, (r.ganadores.length > 1 ? "Empate en cabeza" + (yoGano ? " con " + r.ganadores.filter(u => u.id !== yo).map(u => u.nombre).join(" y ") : "") : r.segundo ? "Saca " + (r.max - r.segundo.tot) + (r.max - r.segundo.tot === 1 ? " punto" : " puntos") + " a " + (r.segundo.id === yo ? "ti" : r.segundo.nombre) : "Sin rivales a la vista") + (DINERO() && r.ganadores.length === 1 ? " · +" + eur(r.ganadores[0].euros) : "")))
+      : h("div", { class: "rs-hero vacio" }, h("small", {}, wDe(n) + (rango ? " · " + rango : "")), h("strong", {}, "Semana sin puntos"), h("small", {}, "Nadie ha sumado esta semana."));
+    // Tu semana
+    const de = r.sem.find(u => u.id === yo), pos = r.tot.find(u => u.id === yo), jugo = (mis[n] || []).length > 0;
+    let mejor = null; if (jugo) { const ef = efectivo(n); mejor = [...ef.tit, ...Object.keys(ef.sustituye)].sort((a, b) => ptsJug(n, b) - ptsJug(n, a))[0]; }
+    const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
+    const dpos = pos && r.prev != null ? (tablaPos("tot", r.prev).find(u => u.id === yo) || { pos: pos.pos }).pos - pos.pos : 0;
+    const tuSem = perfil && perfil.es_admin ? null : sec("Tu semana",
+      enRojo(n) ? h("p", { class: "rep-rojo", role: "status" }, "Tu dinero estaba en números rojos al bloquearse la alineación: no puntuaste ni cobraste. Recupera dinero vendiendo jugadores.") : null,
+      jugo || (de && de.tot) ? h("div", { class: "fdatos" }, dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato((de && de.euros < 0 ? "−" : "+") + eur(Math.abs(de ? de.euros : 0)), "para fichar") : null,
+        pos ? dato(pos.pos + "º" + (dpos ? (dpos > 0 ? " ▲" + dpos : " ▼" + (-dpos)) : ""), "en la sala") : null,
+        mejor && de && de.tot > 0 && ptsJug(n, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "tu mejor · " + ptsJug(n, mejor) + " pts") : null)
+        : h("p", { class: "muted" }, "No tenías alineación esta semana."));
+    // Podio de la semana
+    const podio = r.sem.filter(u => u.tot > 0).slice(0, 3);
+    const secPodio = podio.length ? sec("Podio de la semana", h("ol", { class: "rs-lista" }, podio.map(u => h("li", { class: "rs-fila" + (u.id === yo ? " me" : "") },
+      h("span", { class: "rs-pos" }, String(u.pos)), h("span", { class: "rs-nm" }, u.id === yo ? "Tú" : u.nombre), DINERO() ? h("small", {}, "+" + eur(u.euros)) : null, h("b", { class: "rs-pt" }, u.tot + " pts"))))) : null;
+    // Sube y baja
+    const cl = (x, txt, cls) => x ? h("li", { class: "rs-mov " + cls }, h("span", { class: "rs-flecha", "aria-hidden": "true" }, cls === "sube" ? "▲" + x.d : "▼" + (-x.d)), h("span", {}, h("b", {}, x.u.id === yo ? "Tú" : x.u.nombre), txt + x.u.pos + "º")) : null;
+    const cambioLider = r.lider && r.liderPrev && r.lider.id !== r.liderPrev.id;
+    const secMov = (r.sube || r.baja || r.lider) ? sec("Quién sube y quién baja", h("ul", { class: "rs-movs" },
+      cl(r.sube, " sube hasta el ", "sube"), cl(r.baja, " cae hasta el ", "baja"),
+      r.lider && r.lider.tot > 0 ? h("li", { class: "rs-mov lider" }, icoH("trophy", 16), h("span", {}, cambioLider ? "¡Cambio de líder! " : "", h("b", {}, r.lider.id === yo ? "Tú" : r.lider.nombre), (cambioLider ? " pasa a liderar" : " sigue líder") + " con " + r.lider.tot + " puntos")) : null)) : null;
+    // Jugadores estrella
+    const secEst = r.estrellas.length ? sec("Jugadores estrella", h("ul", { class: "rs-lista" }, r.estrellas.map(x => h("li", {}, h("button", { type: "button", class: "rs-fila est", onclick: () => abrirFicha(x.id) },
+      tileJ(x.id), h("span", { class: "rs-nm" }, h("b", {}, pj.get(x.id).nombre), h("small", {}, nomEq(pj.get(x.id).equipo_id) + " · " + x.s.gan + " de " + x.s.jug + (x.s.jug === 1 ? " partido ganado" : " partidos ganados") + " · " + dueno(x.id))), h("b", { class: "rs-pt" }, x.s.pts + " pts")))))) : null;
+    // Lo más gordo del mercado
+    const secMer = r.movs.length ? sec("Lo más gordo del mercado", h("ul", { class: "act-lista" }, r.movs.map(a => h("li", { class: "act-fila " + a.tipo },
+      h("span", { class: "act-ico", "aria-hidden": "true" }, icoH(ACT_ICO[a.tipo] || "card", 16)), h("span", { class: "act-txt" }, actTexto(a, yo)))))) : null;
+    const nav = h("div", { class: "sem-nav", style: "margin:4px 0 0" },
+      h("button", { class: "btn small", type: "button", disabled: i <= 0, "aria-label": "Semana anterior", onclick: () => { n = js[i - 1]; pinta(); } }, "‹"),
+      h("div", { class: "sem-tit" }, h("strong", {}, wDe(n))),
+      h("button", { class: "btn small", type: "button", disabled: i >= js.length - 1, "aria-label": "Semana siguiente", onclick: () => { n = js[i + 1]; pinta(); } }, "›"));
+    cuerpo.replaceChildren(...[hero, tuSem, secPodio, secMov, secEst, secMer, nav, h("button", { class: "btn primary", type: "button", style: "width:100%;margin-top:6px", onclick: () => { cerrar(); vista = "cla"; claSel = n; render(); } }, "Ver la clasificación")].filter(Boolean));
+    if (anim && cuerpo.parentNode && cuerpo.parentNode.scrollTo) cuerpo.parentNode.scrollTo({ top: 0 });
+    if (anim && !reducido && r.max > 0) {   // el único movimiento: los puntos del ganador suben contando
+      const el = cuerpo.querySelector("#rs-pts"), t0 = performance.now(), dur = 900;
+      const paso = t => { const k = Math.min(1, (t - t0) / dur); if (el.isConnected) { el.textContent = String(Math.round(r.max * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(paso); } };
+      requestAnimationFrame(paso);
+    }
+  };
+  pinta(); cerrar = abrirPanel("Resumen de la semana", cuerpo, { ancho: false });
+  const antes = (actividad || []).length;   // los movimientos del mercado pueden llegar después de abrirse
+  cargarActividad().then(() => { if (cuerpo.isConnected && (actividad || []).length !== antes) pinta(false); });
 }
 function comprobarResumen() {
   if (!sesion || !perfil || !perfil.sala_id || !D.aj) return;
@@ -2902,19 +2994,7 @@ function comprobarResumen() {
   if (visto >= ult) return;
   try { localStorage.setItem(claveResumen(), String(ult)); } catch (e) {}
   if (visto === 0 && !(mis[ult] || []).length) return;   // quien no jugó esa jornada no necesita el resumen
-  const ef = efectivo(ult), yo = tablaPos("tot").find(u => u.id === sesion.user.id), de = tablaPos(ult).find(u => u.id === sesion.user.id);
-  const activos = [...ef.tit, ...Object.keys(ef.sustituye)], mejor = activos.slice().sort((a, b) => ptsJug(ult, b) - ptsJug(ult, a))[0];
-  const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
-  const lider = tablaPos("tot")[0];
-  const cuerpo = h("div", { class: "ficha-cuerpo" },
-    enRojo(ult) ? h("p", { class: "rep-rojo", role: "status" }, "Esta semana tu dinero estaba en números rojos al bloquearse la alineación: no puntuó ni dio dinero. Recupera dinero vendiendo jugadores.") : null,
-    h("div", { class: "fdatos" },
-      dato(String(de ? de.tot : 0), "puntos"), DINERO() ? dato("+" + eur(de ? de.euros : 0), "para fichar") : null,
-      yo ? dato(yo.pos + "º", "en la sala") : null, mejor && ptsJug(ult, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "mejor jugador · " + ptsJug(ult, mejor) + " pts") : null),
-    ganSemana(ult, yo),
-    yo ? h("p", { class: "fdueno" }, (cambioPuesto(yo.id) > 0 ? "Subes " + cambioPuesto(yo.id) + (cambioPuesto(yo.id) === 1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : cambioPuesto(yo.id) < 0 ? "Bajas " + (-cambioPuesto(yo.id)) + (cambioPuesto(yo.id) === -1 ? " puesto" : " puestos") + " respecto a la semana anterior. " : "") + (lider && lider.id !== yo.id ? "Lidera " + lider.nombre + " con " + lider.tot + " puntos." : "Vas líder de tu sala.")) : null,
-    h("button", { class: "btn primary", type: "button", onclick: () => { cerrar(); vista = "cla"; render(); } }, "Ver la clasificación"));
-  const cerrar = abrirPanel("Resumen de la " + wDe(ult), cuerpo, { ancho: false });
+  abrirResumen(ult);
 }
 
 /* ---------- Ficha de jugador ---------- */
@@ -3010,20 +3090,21 @@ function cambioPuesto(uid) {
   return ahora && antes ? antes.pos - ahora.pos : null;
 }
 const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la semana anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la semana anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
-function seccionActividad() {
-  if (!actividad) return null;   // SQL sin aplicar
-  const yo = sesion.user.id;
+const ACT_ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield" };
+/* Frase de un movimiento de la sala (la usan la actividad del Ranking y el resumen semanal). */
+function actTexto(a, yo) {
   const jug = pid => { const p = pj.get(pid); return p ? h("button", { class: "act-jug", type: "button", onclick: () => abrirFicha(pid) }, p.nombre) : h("span", {}, "un jugador"); };
   const quien = (id, nombre) => h("b", { class: id === yo ? "yo" : "" }, id === yo ? "Tú" : nombre || "Alguien");
-  const ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield" };
-  const texto = a => {
-    const imp = h("span", { class: "act-eur" }, eur(a.importe)), tu = a.user_id === yo;
-    if (a.tipo === "fichaje") return [quien(a.user_id, a.nombre), tu ? " fichaste a " : " fichó a ", jug(a.jugador_id), " por ", imp];
-    if (a.tipo === "subasta") return [quien(a.user_id, a.nombre), tu ? " ganaste la subasta de " : " ganó la subasta de ", jug(a.jugador_id), " por ", imp];
-    if (a.tipo === "traspaso") return [quien(a.user_id, a.nombre), tu ? " compraste a " : " compró a ", jug(a.jugador_id), " a ", quien(a.otro_id, a.otro), " por ", imp];
-    if (a.tipo === "clausula") return [quien(a.user_id, a.nombre), tu ? " pagaste la cláusula de " : " pagó la cláusula de ", jug(a.jugador_id), " (", imp, ") a ", quien(a.otro_id, a.otro)];
-    return [quien(a.user_id, a.nombre), tu ? " vendiste a " : " vendió a ", jug(a.jugador_id), " y cobró ".replace("cobró", tu ? "cobraste" : "cobró"), imp];
-  };
+  const imp = h("span", { class: "act-eur" }, eur(a.importe)), tu = a.user_id === yo;
+  if (a.tipo === "fichaje") return [quien(a.user_id, a.nombre), tu ? " fichaste a " : " fichó a ", jug(a.jugador_id), " por ", imp];
+  if (a.tipo === "subasta") return [quien(a.user_id, a.nombre), tu ? " ganaste la subasta de " : " ganó la subasta de ", jug(a.jugador_id), " por ", imp];
+  if (a.tipo === "traspaso") return [quien(a.user_id, a.nombre), tu ? " compraste a " : " compró a ", jug(a.jugador_id), " a ", quien(a.otro_id, a.otro), " por ", imp];
+  if (a.tipo === "clausula") return [quien(a.user_id, a.nombre), tu ? " pagaste la cláusula de " : " pagó la cláusula de ", jug(a.jugador_id), " (", imp, ") a ", quien(a.otro_id, a.otro)];
+  return [quien(a.user_id, a.nombre), tu ? " vendiste a " : " vendió a ", jug(a.jugador_id), tu ? " y cobraste " : " y cobró ", imp];
+}
+function seccionActividad() {
+  if (!actividad) return null;   // SQL sin aplicar
+  const yo = sesion.user.id, ICO = ACT_ICO, texto = a => actTexto(a, yo);
   const visibles = actividad.slice(0, actVis);
   return h("section", { class: "act-sec", "aria-label": "Actividad de la sala" },
     h("h2", { class: "act-tit" }, "Actividad de la sala"),
@@ -3043,6 +3124,8 @@ function vistaCla() {
   const cab = h("div", { class: "rk-cab" }, h("h1", {}, "Ranking"), h("span", {}, (sala ? sala.nombre + " · " : "") + rows.length + (rows.length === 1 ? " presidente" : " presidentes")));
   if (!rows.length) return h("div", {}, cab, h("div", { class: "panel empty" }, "Todavía no hay presidentes en tu sala."));
   const ultima = js.length ? js[js.length - 1] : null, i = js.indexOf(claSel);
+  const btnRes = js.length && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "rs-btn", onclick: () => abrirResumen(claSel !== "tot" ? claSel : ultima) },
+    icoH("trophy", 18), h("span", {}, h("b", {}, "Resumen de la " + wDe(claSel !== "tot" ? claSel : ultima)), h("small", {}, "Ganador, quién sube y baja, estrellas y mercado")), h("i", { "aria-hidden": "true" }, "›")) : null;
   const seg = h("div", { class: "segs", role: "group", "aria-label": "Ranking de" },
     h("button", { type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Temporada"),
     h("button", { type: "button", "aria-pressed": String(claSel !== "tot"), disabled: !js.length, onclick: () => { if (ultima != null) { claSel = ultima; render(); } } }, claSel === "tot" ? "Por semana" : "Semana " + wDe(claSel)));
@@ -3069,7 +3152,7 @@ function vistaCla() {
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
-  return h("div", { class: "rk-wrap" }, cab, seg, semNav, podio, lista, mas, seccionActividad(),
+  return h("div", { class: "rk-wrap" }, cab, btnRes, seg, semNav, podio, lista, mas, seccionActividad(),
     h("p", { class: "rk-nota" }, "Toca un presidente para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
