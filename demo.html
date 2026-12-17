@@ -832,11 +832,17 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 
 /* Eventos semanales: Quiniela y Apuesta */
 .m-punto{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(255,138,43,.25);margin-left:auto;margin-right:6px;flex:none}
-.ev-avisos{display:grid;gap:10px;margin:0 0 14px}.ev-avisos .sob-aviso{margin:0}
-.ev-aviso.quiniela{background:linear-gradient(120deg,rgba(255,120,170,.26),rgba(255,120,170,.07));border-color:rgba(255,150,190,.7)}
-.ev-aviso.apuesta{background:linear-gradient(120deg,rgba(255,255,255,.22),rgba(255,255,255,.06));border-color:rgba(255,255,255,.55)}
-.porra-ico{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--accent-fg)}
-.ev-aviso.quiniela .porra-ico{background:#c2185b;color:#fff}.ev-aviso.apuesta .porra-ico{background:#f7f7f2;color:#17261f}
+.ev-avisos{display:grid;gap:10px;margin:0 0 14px}
+.ev-aviso{display:flex;align-items:center;gap:12px;margin:0;padding:12px 12px 12px 14px;border-radius:16px;background:linear-gradient(110deg,var(--c1),var(--surface) 62%);border:1.5px solid var(--c2);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.ev-aviso.quiniela{--c1:#5a1636;--c2:#ff7fb0;--ic:#ff4f93;--icfg:#fff}
+.ev-aviso.apuesta{--c1:#0f4a37;--c2:#6fe0ae;--ic:#f7f7f2;--icfg:#17261f}
+.ev-aviso>div{flex:1;min-width:0;display:grid;gap:3px}
+.ev-aviso strong{font:800 1rem var(--font);color:#fff}
+.ev-aviso small{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#e3f1ea;font:600 .78rem var(--font)}
+.ev-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid var(--c2);color:#fff;font:700 .7rem var(--font)}
+.ev-aviso .btn{flex:none;background:var(--accent);color:var(--accent-fg);border-color:transparent;font-weight:800;padding-inline:16px}
+.porra-ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--ic);color:var(--icfg);transform:rotate(-6deg);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.porra-ico svg{width:22px;height:22px}
 .ev-vel.ev-q{background:radial-gradient(circle at 50% 14%,rgba(255,110,165,.3),rgba(3,18,14,0) 62%),#0b0a12}
 .ev-vel.ev-a{background:radial-gradient(circle at 50% 14%,rgba(90,220,160,.26),rgba(3,18,14,0) 62%),#04140f}
 .ev-vel .sob-cab h2{color:#fff}.ev-vel.ev-q .sob-cab h2{color:#ffb3cf}.ev-vel.ev-a .sob-cab h2{color:#9ff0c6}
@@ -1290,10 +1296,10 @@ function comprobarPorra() {
 function panelPorra() {
   const p = porraPend(); if (!p.length) return null;
   const a = porra.actual;
-  return h("div", { class: "ev-avisos" }, p.map(t => h("div", { class: "sob-aviso ev-aviso " + t },
-    h("span", { class: "porra-ico", "aria-hidden": "true" }, (() => { const e = h("span", {}); e.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + EV[t].ico + "</svg>"; return e; })()),
-    h("div", {}, h("strong", {}, t === "quiniela" ? "Quiniela de la " + wDe(a.semana) : "Apuesta de la " + wDe(a.semana)),
-      h("small", {}, (t === "quiniela" ? "Gratis · " + eur(porra.premio_acierto) + " por acierto" : "Desde " + eur(porra.minimo)) + " · cierra en " + quedan(a.cierre))),
+  return h("div", { class: "ev-avisos" }, p.map(t => h("div", { class: "ev-aviso " + t },
+    h("span", { class: "porra-ico", "aria-hidden": "true" }, (() => { const e = h("span", {}); e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + EV[t].ico + "</svg>"; return e; })()),
+    h("div", {}, h("strong", {}, (t === "quiniela" ? "Quiniela" : "Apuesta") + " de la " + wDe(a.semana)),
+      h("small", {}, t === "quiniela" ? "Gratis · " + eur(porra.premio_acierto) + " por acierto" : "Desde " + eur(porra.minimo) + " · reparto en tu sala", h("span", { class: "ev-pill" }, "Cierra en " + quedan(a.cierre)))),
     h("button", { type: "button", class: "btn small", onclick: () => abrirEvento(t) }, "Jugar"))));
 }
 /* Sobre cerrado de cada evento: un boleto doblado que se rasga al tocarlo. */
