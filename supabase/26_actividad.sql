@@ -24,6 +24,18 @@ create index if not exists actividad_sala_creado on public.actividad (sala_id, c
 alter table public.actividad enable row level security;
 revoke all on public.actividad from anon, authenticated;   -- solo se lee con actividad_sala()
 
+-- Limpieza: borra lo de más de 60 días, como mucho una vez al día (la primera vez que se apunta algo cada día).
+-- Se acuerda del último día en ajustes ('actividad_limpieza' = días desde 1970); el update bloquea la fila, así que solo un proceso limpia.
+insert into public.ajustes (clave, valor) values ('actividad_limpieza', 0) on conflict (clave) do nothing;
+create or replace function public.limpiar_actividad() returns void
+language plpgsql security definer set search_path = public as $$
+declare hoy integer := current_date - date '1970-01-01';
+begin
+  update ajustes set valor = hoy where clave = 'actividad_limpieza' and valor < hoy;
+  if found then delete from actividad where creado < now() - interval '60 days'; end if;
+end $$;
+revoke all on function public.limpiar_actividad() from public, anon, authenticated;
+
 -- Fichajes (compra directa y subasta ganada). Los traspasos se apuntan al cerrarse la oferta.
 create or replace function public.apuntar_fichaje() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -32,6 +44,7 @@ begin
   if current_setting('fantasy.traspaso', true) = '1' then return new; end if;
   select sala_id, es_admin into sala, adm from perfiles where id = new.user_id;
   if sala is null or coalesce(adm, false) then return new; end if;
+  perform public.limpiar_actividad();
   insert into actividad (sala_id, user_id, tipo, jugador_id, importe)
   values (sala, new.user_id, case when current_setting('fantasy.subasta', true) = '1' then 'subasta' else 'fichaje' end,
           new.jugador_id, new.precio_pagado);
@@ -49,6 +62,7 @@ begin
   if current_setting('fantasy.traspaso', true) = '1' then return old; end if;
   select sala_id, es_admin into sala, adm from perfiles where id = old.user_id;   -- si borran al usuario, ya no existe
   if sala is null or coalesce(adm, false) then return old; end if;
+  perform public.limpiar_actividad();
   insert into actividad (sala_id, user_id, tipo, jugador_id, importe)
   values (sala, old.user_id, 'venta', old.jugador_id, old.precio_pagado / 2);
   return old;
@@ -62,6 +76,7 @@ create or replace function public.apuntar_traspaso() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if new.estado = 'vendida' and old.estado <> 'vendida' and new.comprador is not null then
+    perform public.limpiar_actividad();
     insert into actividad (sala_id, user_id, tipo, jugador_id, importe, otro_id)
     values (new.sala_id, new.comprador, 'traspaso', new.jugador_id, new.precio, new.vendedor);
   end if;
