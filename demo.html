@@ -473,21 +473,35 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 /* ---- Ranking ---- */
 .rk-cab{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 2px 12px}
 .rk-cab h1{font-size:1.6rem;margin:0}.rk-cab span{font:600 .82rem var(--font);color:var(--muted)}
-.podio{display:flex;align-items:flex-end;gap:8px;margin:18px 0 0}
-.pd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;background:none;border:0;padding:0;color:var(--fg);font:inherit;cursor:pointer}
+.podio{position:relative;display:flex;align-items:flex-end;gap:6px;margin:14px 0 0;padding:8px 6px 0;background:radial-gradient(ellipse 60% 90% at 50% 100%,rgba(255,214,90,.36),transparent 70%)}
+.podio::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.45),transparent)}
+.pd{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;background:none;border:0;padding:0;color:var(--fg);font:inherit;cursor:pointer}
+.pd:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:12px}
 .pd.vacio{pointer-events:none}
-.pd-av{display:grid;place-items:center;border-radius:50%;background:#14442F;border:2px solid #C9D4E2;color:var(--fg);font:800 .95rem var(--font);width:52px;height:52px}
-.pd.p1 .pd-av{width:64px;height:64px;font-size:1.1rem;border-color:#FFD24A}.pd.p3 .pd-av{border-color:#E39A5C}
-.pd-nm{max-width:100%;font:800 .88rem/1.2 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pd-nm em{font:700 .7rem var(--font);color:var(--accent);font-style:normal}
-.pd-base{width:100%;box-sizing:border-box;border-radius:12px 12px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:8px;color:#1B2430;background:linear-gradient(180deg,#E8EEF5,#9FB0C6)}
-.pd.p1 .pd-base{background:linear-gradient(180deg,#FFE27A,#E09A00);color:#2A1900}.pd.p3 .pd-base{background:linear-gradient(180deg,#F0B27A,#B3622A);color:#2A1100}
-.pd-base b{font:900 1.6rem/1 var(--font)}.pd-base span{font:800 .92rem/1.3 var(--font);font-variant-numeric:tabular-nums;margin-top:2px}
-.pd.me .pd-av{box-shadow:0 0 0 3px var(--accent)}
-.fila.fr{min-height:60px;border-radius:14px;background:transparent;border:0;border-top:1px solid var(--soft);gap:12px}
-.fila.fr.me{background:var(--ball-soft);border:1.5px solid var(--accent)}
-.fr-pos{flex:none;width:26px;text-align:center;font:800 1rem var(--font);color:var(--muted);font-variant-numeric:tabular-nums}
-.fr-av{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--line);background:#14442F;display:grid;place-items:center;font:800 .9rem var(--font)}
-.fr-nm{flex:1;min-width:0;display:grid}.fr-nm b{font:800 .95rem/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr-nm b small{color:var(--accent);font-weight:700}.fr-nm>small{font:500 .74rem/1.35 var(--font);color:var(--muted)}
+.pd-corona{width:38px;height:27px;margin-bottom:-6px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.45));z-index:1}.pd-corona svg{width:100%;height:100%;display:block}
+.pd-av{position:relative;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 35% 28%,#1f6a4b,#0e3626);border:3px solid #C9D4E2;color:#fff;font:900 1.05rem var(--font);width:62px;height:62px;box-shadow:0 6px 14px rgba(0,0,0,.4)}
+.pd.p1 .pd-av{width:84px;height:84px;font-size:1.5rem;border-color:#FFD24A;box-shadow:0 0 0 4px rgba(255,210,74,.28),0 0 30px rgba(255,200,60,.65),0 8px 18px rgba(0,0,0,.45)}
+.pd.p3 .pd-av{border-color:#E39A5C}
+.pd-medalla{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:25px;height:25px;border-radius:50%;font:900 .82rem var(--font);font-style:normal;color:#1B2430;background:linear-gradient(145deg,#fff,#aebccd);border:2px solid #0b2c20}
+.pd.p1 .pd-medalla{width:30px;height:30px;font-size:.98rem;background:linear-gradient(145deg,#fff1a6,#f0a800);color:#2a1900;right:-2px;bottom:-2px}
+.pd.p3 .pd-medalla{background:linear-gradient(145deg,#ffd9b5,#c9763a);color:#2a1100}
+.pd-nm{max-width:100%;padding:0 2px;font:900 .95rem/1.2 var(--font);color:#fff;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.55);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pd.p1 .pd-nm{font-size:1.08rem}.pd-nm em{font:800 .7rem var(--font);color:var(--accent);font-style:normal;text-shadow:none}
+.pd-base{position:relative;width:100%;box-sizing:border-box;border-radius:14px 14px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#1B2430;background:linear-gradient(180deg,#F4F7FB,#A9B8CC);box-shadow:inset 0 3px 0 rgba(255,255,255,.75),inset 0 -14px 20px rgba(0,0,0,.12)}
+.pd.p1 .pd-base{background:linear-gradient(180deg,#FFEE9A,#F2B01E 58%,#C98400);color:#2A1900}
+.pd.p3 .pd-base{background:linear-gradient(180deg,#F8CFA3,#B8662B);color:#2A1100}
+.pd-base b{font:900 2rem/1 var(--font);font-variant-numeric:tabular-nums}.pd.p1 .pd-base b{font-size:2.7rem}
+.pd-base span{font:800 .72rem/1.2 var(--font);letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.pd.me .pd-av{box-shadow:0 0 0 3px var(--accent),0 6px 14px rgba(0,0,0,.4)}.pd.p1.me .pd-av{box-shadow:0 0 0 3px var(--accent),0 0 30px rgba(255,200,60,.65)}
+.tabla-cla{gap:8px!important;margin-top:14px!important}
+.fila.fr{position:relative;min-height:66px;padding:8px 14px;border-radius:16px;gap:12px;border:1px solid rgba(159,194,179,.3);background:linear-gradient(90deg,rgba(120,225,175,.17) var(--w,0%),transparent 0),rgba(3,26,19,.66);box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.fila.fr:hover{border-color:var(--accent)}.fila.fr:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.fila.fr.me{border:1.5px solid var(--accent);background:linear-gradient(90deg,rgba(255,138,43,.34) var(--w,0%),transparent 0),rgba(3,26,19,.8)}
+.fr-pos{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:900 .95rem var(--font);font-variant-numeric:tabular-nums}
+.fr-av{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid rgba(159,194,179,.55);background:radial-gradient(circle at 35% 28%,#1f6a4b,#0e3626);display:grid;place-items:center;color:#fff;font:800 .92rem var(--font)}
+.fr-nm{flex:1;min-width:0;display:grid;gap:1px}.fr-nm b{font:800 1.04rem/1.25 var(--font);color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fr-nm b small{color:var(--accent);font-weight:800}.fr-nm>small{font:500 .78rem/1.35 var(--font);color:#cfe6dc}
+.fr-pts{flex:none;display:grid;justify-items:end;min-width:46px;line-height:1.05}.fr-pts b{font:900 1.5rem var(--font);color:#fff;font-variant-numeric:tabular-nums}.fr-pts small{font:700 .62rem var(--font);letter-spacing:.08em;text-transform:uppercase;color:#cfe6dc}
+@media (max-width:360px){.pd-av{width:52px;height:52px;font-size:.9rem}.pd.p1 .pd-av{width:70px;height:70px}.fila.fr .fr-av{display:none}}
 .ent-ins{display:inline-grid;place-items:center;flex:0 0 var(--t,44px);width:var(--t,44px);height:var(--t,44px);border-radius:50%;color:#10271f;background:var(--c);background:radial-gradient(circle at 32% 26%,#fff8 0,#fff0 46%),var(--c);box-shadow:0 0 0 2px #0006 inset,0 2px 8px #0005}
 .ent-ins svg{width:68%;height:68%}
 .ent-ins.vacia{background:transparent;color:var(--muted);box-shadow:none;border:2px dashed var(--line)}
@@ -2921,16 +2935,19 @@ function vistaCla() {
     h("button", { class: "btn small", type: "button", disabled: i >= js.length - 1, "aria-label": "Semana siguiente", onclick: () => { claSel = js[i + 1]; render(); } }, "›"));
   const cambios = claSel === "tot" ? new Map(rows.map(u => [u.id, cambioPuesto(u.id)])) : new Map();
   const ir = u => verAli(u.id, u.nombre);
-  /* Podio: 2º, 1º y 3º; el primero más alto. */
-  const pod = (u, h_, cls) => u ? h_ && h("button", { class: "pd " + cls + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => ir(u) },
-    h("span", { class: "pd-av" }, u.nombre.slice(0, 2).toUpperCase()),
+  /* Podio: 2º, 1º y 3º; el primero más alto, con corona y foco de luz. */
+  const corona = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 24L1 7l10 8L20 2l9 13 10-8-2 17z" fill="#FFD24A" stroke="#B87800" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="2.500" r="2.200" fill="#fff4b8"/><circle cx="1.500" cy="7" r="2" fill="#fff4b8"/><circle cx="38.500" cy="7" r="2" fill="#fff4b8"/><path d="M5 24h30" stroke="#B87800" stroke-width="2.600" stroke-linecap="round"/></svg>';
+  const pod = (u, alto, cls) => u ? h("button", { class: "pd " + cls + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => ir(u) },
+    cls === "p1" ? (() => { const c = h("span", { class: "pd-corona" }); c.innerHTML = corona; return c; })() : null,
+    h("span", { class: "pd-av" }, u.nombre.slice(0, 2).toUpperCase(), h("i", { class: "pd-medalla", "aria-hidden": "true" }, String(u.pos))),
     h("span", { class: "pd-nm" }, u.nombre, u.id === yo ? h("em", {}, " Tú") : null),
-    h("span", { class: "pd-base", style: "height:" + h_ + "px" }, h("b", {}, String(u.pos)), h("span", {}, u.tot + " pts"))) : h("span", { class: "pd vacio" });
-  const podio = h("div", { class: "podio" }, pod(rows[1], 104, "p2"), pod(rows[0], 132, "p1"), pod(rows[2], 88, "p3"));
-  const fila = u => h("button", { class: "fila fr" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => ir(u) },
+    h("span", { class: "pd-base", style: "height:" + alto + "px" }, h("b", {}, String(u.tot)), h("span", {}, "puntos"))) : h("span", { class: "pd vacio" });
+  const podio = h("div", { class: "podio" }, pod(rows[1], 118, "p2"), pod(rows[0], 156, "p1"), pod(rows[2], 92, "p3"));
+  const maxPts = Math.max(1, ...rows.map(u => u.tot));
+  const fila = u => h("button", { class: "fila fr" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, style: "--w:" + Math.round(100 * u.tot / maxPts) + "%", onclick: () => ir(u) },
     h("span", { class: "fr-pos" }, String(u.pos)), h("span", { class: "fr-av" }, u.nombre.slice(0, 2).toUpperCase()),
     h("span", { class: "fr-nm" }, h("b", {}, u.nombre, u.id === yo ? h("small", {}, " · Tú") : null), patri[u.id] != null ? h("small", {}, "Patrimonio " + eur(patri[u.id])) : null),
-    chipCambio(cambios.get(u.id)), h("span", { class: "pts" }, String(u.tot)));
+    chipCambio(cambios.get(u.id)), h("span", { class: "fr-pts" }, h("b", {}, String(u.tot)), h("small", {}, "pts")));
   const resto = rows.slice(3), visibles = resto.slice(0, claVis), miIdx = rows.findIndex(u => u.id === yo);
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
