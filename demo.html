@@ -3051,7 +3051,9 @@ function abrirResumen(n0) {
 }
 function comprobarResumen() {
   if (!sesion || !perfil || !perfil.sala_id || !D.aj) return;
-  const js = jugadasCla(); if (!js.length) return;
+  // solo las semanas ya terminadas (desde el lunes siguiente): con resultados parciales el resumen saldría incompleto y no volvería a abrirse
+  const js = jugadasCla().filter(n => { const j = D.jornadas.find(x => x.n === n); return j && Date.now() >= lunesTs(j) + 7 * 864e5; });
+  if (!js.length) return;
   const ult = js[js.length - 1];
   let visto = 0; try { visto = Number(localStorage.getItem(claveResumen())) || 0; } catch (e) {}
   if (visto >= ult) return;
