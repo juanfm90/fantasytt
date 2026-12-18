@@ -781,11 +781,27 @@ async function rpc(fn, a = {}) {
       const hace = m => Date.now() - m * 60000; db.actividad = [];
       const otros = db.plant.filter(r => r.user_id !== "u-pedro" && r.user_id !== "u-admin").slice(0, 5);
       otros.forEach((r, i) => { const p = db.perfiles.find(x => x.id === r.user_id); if (p && p.sala_id === sala) db.actividad.push({ id: i + 1, sala_id: sala, tipo: ["fichaje", "subasta", "fichaje", "venta", "traspaso"][i], user_id: r.user_id, jugador_id: r.jugador_id, importe: r.precio_pagado, otro_id: i === 4 ? "u-pedro" : null, creado: hace([35, 190, 600, 1500, 3100][i]) }); });
+      db.reacciones = [];
+      const otrosU = db.perfiles.filter(p => p.sala_id === sala && !p.es_admin && p.id !== "u-pedro").map(p => p.id);
+      [[0, "🔥", 0], [0, "👏", 1], [1, "😱", 0], [2, "😂", 1]].forEach(([i, e, k]) => { const ac = db.actividad[i], u = ac && otrosU.filter(x => x !== ac.user_id)[k]; if (ac && u) db.reacciones.push({ actividad_id: ac.id, user_id: u, emoji: e }); });
       guardar();
     }
     const nom = id => (db.perfiles.find(x => x.id === id) || {}).nombre;
     return OK(db.actividad.filter(x => x.sala_id === sala).sort((x, y) => y.creado - x.creado).slice(0, Math.min(a.p_limite || 30, 50))
       .map(x => ({ id: x.id, tipo: x.tipo, user_id: x.user_id, nombre: nom(x.user_id), jugador_id: x.jugador_id, importe: x.importe, otro_id: x.otro_id, otro: x.otro_id ? nom(x.otro_id) : null, creado: new Date(x.creado).toISOString() })));
+  }
+  if (fn === "reacciones_sala") {
+    if (!yoId()) return E("Inicia sesión"); const sala = miSala(), ids = new Set((db.actividad || []).filter(x => x.sala_id === sala).map(x => x.id));
+    return OK((db.reacciones || []).filter(r => ids.has(r.actividad_id)).map(r => ({ actividad_id: r.actividad_id, emoji: r.emoji, user_id: r.user_id, nombre: (db.perfiles.find(x => x.id === r.user_id) || {}).nombre })));
+  }
+  if (fn === "reaccionar") {
+    const yo = yoId(); if (!yo) return E("Inicia sesión"); const ac = (db.actividad || []).find(x => x.id === a.p_actividad);
+    if (!ac || ac.sala_id !== miSala()) return E("Ese movimiento ya no está");
+    if (ac.user_id === yo) return E("No puedes reaccionar a tus propios movimientos");
+    db.reacciones = db.reacciones || []; const i = db.reacciones.findIndex(r => r.actividad_id === ac.id && r.user_id === yo);
+    if (i >= 0 && (!a.p_emoji || db.reacciones[i].emoji === a.p_emoji)) { db.reacciones.splice(i, 1); guardar(); return OK(""); }
+    if (i >= 0) db.reacciones[i].emoji = a.p_emoji; else db.reacciones.push({ actividad_id: ac.id, user_id: yo, emoji: a.p_emoji });
+    guardar(); return OK(a.p_emoji);
   }
   if (fn === "patrimonios_sala") {
     if (!yoId()) return E("Inicia sesión");

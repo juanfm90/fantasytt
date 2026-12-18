@@ -527,6 +527,17 @@ button.ent-fila{cursor:pointer}button.ent-fila:hover{border-color:var(--accent)}
 .act-jug:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
 .act-eur{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 .act-hora{font:500 .72rem/1 var(--font);color:var(--muted);white-space:nowrap}
+.reac{grid-column:2 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.reac[hidden]{display:none}
+.reac-chip,.reac-mas,.reac-e{font:600 .78rem/1 var(--font);color:var(--fg);background:var(--soft);border:1px solid var(--line);border-radius:999px;min-height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+span.reac-chip{cursor:default}
+.reac-chip b{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.reac-chip[aria-pressed=true],.reac-e[aria-pressed=true]{border-color:var(--accent);background:rgba(255,138,43,.14)}
+.reac-chip[aria-pressed=true] b{color:var(--accent)}
+.reac-mas{color:var(--muted);padding:0 11px}
+.reac-sel{display:inline-flex;gap:4px;flex-wrap:wrap}
+.reac-e{font-size:1.05rem;padding:0 9px;min-width:36px;justify-content:center}
+.reac-chip:focus-visible,.reac-mas:focus-visible,.reac-e:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .act-vacio{margin:0 2px;font:500 .84rem/1.45 var(--font);color:var(--muted)}
 .rk-nota{margin:12px 2px 0;font:500 .78rem/1.45 var(--font);color:var(--muted)}
 /* ---- Mi equipo: paneles por sexo con su suplente ---- */
@@ -1855,6 +1866,45 @@ async function cargarActividad() {
   const r = await sb.rpc("actividad_sala", { p_limite: 30 });
   if (!r.error && r.data) actividad = r.data;   // si el SQL aún no está aplicado, la sección simplemente no sale
   else actividad = null;
+  if (actividad) await cargarReacciones();
+}
+/* Reacciones con emoticonos en la actividad (supabase/33_reacciones.sql): una por presidente y movimiento, sin texto. */
+const EMOJIS = ["👏", "🔥", "😂", "😱", "💸", "😭"];
+let reacs = {}, reacOk = false, reacAbierta = null;
+async function cargarReacciones() {
+  const r = await sb.rpc("reacciones_sala");
+  reacOk = !r.error && Array.isArray(r.data);   // sin el SQL 33 simplemente no salen
+  reacs = {};
+  if (reacOk) for (const x of r.data) (reacs[x.actividad_id] = reacs[x.actividad_id] || []).push(x);
+}
+function barraReac(a, yo) {
+  const caja = h("div", { class: "reac" });
+  const pinta = () => {
+    const lista = reacs[a.id] || [], mia = (lista.find(x => x.user_id === yo) || {}).emoji, propio = a.user_id === yo;
+    const por = new Map(); for (const x of lista) por.set(x.emoji, (por.get(x.emoji) || []).concat(x));
+    const chips = [...por.entries()].sort((p, q) => q[1].length - p[1].length || EMOJIS.indexOf(p[0]) - EMOJIS.indexOf(q[0])).map(([e, xs]) => {
+      const nombres = xs.map(x => x.user_id === yo ? "Tú" : x.nombre || "Alguien").join(", ");
+      const kids = [h("span", { "aria-hidden": "true" }, e), h("b", {}, String(xs.length))];
+      return propio ? h("span", { class: "reac-chip", title: nombres }, ...kids)
+        : h("button", { type: "button", class: "reac-chip", "aria-pressed": String(mia === e), title: nombres, "aria-label": e + " " + xs.length + (mia === e ? ", quitar tu reacción" : ", reaccionar"), onclick: () => reaccionar(a, e) }, ...kids);
+    });
+    const abierto = reacAbierta === a.id;
+    const mas = propio ? null : h("button", { type: "button", class: "reac-mas", "aria-expanded": String(abierto), "aria-label": abierto ? "Cerrar reacciones" : "Reaccionar", onclick: () => { reacAbierta = abierto ? null : a.id; document.querySelectorAll(".reac").forEach(c => c._pinta && c._pinta()); } }, abierto ? "×" : "☺+");
+    const selector = abierto ? h("span", { class: "reac-sel", role: "group", "aria-label": "Elige una reacción" }, EMOJIS.map(e => h("button", { type: "button", class: "reac-e", "aria-pressed": String(mia === e), "aria-label": e, onclick: () => reaccionar(a, e) }, e))) : null;
+    caja.replaceChildren(...[...chips, mas, selector].filter(Boolean));
+    caja.hidden = !chips.length && !mas;
+  };
+  caja._pinta = pinta; caja._id = a.id; pinta();
+  return caja;
+}
+async function reaccionar(a, emoji) {
+  const yo = sesion.user.id, ant = reacs[a.id] || [], mia = ant.find(x => x.user_id === yo);
+  const nuevo = mia && mia.emoji === emoji ? null : emoji;
+  reacs[a.id] = ant.filter(x => x.user_id !== yo).concat(nuevo ? [{ actividad_id: a.id, emoji: nuevo, user_id: yo, nombre: (perfil && perfil.nombre) || "Tú" }] : []);
+  reacAbierta = null;
+  document.querySelectorAll(".reac").forEach(c => c._pinta && c._pinta());
+  const r = await sb.rpc("reaccionar", { p_actividad: a.id, p_emoji: emoji });
+  if (r.error) { toast(r.error.message || "No se ha podido reaccionar"); await cargarReacciones(); document.querySelectorAll(".reac").forEach(c => c._pinta && c._pinta()); }
 }
 async function cargarAvisos() {
   if (!sesion || !perfil || !perfil.sala_id) { avisos = []; renderAvisos(); return; }
@@ -3174,7 +3224,8 @@ function seccionActividad() {
     visibles.length ? h("ul", { class: "act-lista" }, visibles.map(a => h("li", { class: "act-fila " + a.tipo },
       h("span", { class: "act-ico", "aria-hidden": "true" }, icoH(ICO[a.tipo] || "card", 16)),
       h("span", { class: "act-txt" }, texto(a)),
-      h("time", { class: "act-hora", datetime: a.creado, title: new Date(a.creado).toLocaleString("es-ES") }, hace(a.creado)))))
+      h("time", { class: "act-hora", datetime: a.creado, title: new Date(a.creado).toLocaleString("es-ES") }, hace(a.creado)),
+      reacOk && !(perfil && perfil.es_admin) ? barraReac(a, yo) : null)))
       : h("p", { class: "act-vacio" }, "Todavía no ha pasado nada. Aquí verás los fichajes, las subastas ganadas, los traspasos y las ventas de tu sala."),
     actividad.length > actVis ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { actVis += 8; render(); } }, "Ver más (" + (actividad.length - actVis) + ")") : null);
 }
