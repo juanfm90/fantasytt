@@ -1062,6 +1062,28 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 .ent-resumen{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--surface))}.ent-resumen>span:not(.ent-ins){flex:1;min-width:0;display:grid}.ent-resumen small{font:600 .68rem var(--font);color:var(--muted)}.ent-resumen b{font:800 .9rem var(--font)}
 .ent-pie{position:sticky;bottom:0;padding-top:8px;background:linear-gradient(transparent,var(--bg-modal,var(--surface)) 30%)}
 .ent-pie .btn{width:100%;min-height:46px}
+
+/* ---- Modo Navidad: capa solo decorativa, se activa desde el menú de ajustes (no cambia datos ni funciones) ---- */
+#nv-nieve{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:25}
+#nv-nieve i{position:absolute;top:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);animation:nv-cae var(--d) linear var(--r) infinite}
+@keyframes nv-cae{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--v),52vh,0)}100%{transform:translate3d(0,108vh,0)}}
+.navidad .top{position:sticky}
+.navidad .top::after{content:"";position:absolute;left:0;right:0;top:100%;height:16px;pointer-events:none;z-index:2;
+ background:radial-gradient(circle at 14px 9px,#ff4d4d 0 4px,transparent 4.6px),radial-gradient(circle at 42px 11px,#ffd24d 0 4px,transparent 4.6px),radial-gradient(circle at 70px 9px,#4dd2ff 0 4px,transparent 4.6px),radial-gradient(circle at 98px 11px,#7dff7a 0 4px,transparent 4.6px),
+ linear-gradient(#0a2a22,#0a2a22) 0 3px/100% 2px no-repeat;background-size:112px 16px,112px 16px,112px 16px,112px 16px,100% 16px;background-repeat:repeat-x,repeat-x,repeat-x,repeat-x,no-repeat;filter:drop-shadow(0 0 4px rgba(255,255,255,.35));animation:nv-luz 2.4s ease-in-out infinite alternate}
+@keyframes nv-luz{from{opacity:.62}to{opacity:1}}
+.navidad .brand .ball{position:relative;overflow:visible}
+.navidad .brand .ball::after{content:"";position:absolute;left:-5px;top:-14px;width:30px;height:24px;transform:rotate(-14deg);background:var(--nv-gorro) center/contain no-repeat;pointer-events:none}
+.navidad{--nv-gorro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 32'%3E%3Cpath d='M5 25C7 11 18 3 31 7c-2 6 1 12 6 18z' fill='%23d62828'/%3E%3Crect x='2' y='23' width='37' height='8' rx='4' fill='%23fff'/%3E%3Ccircle cx='32' cy='6' r='4.2' fill='%23fff'/%3E%3C/svg%3E")}
+.pd-gorro{width:46px;height:36px;margin-bottom:-12px;background:var(--nv-gorro) center/contain no-repeat;filter:drop-shadow(0 3px 4px rgba(0,0,0,.4));z-index:1}
+.nv-saludo{margin:0;padding:8px 12px;border-radius:12px;background:rgba(214,40,40,.16);border:1px dashed rgba(255,255,255,.35);font:600 .8rem/1.4 var(--font);color:var(--fg)}
+.nv-rk{display:grid;gap:6px;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(214,40,40,.16);border:1px dashed rgba(255,255,255,.35);font:600 .8rem/1.4 var(--font)}
+.nv-rk b{font-weight:800}
+.item .nv-sw{margin-left:auto;flex:none;width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.22);position:relative;transition:background .2s}
+.item .nv-sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.item[aria-checked=true] .nv-sw{background:#d62828}
+.item[aria-checked=true] .nv-sw::after{transform:translateX(14px)}
+@media (prefers-reduced-motion:reduce){#nv-nieve{display:none}.navidad .top::after{animation:none}.item .nv-sw,.item .nv-sw::after{transition:none}}
 </style>
 </head>
 <body class="sinnav">
@@ -1112,6 +1134,38 @@ const h = (tag, attrs, ...kids) => {
   return el;
 };
 const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
+
+/* ---------- Modo Navidad (solo decoración; el interruptor está en el menú de ajustes) ---------- */
+const NAV_K = "fantasy-navidad";
+let navidad = false; try { navidad = localStorage.getItem(NAV_K) === "1"; } catch (e) {}
+function nvNieve() {
+  let c = document.getElementById("nv-nieve");
+  if (!navidad) { if (c) c.remove(); return; }
+  if (c) return;
+  c = h("div", { id: "nv-nieve", "aria-hidden": "true" });
+  for (let k = 0; k < 34; k++) {
+    const sz = 2.5 + Math.random() * 3.5;
+    c.append(h("i", { style: "--x:" + (Math.random() * 100).toFixed(1) + "%;--s:" + sz.toFixed(1) + "px;--o:" + (0.35 + Math.random() * 0.4).toFixed(2) + ";--d:" + (9 + Math.random() * 10).toFixed(1) + "s;--r:-" + (Math.random() * 18).toFixed(1) + "s;--v:" + (Math.round(Math.random() * 60) - 30) + "px" }));
+  }
+  document.body.append(c);
+}
+function aplicaNavidad() { document.documentElement.classList.toggle("navidad", navidad); nvNieve(); }
+function ponNavidad(v) {
+  navidad = !!v; try { localStorage.setItem(NAV_K, navidad ? "1" : "0"); } catch (e) {}
+  aplicaNavidad(); renderHead(); render();
+  toast(navidad ? "¡Ho, ho, ho! Modo Navidad activado. El turrón corre de tu cuenta." : "Modo Navidad desactivado. Vuelve el trabajo serio.");
+}
+const NV_FRASES = [
+  "Felices fiestas, presidente. Que el turrón no te nuble la alineación.",
+  "Papá Noel no ficha, pero tú sí. Mira el mercado antes de que lleguen los Reyes.",
+  "Este año el roscón se lo lleva quien alinea a tiempo.",
+  "El Grinch quiere tu once ideal. No se lo des.",
+  "Los Reyes Magos traen regalos. El mercado, ofertas con cláusula.",
+  "Cuñado detectado: opina de tu plantilla pero no sabe quién es el capitán.",
+  "Calendario de adviento del presidente: cada día un jugador por revisar.",
+  "Nochebuena, Nochevieja y la jornada: tres citas que no puedes faltar."
+];
+const nvSaludo = () => navidad ? h("p", { class: "nv-saludo" }, NV_FRASES[Math.floor(Date.now() / 864e5) % NV_FRASES.length]) : null;
 const lunesDe = j => { const d = new Date(j.fecha + "T12:00:00"); d.setDate(d.getDate() - 4); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 const sinPuntos = f => { const j = D.jornadas.find(x => x.n === INI()); return !!j && f >= lunesDe(j) && !enFranja(f); };
 const fmtDia = s => new Date(s + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).replace(",", "");
@@ -1952,6 +2006,7 @@ function renderHead() {
     h("div", { class: "m-lista" },
       sesion && perfil && perfil.sala_id && !perfil.es_admin ? item("Cómo se juega", () => abrirTutorial(true), ICO_TUT) : null,
       ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].map(t => item(EV[t].nombre + " de la semana", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
+      h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(navidad), onclick: () => { $("#ajustes").open = false; ponNavidad(!navidad); } }, svg('<path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><path d="M12 18v3"/>'), h("span", { class: "tx" }, "Modo Navidad"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
@@ -2377,6 +2432,7 @@ function entrenador() {
   return h("section", { class: "entr", "aria-label": "Tu equipo" },
     h("div", { class: "quien" }, h("span", { class: "fr-av" }, nom.slice(0, 2).toUpperCase()),
       h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Presidente · Sala " + sala.nombre : "Presidente"))),
+    nvSaludo(),
     h("div", { class: "resumen" },
     DINERO() && dinero ? cel("Dinero", eur(dinero.saldo), "", dinero.saldo < 0 ? "rojo" : "verde") : cel("Plantilla", plant.length + " de " + MAXP()),
     cel("Posición", soyAdmin ? "–" : pos + "º", soyAdmin ? "" : "de " + total), cel("Puntos", String(mios))),
@@ -3243,6 +3299,9 @@ function vistaCla() {
   const seg = h("div", { class: "segs", role: "group", "aria-label": "Ranking de" },
     h("button", { type: "button", "aria-pressed": String(claSel === "tot"), onclick: () => { claSel = "tot"; render(); } }, "Temporada"),
     h("button", { type: "button", "aria-pressed": String(claSel !== "tot"), disabled: !js.length, onclick: () => { if (ultima != null) { claSel = ultima; render(); } } }, claSel === "tot" ? "Por semana" : "Semana " + wDe(claSel)));
+  const nvRk = navidad && rows.length >= 3 ? h("p", { class: "nv-rk" },
+    h("span", {}, "🎅 Papá Noel de la sala: ", h("b", {}, rows[0].nombre), " (reparte puntos a manos llenas)"),
+    h("span", {}, "🎄 El Grinch de la sala: ", h("b", {}, rows[rows.length - 1].nombre), " (aún quedan regalos por repartir)")) : null;
   const semNav = claSel === "tot" ? null : h("div", { class: "sem-nav", style: "margin:0 0 10px" },
     h("button", { class: "btn small", type: "button", disabled: i <= 0, "aria-label": "Semana anterior", onclick: () => { claSel = js[i - 1]; render(); } }, "‹"),
     h("div", { class: "sem-tit" }, h("strong", {}, wDe(claSel))),
@@ -3252,7 +3311,7 @@ function vistaCla() {
   /* Podio: 2º, 1º y 3º; el primero más alto, con corona y foco de luz. */
   const corona = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 24L1 7l10 8L20 2l9 13 10-8-2 17z" fill="#FFD24A" stroke="#B87800" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="2.500" r="2.200" fill="#fff4b8"/><circle cx="1.500" cy="7" r="2" fill="#fff4b8"/><circle cx="38.500" cy="7" r="2" fill="#fff4b8"/><path d="M5 24h30" stroke="#B87800" stroke-width="2.600" stroke-linecap="round"/></svg>';
   const pod = (u, alto, cls) => u ? h("button", { class: "pd " + cls + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => ir(u) },
-    cls === "p1" ? (() => { const c = h("span", { class: "pd-corona" }); c.innerHTML = corona; return c; })() : null,
+    cls === "p1" ? (navidad ? h("span", { class: "pd-gorro", "aria-hidden": "true" }) : (() => { const c = h("span", { class: "pd-corona" }); c.innerHTML = corona; return c; })()) : null,
     h("span", { class: "pd-av" }, u.nombre.slice(0, 2).toUpperCase(), h("i", { class: "pd-medalla", "aria-hidden": "true" }, String(u.pos))),
     h("span", { class: "pd-nm" }, u.nombre, u.id === yo ? h("em", {}, " Tú") : null),
     h("span", { class: "pd-base", style: "height:" + alto + "px" }, h("b", {}, String(u.tot)), h("span", {}, "puntos"))) : h("span", { class: "pd vacio" });
@@ -3266,7 +3325,7 @@ function vistaCla() {
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
-  return h("div", { class: "rk-wrap" }, cab, btnRes, seg, semNav, podio, lista, mas, seccionActividad(),
+  return h("div", { class: "rk-wrap" }, cab, nvRk, btnRes, seg, semNav, podio, lista, mas, seccionActividad(),
     h("p", { class: "rk-nota" }, "Toca un presidente para ver su alineación en las semanas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última semana." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
@@ -3567,6 +3626,7 @@ async function alCambiarSesion(s) {
   await unirsePendiente();
   render();
 }
+aplicaNavidad();
 (async () => {
   render();
   try { await cargarPublico(); }
