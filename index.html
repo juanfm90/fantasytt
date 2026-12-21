@@ -1699,6 +1699,8 @@ function evPend(t) {
   const a = porra && porra.actual; if (!a || !a.abierta) return false;
   return t === "quiniela" ? a.quiniela.length > 0 && !a.enviada : !!a.apuesta && !a.apuesta.mia;
 }
+/* ¿Hay algo que jugar esta semana? Sin partidos (parón de Navidad, etc.) la quiniela llega vacía y la apuesta sin partido: no se muestran. */
+const hayEv = t => { const a = porra && porra.actual; return !!a && (t === "quiniela" ? a.quiniela.length > 0 : !!a.apuesta); };
 const porraPend = () => ["quiniela", "apuesta"].filter(evPend);
 /* Se abren solos, uno detrás de otro, la primera vez de cada semana; se esperan los demás avisos. */
 function comprobarPorra() {
@@ -1736,7 +1738,7 @@ function svgBoleto(t) {
 const ICO_X = '<svg viewBox="0 0 28 28" aria-hidden="true"><path class="x1" d="M5 5l18 18"/><path class="x2" d="M23 5L5 23"/></svg>';
 function abrirEvento(t, sem) {
   document.querySelectorAll(".ev-vel").forEach(e => e.remove());
-  if (!porra || !porra.actual) { abrirModal("Eventos de la semana", ["Todavía no hay quiniela ni apuesta esta semana. Aparecerán cuando haya partidos disponibles."]); return; }
+  if (!porra || !porra.actual || (!sem && !hayEv(t))) { abrirModal("Eventos de la semana", ["Esta semana no hay quiniela ni apuesta porque no hay partidos. Volverán cuando haya partidos disponibles."]); return; }
   const reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const q = t === "quiniela";
   let verAnt = !!sem, borr = {}, apGan = null, apImp = "", conf = false, ocupado = false, recien = false, intro = null, animaBol = true, ultimo = null;   // animaBol: el boleto solo se despliega la primera vez; ultimo: la casilla recién marcada
@@ -2005,7 +2007,7 @@ function renderHead() {
     errCarga ? h("p", { class: "sub" }, "Sin conexión con la base de datos") : null,
     h("div", { class: "m-lista" },
       sesion && perfil && perfil.sala_id && !perfil.es_admin ? item("Cómo se juega", () => abrirTutorial(true), ICO_TUT) : null,
-      ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].map(t => item(EV[t].nombre + " de la semana", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
+      ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].filter(hayEv).map(t => item(EV[t].nombre + " de la semana", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
       h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(navidad), onclick: () => { $("#ajustes").open = false; ponNavidad(!navidad); } }, svg('<path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><path d="M12 18v3"/>'), h("span", { class: "tx" }, "Modo Navidad"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
@@ -3573,7 +3575,7 @@ function vistaReg() {
         DINERO() && patOk ? h("li", {}, "Cada semana puedes firmar con un patrocinador, gratis, desde la tarjeta de arriba del Equipo: Banco Ibérico (" + eur(D.aj.pat_banco) + " fijos), Sportline (" + eur(D.aj.pat_sportline) + " por victoria), Mutua Aegis (" + eur(D.aj.pat_aegis) + " por derrota), Supermercados Alcor (" + eur(D.aj.pat_alcor) + " por jugador de Honor que juegue) o Inmobiliaria Valdés (" + fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares). Un único cambio por semana, hasta el viernes a las 00:00. Solo cobras con alineación puesta." ) : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En la División de Honor cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
-        porra && porra.actual ? h("li", {}, "Quiniela y apuesta de la semana. Quiniela: gratis, una vez por semana, el mismo grupo de partidos para todos; marcas quién gana y cobras " + eur(porra.premio_acierto) + " por acierto. Apuesta: un partido para toda tu sala, apuestas desde " + eur(porra.minimo) + " a quién gana; el dinero sale al momento, los que aciertan recuperan lo suyo y se reparten lo que pierden los demás en proporción a lo apostado. Si hay empate o nadie apuesta al otro equipo, se devuelve. Ambas se cierran el viernes a las 00:00 y no se pueden cambiar.") : null,
+        hayEv("quiniela") || hayEv("apuesta") ? h("li", {}, "Quiniela y apuesta de la semana. Quiniela: gratis, una vez por semana, el mismo grupo de partidos para todos; marcas quién gana y cobras " + eur(porra.premio_acierto) + " por acierto. Apuesta: un partido para toda tu sala, apuestas desde " + eur(porra.minimo) + " a quién gana; el dinero sale al momento, los que aciertan recuperan lo suyo y se reparten lo que pierden los demás en proporción a lo apostado. Si hay empate o nadie apuesta al otro equipo, se devuelve. Ambas se cierran el viernes a las 00:00 y no se pueden cambiar.") : null,
         entOk ? h("li", {}, "Cada semana puedes elegir un entrenador, gratis, que da un bonus a tu equipo: " + ENTRENADORES.map(e => e.nombre + " (" + e.corto.charAt(0).toLowerCase() + e.corto.slice(1) + ")").join(", ") + ". Se elige de lunes a viernes a las 00:00, se mantiene las semanas siguientes y solo se puede cambiar una vez por semana.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Desde la " + wDe(D.aj.coste_jornada_inicio) + " pagas cada semana el " + COSTE_PCT() + " % del precio de los jugadores convocados: los 4 titulares siempre y el suplente solo si sustituye a un titular. El banquillo no paga. Se cobra aunque tus jugadores no jueguen ese fin de semana, y solo por los jugadores que ya tenías en tu alineación esa semana. Los titulares se cobran al bloquearse la alineación (viernes 00:00); el suplente, cuando se sabe que sustituye.") : null,
         hayCoste(D.aj.coste_jornada_inicio) ? h("li", {}, "Si al bloquearse la alineación tu dinero está en números rojos (ya descontado el coste de esa semana), esa semana no puntúa ni da dinero. El coste de los titulares se paga igualmente, así que tendrás que recuperar dinero vendiendo jugadores.") : null,
