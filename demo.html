@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Table Tennis Fantasy (demo)</title>
-<meta name="description" content="Juego de fantasía con los jugadores reales del tenis de mesa español: ficha, elige tu alineación y compite con tus amigos.">
+<meta name="description" content="Juego de fantasía con los jugadores reales de la Pro A y la Pro B francesas de tenis de mesa: ficha, elige tu alineación y compite con tus amigos.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Table Tennis Fantasy">
-<meta property="og:title" content="Table Tennis Fantasy · el fantasy del tenis de mesa español">
+<meta property="og:title" content="Table Tennis Fantasy · el fantasy del tenis de mesa francés">
 <meta property="og:description" content="Ficha jugadores reales de la Pro A y la Pro B francesas de tenis de mesa, elige tu alineación cada jornada y compite con tus amigos.">
-<meta property="og:image" content="https://juanfm90.github.io/ttfantasy/og.jpg">
+<meta property="og:image" content="https://juanfm90.github.io/fantasytt/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:url" content="https://juanfm90.github.io/ttfantasy/">
+<meta property="og:url" content="https://juanfm90.github.io/fantasytt/">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1138,7 +1138,7 @@ const h = (tag, attrs, ...kids) => {
 const toast = m => { const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 4000); };
 
 /* ---------- Modo Navidad (solo decoración; el interruptor está en el menú de ajustes) ---------- */
-const NAV_K = "fantasy-navidad";
+const NAV_K = "fantasyfr-navidad";
 let navidad = false; try { navidad = localStorage.getItem(NAV_K) === "1"; } catch (e) {}
 function nvNieve() {
   let c = document.getElementById("nv-nieve");
@@ -1403,7 +1403,7 @@ const iconoRacha = pid => {
 };
 
 /* ---------- Invitación por enlace (#sala=codigo) ---------- */
-const PEND = "fantasy-sala-pendiente";
+const PEND = "fantasyfr-sala-pendiente";
 const getPend = () => { try { return localStorage.getItem(PEND) || ""; } catch (e) { return ""; } };
 const setPend = c => { try { c ? localStorage.setItem(PEND, c) : localStorage.removeItem(PEND); } catch (e) {} };
 (() => {
@@ -2045,7 +2045,7 @@ function panelAuth() {
     btn.disabled = true;
     try {
       if (modoAuth === "crear") {
-        localStorage.setItem("fantasy-nombre-pendiente", n);
+        localStorage.setItem("fantasyfr-nombre-pendiente", n);
         const { data, error } = await sb.auth.signUp({ email: e, password: p, options: { data: { nombre: n, sala: getPend() || undefined } } });   // el nombre y la sala viajan con la cuenta: valen aunque confirmes el correo en otro navegador
         if (error) throw error;
         if (!data.session) { err.textContent = ""; toast("Revisa tu correo para confirmar la cuenta y luego entra."); modoAuth = "entrar"; render(); }
@@ -2063,13 +2063,13 @@ function panelAuth() {
     h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "entrar"), onclick: () => { modoAuth = "entrar"; errAuth = ""; render(); } }, "Entrar"),
     h("button", { class: "btn", type: "button", "aria-pressed": String(modoAuth === "crear"), onclick: () => { modoAuth = "crear"; errAuth = ""; render(); } }, "Crear cuenta"));
   return h("div", { class: "portada-in" },
-    heroPortada("Ficha a los jugadores reales del tenis de mesa español y compite con tu sala."),
+    heroPortada("Ficha a los jugadores reales del tenis de mesa francés y compite con tu sala."),
     h("div", { class: "panel auth" },
       salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form),
     h("button", { class: "link-reglas", type: "button", onclick: () => irA("reg") }, "Ver las reglas del juego"));
 }
 function panelPerfil() {
-  let ini = ""; try { ini = localStorage.getItem("fantasy-nombre-pendiente") || ""; } catch (e) {}
+  let ini = ""; try { ini = localStorage.getItem("fantasyfr-nombre-pendiente") || ""; } catch (e) {}
   if (!ini) ini = metaCuenta().nombre || "";
   const nom = h("input", { id: "nm2", type: "text", maxlength: "24", value: ini, placeholder: "Como te verán los demás" });
   const err = h("p", { class: "err", role: "alert" });
@@ -2078,7 +2078,7 @@ function panelPerfil() {
     if (n.length < 2 || n.length > 24) { err.textContent = "El nombre debe tener entre 2 y 24 caracteres."; return; }
     const { error } = await sb.from("perfiles").insert({ id: sesion.user.id, nombre: n });
     if (error) { err.textContent = msg(error); return; }
-    try { localStorage.removeItem("fantasy-nombre-pendiente"); } catch (e) {}
+    try { localStorage.removeItem("fantasyfr-nombre-pendiente"); } catch (e) {}
     perfil = { id: sesion.user.id, nombre: n, sala_id: null, es_admin: false };
     await unirsePendiente(); render();
   };
@@ -3615,11 +3615,11 @@ async function alCambiarSesion(s) {
   try { await cargarPrivado(); errCarga = null; } catch (e) { errCarga = "No se pudieron leer tus datos: " + msg(e); }
   // Si acaba de registrarse y el nombre quedó pendiente, crea el perfil sin volver a preguntar.
   if (sesion && perfilCargado && !perfil) {
-    let n = ""; try { n = (localStorage.getItem("fantasy-nombre-pendiente") || "").trim(); } catch (e) {}
+    let n = ""; try { n = (localStorage.getItem("fantasyfr-nombre-pendiente") || "").trim(); } catch (e) {}
     if (!n) n = String(metaCuenta().nombre || "").trim();
     if (n.length >= 2 && n.length <= 24) {
       const { error } = await sb.from("perfiles").insert({ id: sesion.user.id, nombre: n });
-      if (!error) { perfil = { id: sesion.user.id, nombre: n }; try { localStorage.removeItem("fantasy-nombre-pendiente"); } catch (e) {} }
+      if (!error) { perfil = { id: sesion.user.id, nombre: n }; try { localStorage.removeItem("fantasyfr-nombre-pendiente"); } catch (e) {} }
     }
   }
   await unirsePendiente();
