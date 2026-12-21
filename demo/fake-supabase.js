@@ -717,6 +717,7 @@ async function rpc(fn, a = {}) {
     if (!yoId()) return E("Inicia sesión"); if (!miSala() || esAdmin()) return OK(null);
     const act = [...jornadas].reverse().find(j => j.n >= AJ.porra_jornada_inicio && Date.now() >= inicioSem(j.n));
     if (!act) return OK(null);
+    if (/sinpartidos=1/.test(location.search + location.hash)) { const v = porraJson(act.n, yoId()); v.quiniela = []; v.apuesta = null; return OK({ minimo: AJ.apuesta_minima, premio_acierto: AJ.quiniela_premio, actual: v, anterior: null }); }   // solo para probar: semana sin partidos
     return OK({ minimo: AJ.apuesta_minima, premio_acierto: AJ.quiniela_premio, actual: porraJson(act.n, yoId()), anterior: act.n - 1 >= AJ.porra_jornada_inicio ? porraJson(act.n - 1, yoId()) : null });
   }
   if (fn === "enviar_quiniela") {
