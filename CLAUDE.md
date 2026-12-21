@@ -24,6 +24,14 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **App Android**: repo `juanfm90/ttfantasy-android` (Capacitor, carga la web; los cambios web llegan sin recompilar).
 - Tests SQL: PostgreSQL 16 local con el esquema real, auth simulada con `set_config('request.jwt.claim.sub', ...)`.
 
+## Liga francesa en este repo (manda sobre lo que se dice de la española)
+- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`.
+- **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
+- **Divisiones**: `equipos.categoria` 'S' = Pro A, 'H' = Pro B (mitad de precio y dinero); `liga` = sexo; `competicion` = 'FR'. Todavía nada filtra por competición.
+- **Calendario**: se edita en `datos/generar_francia.py`, que genera `francia.json`, `francia.js` (demo) y `fr_2_calendario.sql`. Fuente: `fftt.com/pro/<proam|proad|probm|probd>/calendrier`.
+- La web detecta la liga por los datos (`FR()`, `conAbre()`, `nomCat()`). La demo usa equipos y calendario franceses con jugadores INVENTADOS.
+- `scripts/actualizar_resultados.py` y su workflow siguen siendo los españoles: no sirven para Francia.
+
 ## Mecánicas del juego
 - Jornadas semanales: alineación editable lunes 00:00 → viernes 00:00 (Madrid, `jornadas.cierre`); `jornadas.fin` = último día de partidos. Alineaciones rivales visibles al cerrar.
 - Economía: precio `round(8000*exp(0.027*v)/100)*100`; dinero inicial 100.000 €; 1.000 € por punto; venta al banco al 50 %; coste de convocatoria semanal 1 %. Cláusulas y ofertas entre presidentes, duelo semanal de presidentes, reacciones con emoticonos en la actividad de la sala, Quiniela (gratis) y Apuesta (bote en la sala) semanales (se ocultan si no hay partidos), resumen semanal, Modo Navidad (decorativo, activable).
