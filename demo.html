@@ -1116,6 +1116,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 <div class="toast" id="toast" hidden></div>
 
 <script src="datos/francia.js"></script>
+<script src="datos/jugadores_fr.js"></script>
 <script src="demo/fake-supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -1258,25 +1259,9 @@ const cerrada = j => Date.now() >= new Date(j.cierre).getTime();
 const stats = (n, pid) => { const r = (D.res[n] || {})[pid]; return r ? { jug: r[0], gan: r[1], pts: r[1] * PV(), jugAp: r[3] || 0, ganAp: r[4] || 0 } : null; };
 const ptsDesdeInicio = pid => { let t = 0; for (const j of jornadasJuego()) { const s = stats(j.n, pid); if (s) t += s.pts; } return t; };
 const ptsTemporada = pid => { let jug = 0, gan = 0; for (const j of D.jornadas) { const s = stats(j.n, pid); if (s) { jug += s.jug + s.jugAp; gan += s.gan + s.ganAp; } } return { jug, gan, pts: ptsDesdeInicio(pid) }; };
-/* Valoración 0-100: % de victorias de toda la liga, suavizado con K partidos "medios" para que 1 o 2 partidos no disparen la nota,
-   y escalado entre el peor (0) y el mejor (100) jugador de la liga. Servirá de base para el precio. */
-const K_VAL = 8;
-let valCache = null, valRef = null;
-function valoraciones() {
-  if (valCache && valRef === D.res && valCache.n === D.jugadores.length) return valCache.m;
-  const st = D.jugadores.map(p => [p.id, ptsTemporada(p.id), catDe(p.equipo_id)]), m = new Map();
-  for (const cat of ["S", "H"]) {   // cada categoría tiene su propia escala de 0 a 100
-    const g = st.filter(x => x[2] === cat); if (!g.length) continue;
-    const tj = g.reduce((a, [, s]) => a + s.jug, 0), tg = g.reduce((a, [, s]) => a + s.gan, 0), mu = tj ? tg / tj : 0.5;
-    const raw = g.map(([id, s]) => [id, (s.gan + K_VAL * mu) / (s.jug + K_VAL)]);
-    const lo = Math.min(...raw.map(r => r[1])), hi = Math.max(...raw.map(r => r[1]));
-    for (const [id, r] of raw) m.set(id, hi > lo ? Math.round(100 * (r - lo) / (hi - lo)) : 50);
-  }
-  valCache = { m, n: D.jugadores.length }; valRef = D.res;
-  return m;
-}
-/* La valoración es fija: se guarda en jugadores.valoracion (supabase/11_valoracion.sql). Solo si falta se usa el cálculo en vivo. */
-const valDe = pid => { const p = pj.get(pid); if (p && p.valoracion != null) return p.valoracion; const v = valoraciones().get(pid); return v == null ? 0 : v; };
+/* Valoración 0-100: sale siempre de los puntos FFTT del jugador (escala fija por sexo). La calcula la base de datos: supabase/fr_3_puntos_fftt.sql. */
+const valDe = pid => { const p = pj.get(pid); return p && p.valoracion != null ? p.valoracion : 0; };
+const fftt = pid => { const p = pj.get(pid); return p && p.puntos_fftt != null ? p.puntos_fftt.toLocaleString("es-ES", { useGrouping: "always" }) + (p.fftt_provisional ? "*" : "") : "–"; };
 /* Dinero: el precio sale de la valoración (fija). Si el SQL de dinero aún no está aplicado, no se muestra nada de dinero. */
 const DINERO = () => D.aj.dinero_inicial != null;
 const precioDe = v => Math.round(D.aj.precio_base * Math.exp(D.aj.precio_pendiente / 1000 * v) / 100) * 100;
@@ -1444,7 +1429,7 @@ async function leerTodo(tabla, cols, orden) {
 async function cargarPublico() {
   let [a, b, c, d, e, f] = await Promise.all([
     sb.from("equipos").select("*"),
-    leerTodo("jugadores", "id,nombre,equipo_id,valoracion", ["nombre", "id"]),
+    leerTodo("jugadores", "id,nombre,equipo_id,valoracion,puntos_fftt,fftt_provisional", ["nombre", "id"]),
     sb.from("jornadas").select("*").order("n"),
     leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha,jug_ap,gan_ap", ["jornada", "jugador_id"]),
     sb.from("ajustes").select("clave,valor"),
@@ -2353,7 +2338,7 @@ function carta(id, o = {}) {
   return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : ""), "data-nivel": niv, "data-pid": String(id) },
     h("div", { class: "c-top" }, h("span", { class: "c-liga", title: nomCat(p ? catDe(p.equipo_id) : "S") }, etqCat(p ? catDe(p.equipo_id) : "S")), h("span", { class: "cat" }, sx === "F" ? "FEM" : "MASC")),
     o.menu || null,
-    h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] }, String(v)), forma), p ? escudo(p.equipo_id, true) : null),
+    h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v)), forma), p ? escudo(p.equipo_id, true) : null),
     h("div", { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
@@ -2794,7 +2779,7 @@ function vistaMer() {
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
     panelSobres(),
     panelSubastas(lleno), panelNegociaciones(), panelOfertas(lleno),
-    seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio sube con la valoración." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
+    seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
       info, h("div", { class: "mer-busca" }, inp, bFil), lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
@@ -3188,8 +3173,9 @@ function abrirFicha(pid) {
   const cuerpo = h("div", { class: "ficha-cuerpo" },
     h("div", { class: "ficha-id" }, escudo(p.equipo_id, true), h("div", {}, h("strong", {}, nomEq(p.equipo_id)), h("small", {}, (sexoDe(pid) === "F" ? "Femenino" : "Masculino") + " · " + nomCat(hon ? "H" : "S")))),
     h("div", { class: "fdatos" },
-      dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,
+      dato(fftt(pid), "Puntos FFTT"), dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,
       dato(t.jug ? Math.round(100 * t.gan / t.jug) + " %" : "–", "Victorias"), dato(String(t.pts), "Puntos de juego")),
+    p.fftt_provisional ? h("p", { class: "muted", style: "margin:0 0 8px" }, "* Puntos FFTT provisionales, estimados por su puesto en la clasificación francesa.") : null,
     h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala." + (clOk && clausulas[pid] ? " Su cláusula es de " + eur(clausulas[pid].clausula) + "." : "")) : "Está libre en tu sala."),
     dueno && dueno !== "Tú" && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirNegociar(pid); } }, "Negociar por él") : null,
     dueno === "Tú" && DINERO() && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirBlindar(pid); } }, "Blindar · cláusula " + eur(clausulas[pid].clausula)) : null,
@@ -3496,7 +3482,7 @@ function vistaJug() {
   filtrar();
   return h("div", { class: "panel" }, h("button", { class: "btn small", type: "button", style: "margin:0 0 10px", onclick: () => irA("mer") }, "‹ Volver al mercado"), h("div", { class: "row", style: "justify-content:space-between" }, h("h2", {}, "Jugadores"), sel),
     h("div", { class: "buscador" }, buscar, cuenta), soloMios, h("div", { class: "tw" }, t),
-    h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los resultados de toda la liga (% de victorias ajustado por partidos jugados). PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la " + wDe(INI()) + "."));
+    h("p", { class: "muted", style: "margin:10px 0 0" }, "Val: valoración de 0 a 100 según los puntos FFTT de cada jugador. PJ y PG: partidos individuales jugados y ganados en toda la temporada. Los puntos cuentan solo desde la " + wDe(INI()) + "."));
 }
 
 /* ---------- Admin ---------- */
@@ -3581,7 +3567,7 @@ function vistaReg() {
         h("li", {}, "Al empezar, todos los jugadores están ocultos. Cada jornada se libera un 10 % elegido al azar, igual para todas las salas, y esos jugadores se pueden fichar al momento: se lo queda el primero que lo compre."),
         h("li", {}, "Los 3 mejores de cada liberación (más puntos y, a igualdad, mejor porcentaje de victorias) se subastan hasta que termine la jornada. Tu puja tiene que superar su valor, solo la ves tú y el dinero queda reservado. Gana la más alta de tu sala y paga lo que pujó. Si nadie puja, pasa a compra directa."),
         h("li", {}, "Cada jugador solo puede estar en la plantilla de un presidente de tu sala: el primero que lo ficha se lo queda. Si lo vende, queda libre para los demás."),
-        DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador sube con su valoración (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de " + nomCat("H") + " cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + ". La valoración de cada categoría va de 0 a 100 dentro de la propia categoría." : "") + " No puedes gastar más de lo que tienes.") : null,
+        DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador depende de sus puntos FFTT: a más puntos, más valoración y más precio (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de " + nomCat("H") + " cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + "." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() && clOk ? h("li", {}, "Cada jugador fichado tiene una cláusula, visible para toda tu sala (" + D.aj.clausula_pct + " % de su valor, más lo que pagues por blindarlo; máximo " + D.aj.clausula_max_pct + " %). Con la alineación del rival a la vista (desde que se bloquea la jornada hasta que termina) puedes ofrecer por cualquiera de sus jugadores, titular o no, desde su valor hasta su cláusula, o pagar la cláusula entera. Todo se resuelve al terminar los partidos: gana la oferta más alta, quien no gana no paga nada y mientras tanto el dinero queda bloqueado. Para defender a un jugador, blíndalo: sube su cláusula y el mínimo que hay que ofrecer. Un jugador recién fichado está protegido " + D.aj.clausula_proteccion_dias + " días y solo se puede pagar " + D.aj.clausula_max_semana + " cláusula por jornada.") : null,
         DINERO() && patOk ? h("li", {}, "Cada jornada puedes firmar con un patrocinador, gratis, desde la tarjeta de arriba del Equipo: Banco Ibérico (" + eur(D.aj.pat_banco) + " fijos), Sportline (" + eur(D.aj.pat_sportline) + " por victoria), Mutua Aegis (" + eur(D.aj.pat_aegis) + " por derrota), Supermercados Alcor (" + eur(D.aj.pat_alcor) + " por jugador de " + nomCat("H", true) + " que juegue) o Inmobiliaria Valdés (" + fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares). Un único cambio por jornada, hasta que se bloquee la alineación. Solo cobras con alineación puesta." ) : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En " + nomCat("H") + " cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
