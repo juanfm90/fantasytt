@@ -11,7 +11,7 @@ const D = !FRA ? window.DATOS : (() => {
   for (const j of window.JUGADORES_FR) {
     const [lo, hi] = ESC[sexo.get(j.equipo)];
     jugadores.push({ id: j.id, nombre: j.nombre, equipo: j.equipo, puntos_fftt: j.puntos, fftt_provisional: j.provisional, valoracion: Math.max(0, Math.min(100, Math.round(100 * (j.puntos - lo) / (hi - lo)))) });
-    if (j.jug) previa[j.id] = [j.jug, j.gan, ""];
+    if (j.jug) previa[j.id] = [j.jug, j.gan, j.forma];
   }
   return { equipos: FRA.equipos, jugadores, resultados: { 0: previa }, partidos: FRA.partidos.map(p => [p.jornada, p.fecha, p.local, p.visitante, null, null]) };
 })();

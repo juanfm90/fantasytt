@@ -14,7 +14,6 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 ## Seguridad
 - **Nunca** usar, pedir ni guardar la clave `service_role` de Supabase ni ninguna otra secreta en el repo ni en el chat. Vive solo en secretos del repo de GitHub (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`) para el workflow de resultados. `config.js` solo lleva la clave pública (publishable).
 - Credenciales SMTP, contraseñas de cuentas de prueba, keystore de APK, credenciales de la API de la FFTT o de redes sociales: siempre a secretos de GitHub, nunca por chat ni en commits.
-- Tras la copia, hay que crear en ESTE repo sus propios secretos y GitHub Pages si se quiere desplegar; hasta entonces no hay despliegue ni workflow funcional aquí.
 
 ## Arquitectura
 - **Web**: un único `index.html` (~3.600 líneas, JS vanilla, sin build). Helpers: `h(tag, attrs, ...hijos)` (no aplana arrays: usar spread; filtrar `null` con `.filter(Boolean)`), `render()`, `renderHead()`, `irA(vista)`, `toast(msg)`, `abrirModal`, `abrirPanel`, `eur`, `wDe(n)`. Variables no globales: los tests con Playwright deben ir por la UI. Pestañas: Equipo, Mercado, Ranking, Calendario. Fuente Archivo; CSS vars `--bg #1b7a5a`, `--surface #072820`, `--fg #f4f1e8`, `--accent #FF8A2B`.
@@ -33,7 +32,10 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Jugadores**: `datos/balances_fr.txt` (balance previo) + `datos/puntos_fftt.txt` (puntos oficiales) → `python3 datos/generar_jugadores.py` genera `fr_4_jugadores.sql` y `jugadores_fr.js` (demo). Quien falta en `puntos_fftt.txt` lleva puntos provisionales (`fftt_provisional`, asterisco en la ficha).
 - Los puntos FFTT solo salen en las fichas de partido (`fftt.com/pro/<div>/match/<id>`), que necesitan navegador (JS).
 - La web detecta la liga por los datos (`FR()`, `conAbre()`, `nomCat()`). La demo usa equipos, calendario y jugadores reales; los resultados de las jornadas de juego son simulados.
-- `scripts/actualizar_resultados.py` y su workflow siguen siendo los españoles: no sirven para Francia.
+- **Resultados**: `scripts/actualizar_francia.py` + workflow `actualizar-resultados.yml` (automático 2 veces al día: 23:17 y 6:23 UTC; también a mano). Lee las fichas de partido con Chrome (ids correlativos por división, `FICHAS`), actualiza marcadores, resultados y puntos FFTT, y crea jugadores nuevos. Opciones: `--probar proam:8`, `--fechas` (cambios de calendario), sin `--aplicar` no escribe. Si la FFTT responde 403/429 se detiene. Necesita los secretos `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en este repo.
+- Un cambio de fecha NO se aplica solo: da error, y hay que editar `datos/generar_francia.py`, regenerar y aplicar `fr_2_calendario.sql`.
+- `scripts/actualizar_resultados.py` es el lector español; aquí no se usa.
+- **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
 - Jornadas semanales: alineación editable lunes 00:00 → viernes 00:00 (Madrid, `jornadas.cierre`); `jornadas.fin` = último día de partidos. Alineaciones rivales visibles al cerrar.

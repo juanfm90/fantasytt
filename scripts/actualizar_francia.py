@@ -214,6 +214,7 @@ def main():
         previstos = {(DIV_DE[m["local"]], m["jornada"], m["local"]): m for m in elegidos}
         for k, f in sorted(fichas.items()):
             m = previstos.get(k)
+            if not m and (f.get("fecha") or "").endswith("-01-01"): print(f"aviso: {k[0]} J{k[1]} {CORTO[f['local']]} - {CORTO[f['visitante']]} sigue sin fecha en la FFTT"); continue   # la FFTT pone el 1 de enero mientras no hay fecha
             if f["estado"] == "pendiente" and f.get("fecha") and (not m or m["fecha"] != f["fecha"]): cambios += 1; print(f"CAMBIO {k[0]} J{k[1]} {CORTO[f['local']]} - {CORTO[f['visitante']]}: {m['fecha'] if m else 'sin fecha'} -> {f['fecha']}")
         print(cambios, "cambios de fecha."); sys.exit(2 if cambios else 0)
     marc, jug, filas, inf = calcular(elegidos, fichas, sem, conocidos)

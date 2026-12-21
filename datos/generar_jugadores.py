@@ -18,7 +18,7 @@ def leer(nombre):
 
 def slug(t): return re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode().lower()).strip("-")
 def bonito(t):
-    p = t.split(); k = next(i for i, w in enumerate(p) if w != w.upper())   # APELLIDOS Nombre
+    p = t.split(); k = next((i for i, w in enumerate(p) if w != w.upper()), len(p) - 1)   # APELLIDOS Nombre
     return " ".join(p[k:] + [re.sub(r"[^\W\d_]+", lambda m: m.group(0).capitalize(), w) for w in p[:k]])
 
 def interpolar(puesto, tabla):
@@ -43,11 +43,11 @@ def main():
     js = []
     for d in DIV:
         pre, sexo, cat = DIV[d]; minimo = min(int(p) for (p,) in pts[d].values())
-        for n, (e, puesto, g, p) in bal[d].items():
+        for n, (e, puesto, g, p, forma) in bal[d].items():
             assert e in EQUIPOS[d], (n, e)
             prov = n not in pts[d]
             v = int(pts[d][n][0]) if not prov else interpolar(int(puesto), tablas[sexo]) if puesto else minimo
-            js.append({"id": "fr-" + slug(n), "nombre": bonito(n), "equipo": f"{pre}-{e}", "puntos": v, "provisional": prov, "jug": int(g) + int(p), "gan": int(g)})
+            js.append({"id": "fr-" + slug(n), "nombre": bonito(n), "equipo": f"{pre}-{e}", "puntos": v, "provisional": prov, "jug": int(g) + int(p), "gan": int(g), "forma": forma})
     ids = [j["id"] for j in js]; assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
     q = lambda s: "'" + s.replace("'", "''") + "'"
     np = sum(j["provisional"] for j in js)
@@ -63,9 +63,9 @@ on conflict (id) do update set nombre = excluded.nombre, equipo_id = excluded.eq
   fftt_provisional = excluded.fftt_provisional and jugadores.fftt_provisional;
 
 -- Lo jugado antes de empezar (jornada 0): solo estadística, no puntúa.
-insert into public.resultados (jornada, jugador_id, jugados, ganados) values
-""" + ",\n".join(f"  (0, {q(j['id'])}, {j['jug']}, {j['gan']})" for j in js if j["jug"]) + """
-on conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados;
+insert into public.resultados (jornada, jugador_id, jugados, ganados, racha) values
+""" + ",\n".join(f"  (0, {q(j['id'])}, {j['jug']}, {j['gan']}, '{j['forma']}')" for j in js if j["jug"]) + """
+on conflict (jornada, jugador_id) do update set jugados = excluded.jugados, ganados = excluded.ganados, racha = excluded.racha;
 
 -- Reparto al azar en 10 tandas iguales, solo si aún no se ha hecho. Quien llegue después sale libre directamente.
 insert into public.liberacion (jugador_id, tanda)
