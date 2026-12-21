@@ -69,13 +69,23 @@ def leer(d):
             wl = re.search(r"(\d+)\s*[WV]\s*[-–]\s*(\d+)\s*[LD]\b", x["texto"]); p = re.search(r"(\d[\d ]*)\s*pts", x["texto"])
             jug[slug(x["nombre"])] = {"nombre": x["nombre"], "equipo": eq, "g": int(wl.group(1)) if wl else 0, "p": int(wl.group(2)) if wl else 0,
                                       "puntos": int(p.group(1).replace(" ", "")) if p else None, "racha": ""}
+    # Un suplente que entra a mitad de partido puede faltar en la tabla: se toma de los partidos individuales.
+    tabla = set(jug)
+    for j in d["juegos"]:
+        s = [x["sets"] for x in j]
+        if None in s or s[0] == s[1]: continue
+        for i, x in enumerate(j):
+            pid = slug(x["nombre"])
+            if not pid or pid in tabla: continue
+            q = jug.setdefault(pid, {"nombre": x["nombre"], "equipo": (r["local"], r["visitante"])[i], "g": 0, "p": 0, "puntos": None, "racha": ""})
+            q["g" if s[i] > s[1 - i] else "p"] += 1
     gan = lambda e, c: sum(j[c] for j in jug.values() if j["equipo"] == e)
     L, V = r["local"], r["visitante"]; total = gan(L, "g") + gan(V, "g")
     if not 3 <= total <= 5: return {**r, "estado": "error", "motivo": f"suman {total} victorias individuales"}
     dif = abs(gan(L, "g") - gan(V, "p")) + abs(gan(V, "g") - gan(L, "p"))
-    if dif > 1: return {**r, "estado": "error", "motivo": "victorias y derrotas no cuadran"}
+    if dif > 2: return {**r, "estado": "error", "motivo": "victorias y derrotas no cuadran"}
     if dif: avisos.append("falta un rival en un partido individual (¿incomparecencia?)")
-    if (gan(L, "g"), gan(V, "g")) != (gl, gv): avisos.append(f"en la mesa {gan(L, 'g')}-{gan(V, 'g')}, oficial {gl}-{gv} (¿sanción?): cuentan los partidos individuales jugados")
+    if (gan(L, "g"), gan(V, "g")) != (gl, gv): avisos.append(f"en la mesa {gan(L, 'g')}-{gan(V, 'g')}, oficial {gl}-{gv} (sanción o partido de más): cuentan los partidos individuales jugados")
     # Orden de victorias (forma del jugador): solo si coincide exactamente con el balance de la tabla
     orden = collections.defaultdict(str)
     for j in d["juegos"]:
