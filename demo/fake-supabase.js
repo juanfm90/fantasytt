@@ -3,12 +3,28 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
-const D = window.DATOS, KEY = "fantasy-demo-db-v12";
+const FRA = window.FRANCIA;
+/* Equipos, calendario y jornadas franceses reales (datos/francia.js). Los jugadores y sus resultados previos son INVENTADOS, solo para la demo. */
+const D = !FRA ? window.DATOS : (() => {
+  const h = t => { let x = 2166136261; for (const c of t) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
+  const NM = ["Adrien", "Baptiste", "Clément", "Damien", "Étienne", "Florian", "Gaspard", "Hadrien", "Ivan", "Julien", "Kévin", "Loïc", "Mathis", "Noé", "Olivier", "Paul"];
+  const NF = ["Agathe", "Bérénice", "Camille", "Delphine", "Élise", "Fanny", "Gaëlle", "Héloïse", "Inès", "Justine", "Louane", "Manon", "Nina", "Océane", "Pauline", "Romane"];
+  const AP = ["Aubertin", "Brossard", "Carpentier", "Delacroix", "Estève", "Fontenay", "Garnaud", "Hébrard", "Jacquemin", "Lavigne", "Mercadier", "Nivelle", "Orsini", "Pellerin", "Quentel", "Rouvière", "Sabatier", "Tessandier", "Vasseur"];
+  const jugadores = [], previa = {};
+  for (const e of FRA.equipos) for (let k = 0; k < 4; k++) {
+    const x = h(e.id + "/" + k), id = e.id + "-j" + (k + 1), jug = 6 + x % 9, gan = Math.round(jug * ((x >>> 5) % 100) / 100);
+    jugadores.push({ id, nombre: (e.liga === "F" ? NF : NM)[(x >>> 3) % 16] + " " + AP[(x >>> 9) % 19], equipo: e.id, valoracion: Math.min(100, Math.round(100 * (gan + 2) / (jug + 4) * 1.1)) });
+    previa[id] = [jug, gan, [0, 1, 2, 3].map(i => (x >>> (12 + i)) % 2 ? "G" : "P").join("")];
+  }
+  return { equipos: FRA.equipos, jugadores, resultados: { 0: previa }, partidos: FRA.partidos.map(p => [p.jornada, p.fecha, p.local, p.visitante, null, null]) };
+})();
+const KEY = FRA ? "fantasy-demo-fr-v1" : "fantasy-demo-db-v12";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, ofertas_max: 3, duelo_premio: 5000, duelo_empate: 2500, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
+if (FRA) Object.assign(AJ, { jornada_inicio: 1, porra_jornada_inicio: 2, coste_jornada_inicio: 4 });
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -18,28 +34,31 @@ const precioJ = pid => { const p = jugadores.find(x => x.id === pid), b = precio
 /* Jornadas del juego (supabase/19_semanas.sql): hasta la J7 las antiguas; desde la J8, una semana (lunes a domingo). Cierre el viernes 00:00, fin el domingo. */
 const FIN = [[1, "2026-10-11"], [2, "2026-10-25"], [3, "2026-10-31"], [4, "2026-11-01"], [5, "2026-11-15"], [6, "2026-11-22"], [7, "2026-12-13"]];
 const sumaDias = (f, d) => new Date(Date.parse(f + "T12:00:00Z") + d * 864e5).toISOString().slice(0, 10);
-for (let k = 0; k < 28; k++) FIN.push([8 + k, sumaDias("2026-12-20", 7 * k)]);
+if (FRA) FIN.splice(0, FIN.length, [0, "2026-12-29"], ...FRA.jornadas.map(j => [j.n, j.fin]));
+else for (let k = 0; k < 28; k++) FIN.push([8 + k, sumaDias("2026-12-20", 7 * k)]);
 const semanaDe = f => (FIN.find(x => f <= x[1]) || FIN[FIN.length - 1])[0];
-const enFranja = f => { const d = new Date(f + "T12:00:00Z").getUTCDay(); return d === 0 || d >= 5; };
+const enFranja = f => { if (FRA) return true; const d = new Date(f + "T12:00:00Z").getUTCDay(); return d === 0 || d >= 5; };
 const madrid = f => f + (f >= "2027-03-28" && f < "2027-10-31" ? "T00:00:00+02:00" : "T00:00:00+01:00");
 
-const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: "S", grupo: null }));
+const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: e.categoria || "S", grupo: null, ...(FRA ? { competicion: "FR" } : {}) }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion }));
-const jornadas = FIN.map(([n, fin]) => {
+const jornadas = FRA ? [{ n: 0, abre: "2026-09-22", fecha: "2026-09-22", fin: "2026-12-29" }, ...FRA.jornadas].map(j => ({ n: j.n, fecha: j.fecha, fin: j.fin, cierre: new Date(madrid(j.fecha)).toISOString(), abre: new Date(madrid(j.abre)).toISOString() })) : FIN.map(([n, fin]) => {
   const fecha = n >= 8 ? sumaDias(fin, -2) : D.jornadas.find(x => x.n === n).fecha;
   return { n, fecha, fin, cierre: new Date(madrid(fecha)).toISOString() };
 });
 const partidos = (D.partidos || []).map(m => ({ jornada: m[0], fecha: m[1], local: m[2], visitante: m[3], goles_local: m[4], goles_visitante: m[5], semana: semanaDe(m[1]) }));
 const resultados = [];
 for (const [j, m] of Object.entries(D.resultados)) for (const [pid, v] of Object.entries(m)) {   // los partidos del 11 dic (J8 antigua) caen en la J7
-  const n = Math.min(+j, 7), r = resultados.find(x => x.jornada === n && x.jugador_id === pid);
+  const n = FRA ? +j : Math.min(+j, 7), r = resultados.find(x => x.jornada === n && x.jugador_id === pid);
   if (r) { r.jugados += v[0]; r.ganados += v[1]; r.racha = ((r.racha || "") + (v[2] || "")).slice(-4); } else resultados.push({ jornada: n, jugador_id: pid, jugados: v[0], ganados: v[1], racha: v[2] || "", jug_ap: 0, gan_ap: 0 });
 }
+
+const abreDe = j => j.abre ? new Date(j.abre).getTime() : new Date(j.cierre).getTime() - 4 * 864e5;
 
 /* ---------- División de Honor de ejemplo ---------- */
 /* Los equipos son los reales; los jugadores, calendarios y resultados son INVENTADOS (semilla fija) solo para probar la demo. */
 (function honorDemo() {
-  const HO = window.HONOR; if (!HO) return;
+  const HO = window.HONOR; if (FRA || !HO) return;
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const R = rng(2026);
   const NM = ["Adrián", "Bruno", "Carlos", "David", "Enzo", "Fran", "Gonzalo", "Hugo", "Iván", "Jorge", "Koldo", "Luis", "Marcos", "Nacho", "Óscar", "Pablo", "Rubén", "Sergio", "Tomás", "Unai"];
@@ -112,14 +131,14 @@ function semilla() {
   [...sup.filter(p => liga(p.id) === "M").slice(0, 3), sup.find(p => liga(p.id) === "F" && !M.includes(p))].forEach(p => db.plant.push({ user_id: "u-lucia", jugador_id: p.id, precio_pagado: precioJ(p.id) }));
   { const g = db.plant.filter(r => r.user_id === "u-lucia").reduce((t, r) => t + r.precio_pagado, 0); if (g > 70000) db.ventas.push({ user_id: "u-lucia", jugador_id: "demo", perdida: -(g - 70000) }); }   // solo demo: que Lucía también tenga saldo
   const gas = db.plant.filter(r => r.user_id === "u-pedro").reduce((t, r) => t + r.precio_pagado, 0); if (gas > 70000) db.ventas.push({ user_id: "u-pedro", jugador_id: "demo", perdida: -(gas - 70000) });   // solo demo: deja saldo para probar
-  [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
-  [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: p.id, rol: "titular" }));
-  db.ali.push({ user_id: "u-pedro", jornada: 8, jugador_id: H[2].id, rol: "reserva" });
+  [H[0], H[4]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: AJ.jornada_inicio, jugador_id: p.id, rol: "titular" }));
+  [M[0], M[3]].forEach(p => db.ali.push({ user_id: "u-pedro", jornada: AJ.jornada_inicio, jugador_id: p.id, rol: "titular" }));
+  db.ali.push({ user_id: "u-pedro", jornada: AJ.jornada_inicio, jugador_id: H[2].id, rol: "reserva" });
   // Solo demo: más entrenadores en la sala, para probar la clasificación (top 5, "Tu posición", "Mostrar más") y las alineaciones ajenas.
   const sm = sup.filter(p => liga(p.id) === "M"), sf = sup.filter(p => liga(p.id) === "F");
   ["Lucía (demo)", "Marcos Vela", "Irene Costa", "Dani Ferrer", "Nuria Soto", "Álex Pardo", "Sara Beltrán", "Hugo Marín", "Paula Roca"].forEach((nom, i) => {
     let id = "u-lucia"; if (i) { id = "u-c" + i; db.perfiles.push({ id, nombre: nom, sala_id: "s-demo", es_admin: false }); }
-    [sm[(i * 3 + 20) % sm.length], sm[(i * 3 + 21) % sm.length], sf[(i * 2 + 12) % sf.length], sf[(i * 2 + 13) % sf.length]].forEach((p, k) => db.ali.push({ user_id: id, jornada: 8, jugador_id: p.id, rol: "titular", capitan: k === 0 }));
+    [sm[(i * 3 + 20) % sm.length], sm[(i * 3 + 21) % sm.length], sf[(i * 2 + 12) % sf.length], sf[(i * 2 + 13) % sf.length]].forEach((p, k) => db.ali.push({ user_id: id, jornada: AJ.jornada_inicio, jugador_id: p.id, rol: "titular", capitan: k === 0 }));
   });
   { const pl = db.plant.find(r => r.user_id === "u-lucia"), sd = db.salas[0]; if (pl && sd) db.ofertas.push({ id: 1, sala_id: sd.id, vendedor: "u-lucia", jugador_id: pl.jugador_id, precio: Math.round(precioJ(pl.jugador_id) * 1.1 / 100) * 100, estado: "activa", creada: Date.now() - 36e5 }); }   // solo demo
   return db;
@@ -164,7 +183,7 @@ function rpcDuelos(fn) {
     if (!sala || esAdmin()) return OK(null);
     const sorted = jornadas.filter(j => j.n >= AJ.jornada_inicio).sort((x, y) => x.n - y.n);
     for (const j of sorted) {
-      const enSemana = Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && Date.now() < new Date(j.cierre).getTime();
+      const enSemana = Date.now() >= abreDe(j) && Date.now() < new Date(j.cierre).getTime();
       if (enSemana || (SEM && Date.now() > fin(j) + 864e5)) emparejar(j);
     }
     return OK(null);
@@ -264,7 +283,7 @@ function rpcClausulas(fn, a) {
   if (fn === "retirar_oferta_compra") { db.ofc.filter(o => o.id === a.p_id && o.comprador === uid && o.estado === "pendiente").forEach(o => { o.estado = "retirada"; }); guardar(); return OKv(null); }
   if (fn === "pagar_clausula" || fn === "hacer_oferta") {
     const f = dueno(a.p_jugador);
-    const vj = ventana(); if (!vj) return ER("Solo puedes ofertar con la alineación del rival a la vista: desde el viernes a las 00:00 hasta el domingo");
+    const vj = ventana(); if (!vj) return ER("Solo puedes ofertar con la alineación del rival a la vista: desde que se bloquea la jornada hasta que termina");
     if (!f) return ER("Ese jugador no está fichado por nadie de tu sala: puedes ficharlo directamente");
     if (f.user_id === uid) return ER("Ese jugador ya es tuyo");
     if (Date.now() < protegidoHasta(f)) return ER("Está protegido: lo fichó hace poco. Podrás ofertar por él el " + new Date(protegidoHasta(f)).toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
@@ -292,10 +311,10 @@ const esAdmin = () => !!(yo() && yo().es_admin);
 const mismaSala = uid => { const p = db.perfiles.find(x => x.id === uid); return !!(p && p.sala_id && p.sala_id === miSala()); };
 const cerrada = n => Date.now() >= new Date(jornadas.find(j => j.n === n).cierre).getTime();
 /* Alineación semanal (supabase/20_alineacion_semanal.sql): editable de lunes 00:00 a viernes 00:00; una semana sin alineación propia hereda la anterior. */
-const editable = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.jornada_inicio && Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && !cerrada(n); };
+const editable = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.jornada_inicio && Date.now() >= abreDe(j) && !cerrada(n); };
 const isoSem = f => { const d = new Date(f + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + 3); const e = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - e) / 864e5 - 3 + (e.getUTCDay() + 6) % 7) / 7); };
-const wDe = n => "W" + String(isoSem(jornadas.find(j => j.n === n).fecha)).padStart(2, "0");
-const VENTANA = "La alineación solo se puede cambiar de lunes a viernes (00:00) de la semana en curso";
+const wDe = n => FRA ? "jornada " + n : "W" + String(isoSem(jornadas.find(j => j.n === n).fecha)).padStart(2, "0");
+const VENTANA = "La alineación solo se puede cambiar mientras la jornada está abierta";
 if (!db.fij) { db.fij = []; for (const a of db.ali) if (!db.fij.some(f => f.user_id === a.user_id && f.jornada === a.jornada)) db.fij.push({ user_id: a.user_id, jornada: a.jornada }); }
 const srcDe = (uid, n) => Math.max(-1, ...db.fij.filter(f => f.user_id === uid && f.jornada <= n).map(f => f.jornada));
 const aliEf = (uid, n) => { const sr = srcDe(uid, n); return sr < 0 ? [] : db.ali.filter(a => a.user_id === uid && a.jornada === sr).map(a => ({ ...a, jornada: n })); };
@@ -336,8 +355,8 @@ const auth = {
 /* ---------- Consultas ---------- */
 const equipoJugo = (n, eqId) => partidos.some(m => m.semana === n && m.goles_local != null && enFranja(m.fecha) && (m.local === eqId || m.visitante === eqId));
 /* Porra (supabase/28_porra.sql): quiniela (3 partidos, 2.000 € por acierto) y apuesta (reparto del bote en la sala). */
-const inicioSem = n => { const j = jornadas.find(x => x.n === n); const d = new Date(j.fin + "T00:00:00"); d.setDate(d.getDate() - 6); return d.getTime(); };
-const abiertaPorra = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.porra_jornada_inicio && Date.now() >= new Date(j.cierre).getTime() - 4 * 864e5 && !cerrada(n); };
+const inicioSem = n => { const j = jornadas.find(x => x.n === n); if (j.abre) return abreDe(j); const d = new Date(j.fin + "T00:00:00"); d.setDate(d.getDate() - 6); return d.getTime(); };
+const abiertaPorra = n => { const j = jornadas.find(x => x.n === n); return !!j && n >= AJ.porra_jornada_inicio && Date.now() >= abreDe(j) && !cerrada(n); };
 const resPartido = m => m.goles_local == null ? null : m.goles_local > m.goles_visitante ? "L" : m.goles_local < m.goles_visitante ? "V" : "E";
 const PRUEBA_RICO = /rico=1/.test(location.search + location.hash);   // solo para probar la demo: Pedro con 150.000 € más
 const PRUEBA_RES = /porra_res=1/.test(location.search + location.hash);   // solo para probar la demo: da resultado a los partidos de la porra
@@ -465,7 +484,7 @@ const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeA
 
 /* Solo para probar la demo: ?semanas=1 inventa resultados y movimientos de mercado de las semanas ya terminadas (J8 en adelante). */
 if (/semanas=1/.test(location.search + location.hash)) {
-  for (const j of jornadas) if (j.n >= 8 && Date.parse(j.fin + "T23:59:59") < Date.now()) {
+  for (const j of jornadas) if (j.n >= AJ.jornada_inicio && Date.parse(j.fin + "T23:59:59") < Date.now()) {
     for (const p of jugadores) { const hv = h32(p.id + j.n); if (hv % 3 === 0) continue; const jug = 1 + hv % 2; resultados.push({ jornada: j.n, jugador_id: p.id, jugados: jug, ganados: Math.min(jug, (hv >> 4) % 3), racha: "", jug_ap: 0, gan_ap: 0 }); }
     if (!(db.actividad || []).some(a => a.demoSem === j.n)) { const mio = db.plant.find(r => r.user_id === "u-lucia"), otro = db.plant.find(r => r.user_id === "u-pedro");
       if (mio && otro) { evento("clausula", "u-lucia", otro.jugador_id, 95000 + 1000 * j.n, "u-pedro"); evento("traspaso", "u-pedro", mio.jugador_id, 41000, "u-lucia"); const l = db.actividad.slice(-2); l.forEach((a, k) => { a.demoSem = j.n; a.creado = new Date(j.cierre).getTime() + (k + 1) * 3600e3; }); } }
@@ -745,7 +764,7 @@ async function rpc(fn, a = {}) {
     const ID = ["contable", "capitan", "ojeador", "cantera", "fisio", "estratega"], nuevo = a.p_entrenador == null ? null : a.p_entrenador, tac = a.p_tactica == null ? null : a.p_tactica;
     if (nuevo !== null && !ID.includes(nuevo)) return E("Ese entrenador no existe");
     if (tac !== null && !["ofensiva", "defensiva"].includes(tac)) return E("Esa táctica no existe");
-    if (!editable(a.p_jornada)) return E("El entrenador y la táctica solo se pueden cambiar de lunes a viernes (00:00) de la semana en curso");
+    if (!editable(a.p_jornada)) return E("El entrenador y la táctica solo se pueden cambiar mientras la jornada está abierta");
     db.entre = db.entre || []; const f = db.entre.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
     if (f) {
       if (f.entrenador === nuevo && (f.tactica || null) === tac) return OK(null);
@@ -764,7 +783,7 @@ async function rpc(fn, a = {}) {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige patrocinador");
     const nuevo = a.p_patrocinador == null ? null : a.p_patrocinador;
     if (nuevo !== null && !["banco", "sportline", "aegis", "alcor", "valdes"].includes(nuevo)) return E("Ese patrocinador no existe");
-    if (!editable(a.p_jornada)) return E("El patrocinador solo se puede cambiar de lunes a viernes (00:00) de la semana en curso");
+    if (!editable(a.p_jornada)) return E("El patrocinador solo se puede cambiar mientras la jornada está abierta");
     db.pat = db.pat || []; const f = db.pat.find(x => x.user_id === yoId() && x.jornada === a.p_jornada);
     if (f) {
       if (f.patrocinador === nuevo) return OK(null);
