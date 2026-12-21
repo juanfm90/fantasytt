@@ -32,7 +32,7 @@ class Bloqueo(Exception): pass
 JS = r"""() => {
   const t = e => (e.innerText || "").replace(/\u00a0/g, " ").trim();
   const nombre = e => { const a = [...e.querySelectorAll('a[href*="/joueurs/"]')].find(x => t(x)); if (a) return t(a);
-    return t(e).split("\n").map(x => x.trim()).find(x => /[A-ZÀ-Ý]{2,}.* .*[a-zà-ÿ]/.test(x) && !/pts|Match/.test(x)) || ""; };
+    return [...e.querySelectorAll("*")].filter(x => !x.children.length).map(t).find(x => /[A-ZÀ-Ý]{2,}.* .*[a-zà-ÿ]/.test(x) && !/pts|Match/.test(x)) || ""; };
   const lados = [...document.querySelectorAll("table,[role=table]")].map(tb => [...tb.querySelectorAll("tr,[role=row]")].map(r => ({ nombre: nombre(r), texto: t(r) }))).filter(f => f.some(r => /pts|\d\s*[WV]\s*[-–]\s*\d/.test(r.texto)));
   const juegos = [];
   for (const e of document.querySelectorAll("*")) {
@@ -85,6 +85,7 @@ def leer(d):
     for pid, j in jug.items():
         o = orden.get(pid, "")
         if o.count("G") == j["g"] and o.count("P") == j["p"]: j["racha"] = o
+        elif not j["g"] or not j["p"]: j["racha"] = "G" * j["g"] + "P" * j["p"]   # todo ganado o todo perdido: el orden da igual
         elif j["g"] + j["p"]: avisos.append(f"sin orden de partidos para {j['nombre']}")
     return {**r, "estado": "jugado", "jug": {k: j for k, j in jug.items() if j["g"] + j["p"] or j["puntos"]}, "avisos": avisos}
 
