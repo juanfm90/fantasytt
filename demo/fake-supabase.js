@@ -4,21 +4,18 @@
 (() => {
 "use strict";
 const FRA = window.FRANCIA;
-/* Equipos, calendario y jornadas franceses reales (datos/francia.js). Los jugadores y sus resultados previos son INVENTADOS, solo para la demo. */
+/* Equipos, calendario, jugadores, puntos FFTT y balance previo reales (datos/francia.js y datos/jugadores_fr.js). Los resultados de las jornadas de juego son SIMULADOS. */
 const D = !FRA ? window.DATOS : (() => {
-  const h = t => { let x = 2166136261; for (const c of t) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return x >>> 0; };
-  const NM = ["Adrien", "Baptiste", "Clément", "Damien", "Étienne", "Florian", "Gaspard", "Hadrien", "Ivan", "Julien", "Kévin", "Loïc", "Mathis", "Noé", "Olivier", "Paul"];
-  const NF = ["Agathe", "Bérénice", "Camille", "Delphine", "Élise", "Fanny", "Gaëlle", "Héloïse", "Inès", "Justine", "Louane", "Manon", "Nina", "Océane", "Pauline", "Romane"];
-  const AP = ["Aubertin", "Brossard", "Carpentier", "Delacroix", "Estève", "Fontenay", "Garnaud", "Hébrard", "Jacquemin", "Lavigne", "Mercadier", "Nivelle", "Orsini", "Pellerin", "Quentel", "Rouvière", "Sabatier", "Tessandier", "Vasseur"];
+  const ESC = { M: [2400, 4500], F: [1900, 2950] }, sexo = new Map(FRA.equipos.map(e => [e.id, e.liga]));   // igual que supabase/fr_3_puntos_fftt.sql
   const jugadores = [], previa = {};
-  for (const e of FRA.equipos) for (let k = 0; k < 4; k++) {
-    const x = h(e.id + "/" + k), id = e.id + "-j" + (k + 1), jug = 6 + x % 9, gan = Math.round(jug * ((x >>> 5) % 100) / 100);
-    jugadores.push({ id, nombre: (e.liga === "F" ? NF : NM)[(x >>> 3) % 16] + " " + AP[(x >>> 9) % 19], equipo: e.id, valoracion: Math.min(100, Math.round(100 * (gan + 2) / (jug + 4) * 1.1)) });
-    previa[id] = [jug, gan, [0, 1, 2, 3].map(i => (x >>> (12 + i)) % 2 ? "G" : "P").join("")];
+  for (const j of window.JUGADORES_FR) {
+    const [lo, hi] = ESC[sexo.get(j.equipo)];
+    jugadores.push({ id: j.id, nombre: j.nombre, equipo: j.equipo, puntos_fftt: j.puntos, fftt_provisional: j.provisional, valoracion: Math.max(0, Math.min(100, Math.round(100 * (j.puntos - lo) / (hi - lo)))) });
+    if (j.jug) previa[j.id] = [j.jug, j.gan, ""];
   }
   return { equipos: FRA.equipos, jugadores, resultados: { 0: previa }, partidos: FRA.partidos.map(p => [p.jornada, p.fecha, p.local, p.visitante, null, null]) };
 })();
-const KEY = FRA ? "fantasy-demo-fr-v1" : "fantasy-demo-db-v12";
+const KEY = FRA ? "fantasy-demo-fr-v2" : "fantasy-demo-db-v12";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -41,7 +38,7 @@ const enFranja = f => { if (FRA) return true; const d = new Date(f + "T12:00:00Z
 const madrid = f => f + (f >= "2027-03-28" && f < "2027-10-31" ? "T00:00:00+02:00" : "T00:00:00+01:00");
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: e.categoria || "S", grupo: null, ...(FRA ? { competicion: "FR" } : {}) }));
-const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion }));
+const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion, puntos_fftt: p.puntos_fftt, fftt_provisional: !!p.fftt_provisional }));
 const jornadas = FRA ? [{ n: 0, abre: "2026-09-22", fecha: "2026-09-22", fin: "2026-12-29" }, ...FRA.jornadas].map(j => ({ n: j.n, fecha: j.fecha, fin: j.fin, cierre: new Date(madrid(j.fecha)).toISOString(), abre: new Date(madrid(j.abre)).toISOString() })) : FIN.map(([n, fin]) => {
   const fecha = n >= 8 ? sumaDias(fin, -2) : D.jornadas.find(x => x.n === n).fecha;
   return { n, fecha, fin, cierre: new Date(madrid(fecha)).toISOString() };
