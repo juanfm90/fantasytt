@@ -24,7 +24,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - Tests SQL: PostgreSQL 16 local con el esquema real, auth simulada con `set_config('request.jwt.claim.sub', ...)`.
 
 ## Liga francesa en este repo (manda sobre lo que se dice de la española)
-- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`.
+- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`.
 - **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
 - **Divisiones**: `equipos.categoria` 'S' = Pro A, 'H' = Pro B (mitad de precio y dinero); `liga` = sexo; `competicion` = 'FR'. Todavía nada filtra por competición.
 - **Calendario**: se edita en `datos/generar_francia.py`, que genera `francia.json`, `francia.js` (demo) y `fr_2_calendario.sql`. Fuente: `fftt.com/pro/<proam|proad|probm|probd>/calendrier`.
@@ -33,6 +33,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - Los puntos FFTT solo salen en las fichas de partido (`fftt.com/pro/<div>/match/<id>`), que necesitan navegador (JS).
 - La web detecta la liga por los datos (`FR()`, `conAbre()`, `nomCat()`). La demo usa equipos, calendario y jugadores reales; los resultados de las jornadas de juego son simulados.
 - **Resultados**: `scripts/actualizar_francia.py` + workflow `actualizar-resultados.yml` (automático 2 veces al día: 23:17 y 6:23 UTC; también a mano). Lee las fichas de partido con Chrome (ids correlativos por división, `FICHAS`), actualiza marcadores, resultados y puntos FFTT, y crea jugadores nuevos. Opciones: `--probar proam:8`, `--fechas` (cambios de calendario), sin `--aplicar` no escribe. Si la FFTT responde 403/429 se detiene. Necesita los secretos `SUPABASE_URL` y `SUPABASE_SERVICE_KEY` en este repo.
+- **Edad y mano** (`jugadores.edad`, `jugadores.mano`, SQL `fr_5_perfil.sql`): se ven en la ficha del jugador, solo si la FFTT las publica. Las lee `--plantillas` los lunes desde la página de cada club. El estilo de juego se descartó (casi todos salen como atacantes).
 - Un cambio de fecha NO se aplica solo: da error, y hay que editar `datos/generar_francia.py`, regenerar y aplicar `fr_2_calendario.sql`.
 - `scripts/actualizar_resultados.py` es el lector español; aquí no se usa.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
