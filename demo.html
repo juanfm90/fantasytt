@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=13">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=14">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1243,6 +1243,7 @@ const SONIDOS = {
   victoria: [[0, 523, .14, .2, "triangle"], [.14, 523, .1, .18, "triangle"], [.26, 523, .1, .18, "triangle"], [.38, 784, .3, .22, "triangle"], [.62, 698, .12, .2, "triangle"], [.76, 784, .12, .2, "triangle"], [.9, 1047, .7, .24, "triangle"], [.9, 659, .7, .14, "sine"], [.9, 262, .7, .16, "sine"]],
   derrota: [[0, 392, .25, .18, "triangle", 370], [.25, 330, .25, .18, "triangle", 311], [.5, 262, .6, .2, "triangle", 196]],
   tablas: [[0, 523, .16, .18, "triangle"], [.18, 523, .3, .18, "triangle"]],
+  redoble: Array.from({ length: 15 }, (_, i) => [i * .058, 120 + i * 9, .05, .1 + i * .008, "triangle"]),
   sobre: [[0, 0, .38, .3, "ruido", 3800], [.42, 784, .1, .14, "triangle"], [.5, 1175, .35, .16, "triangle"]]
 };
 function tocar(c, nombre, en = c.currentTime + .02) {
@@ -3391,6 +3392,67 @@ function svgSobre(g, tanda) {
     '<g class="sb-sheen"><rect x="-70" y="-10" width="46" height="262" fill="url(#S' + id + ')" transform="skewX(-14)"/></g></g>' +
     '<path d="' + contorno + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.3"/></svg>';
 }
+/* Aspecto nuevo: el sobre se rasga con el dedo (o con un toque), la luz que escapa lleva el color de la mejor carta que hay dentro y
+   las protagonistas salen de una en una. Un toque adelanta; «Saltar» va directo a todas las cartas. */
+function escenaSobre(g, svg, carta1, padre) {
+  const oro = g.k === "oro", libre = id => !ocupados[id] && !plant.includes(id), ord = [...g.ids].sort((a, b) => valDe(b) - valDe(a));
+  const libres = ord.filter(libre), prot = (libres.length ? libres : ord).slice(0, oro ? 3 : 1).reverse();   // la mejor, la última
+  const mejor = prot[prot.length - 1], luz = esEstrella(mejor) ? "estr" : nivelDe(valDe(mejor));
+  return new Promise(listo => {
+    const trozo = cls => { const c = h("span", { class: cls, "aria-hidden": "true" }); c.append(svg.cloneNode(true)); return c; };
+    const arr = trozo("se-arr"), cue = trozo("se-cue"), raja = h("i", { class: "se-raja" });
+    const sob = h("button", { type: "button", class: "se-sob", "aria-label": "Rasgar el sobre" }, h("i", { class: "se-haz" }), cue, raja, arr, h("i", { class: "se-dedo", "aria-hidden": "true" }));
+    const txt = h("p", { class: "se-txt", role: "status" }, "Desliza el dedo para rasgarlo");
+    const saltar = h("button", { type: "button", class: "btn small se-saltar" }, "Saltar"), mesa = h("div", { class: "se-mesa" });
+    const vel = h("div", { class: "se-vel l-" + luz }, h("i", { class: "se-rayos" }), mesa, sob, txt, saltar);
+    let hecho = false, roto = false, sigue = null, x0 = null, prog = 0, vibrado = 0, sinClic = false;
+    const vibra = v => { if (navigator.vibrate) try { navigator.vibrate(v); } catch (e) {} };
+    const fin = () => { if (hecho) return; hecho = true; if (sigue) sigue(); listo(); vel.remove(); };
+    const espera = ms => new Promise(ok => { const t = setTimeout(() => { sigue = null; ok(); }, ms); sigue = () => { clearTimeout(t); sigue = null; ok(); }; });
+    const pon = v => { prog = Math.max(0, Math.min(1, v)); vel.style.setProperty("--p", prog.toFixed(3)); };
+    const saca = async (id, i) => {
+      const est = esEstrella(id), pos = h("div", { class: "se-pos" }), flip = h("div", { class: "se-flip" }, carta1(id, g.k), h("div", { class: "sob-dorso", "aria-hidden": "true" }, h("i", {})));
+      const k = Math.min(1.42, innerHeight * .46 / 268);
+      pos.append(h("i", { class: "se-halo" }), flip); mesa.replaceChildren(pos); vel.className = "se-vel fuera l-" + (est ? "estr" : nivelDe(valDe(id))) + (est ? " oscura" : ""); txt.textContent = "";
+      flip.style.transform = "rotateY(180deg)";
+      pos.animate([{ transform: "translateY(" + (i ? "60vh" : "12vh") + ") scale(.5)", opacity: i ? 1 : 0 }, { transform: "scale(" + k + ")", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "both" });
+      await espera(est ? 520 : 380); if (hecho) return;
+      if (est) {   // redoble: la carta tiembla boca abajo antes de girarse
+        const t = Array.from({ length: 13 }, (_, n) => ({ transform: "rotateY(180deg) rotate(" + (n % 2 ? 1 : -1) * n * .38 + "deg) scale(" + (1 + n * .006) + ")" }));
+        flip.animate(t, { duration: 900, easing: "linear", fill: "both" }); suena("redoble"); vibra([20, 60, 20, 50, 20, 40, 20, 30, 30]);
+        await espera(900); if (hecho) return;
+      }
+      flip.getAnimations().forEach(a => a.cancel());
+      flip.animate([{ transform: "rotateY(180deg)" }, { transform: "rotateY(0deg) scale(1.1)", offset: .7 }, { transform: "none" }], { duration: est ? 620 : 420, easing: "ease-out", fill: "both" });
+      await espera(est ? 330 : 220); if (hecho) return;
+      pos.classList.add("vista"); vel.append(h("i", { class: "se-flash" }));
+      txt.replaceChildren(h("strong", {}, est ? "¡Carta estrella!" : i === prot.length - 1 && !oro ? "La mejor del sobre" : "Sale a subasta"), h("span", {}, pj.get(id).nombre + " · " + valDe(id)));
+      suena(est ? "victoria" : "punto"); vibra(est ? [40, 40, 90] : 25); if (est) vel.append(confeti());
+      await espera(est ? 2600 : 1500); if (hecho) return;
+      vel.querySelectorAll(".se-flash,.fj-conf").forEach(e => e.remove());
+      if (i < prot.length - 1) { pos.animate([{ transform: "scale(" + k + ")" }, { transform: "translate(-110vw,-6vh) scale(" + k + ") rotate(-18deg)" }], { duration: 260, easing: "ease-in", fill: "both" }); await espera(230); }
+    };
+    const rasga = async () => {
+      if (roto || hecho) return; roto = true; vel.classList.add("roto"); txt.textContent = "";
+      if (prog < .96) { const p0 = prog, t0 = performance.now(), d = 380 * (1 - p0); await new Promise(ok => { const paso = q => { const f = Math.min(1, (q - t0) / d); pon(p0 + (1 - p0) * f); if (f < 1 && !hecho) requestAnimationFrame(paso); else ok(); }; requestAnimationFrame(paso); }); }
+      if (hecho) return;
+      suena("sobre"); vibra(35);
+      arr.animate([{ transform: "rotate(16deg)" }, { transform: "translate(60vw,-46vh) rotate(150deg)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.3,0,.8,.6)", fill: "both" });
+      vel.append(h("i", { class: "se-flash" })); await espera(300); if (hecho) return;
+      sob.animate([{ transform: "none" }, { transform: "translateY(90vh) rotate(9deg)" }], { duration: 460, easing: "cubic-bezier(.5,-.3,.9,.6)", fill: "both" });
+      raja.remove(); sob.querySelector(".se-haz").remove(); setTimeout(() => sob.remove(), 460); await espera(160);
+      for (let i = 0; i < prot.length && !hecho; i++) await saca(prot[i], i);
+      fin();
+    };
+    sob.onpointerdown = e => { if (roto) return; x0 = e.clientX; sinClic = false; try { sob.setPointerCapture(e.pointerId); } catch (x) {} vel.classList.add("tira"); };
+    sob.onpointermove = e => { if (x0 == null || roto) return; pon(Math.abs(e.clientX - x0) / (sob.offsetWidth * .8)); if (prog - vibrado > .14) { vibrado = prog; vibra(8); } if (prog >= 1) rasga(); };
+    sob.onpointerup = sob.onpointercancel = e => { if (x0 == null || roto) return; const d = Math.abs(e.clientX - x0); x0 = null; vel.classList.remove("tira"); if (e.type === "pointerup" && (d < 9 || prog > .5)) rasga(); else { pon(0); vibrado = 0; sinClic = true; } };
+    sob.onclick = () => { if (sinClic) { sinClic = false; return; } if (x0 == null) rasga(); };   // teclado y lectores de pantalla
+    saltar.onclick = e => { e.stopPropagation(); fin(); };
+    vel.onclick = e => { if (roto && sigue && !e.target.closest(".se-saltar")) sigue(); };
+    pon(0); padre.append(vel); sob.focus({ preventScroll: true });
+  });
+}
 function abrirSobres() {
   document.querySelectorAll(".sob-vel").forEach(e => e.remove());
   const grupos = sobresPendientes(); if (!grupos.length) return;
@@ -3433,6 +3495,11 @@ function abrirSobres() {
   const abrir = (g, el) => {
     if (viendo || fila.classList.contains("solo")) return;
     const o = leerSobres(); if (!o.ab.includes(g.id)) { o.ab.push(g.id); guardarSobres(o); }
+    if (!clasico && !reducido && document.body.animate) {
+      abiertos.add(g.id); fila.classList.add("solo"); vel.classList.add("escena");
+      escenaSobre(g, el.querySelector("svg"), carta1, vel).then(() => { vel.classList.remove("escena"); el.hidden = true; mostrar(g); vel.focus({ preventScroll: true }); });
+      return;
+    }
     abiertos.add(g.id); fila.classList.add("solo"); el.classList.add("abre"); el.disabled = true; setTimeout(() => suena("sobre"), reducido ? 0 : 480);   // el resto de sobres se desvanece
     setTimeout(() => { el.classList.remove("abre"); el.hidden = true; mostrar(g); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }, reducido ? 0 : 1000);
   };

@@ -355,3 +355,31 @@ nav+.wrap{overflow-x:clip}
 .consejo b{position:absolute;top:-15px;padding:2px 14px;border:2.5px solid var(--tinta);border-radius:999px;background:linear-gradient(#ffd23c,#f58a07);color:#3a1d00;font:400 .95rem/1.4 var(--gorda)}
 .consejo span{font:700 .95rem/1.4 var(--font);color:#fff}
 @media (prefers-reduced-motion:reduce){#main.v-der,#main.v-izq,#main.v-sube,.tab[aria-selected=true],.tab[aria-selected=true] svg,.modal-fondo,.hoja-fondo,.modal-fondo>.modal,.hoja,.consejo{animation:none}}
+
+/* ---------- Sobre que se rasga con el dedo ---------- */
+.sob-vel.escena{overflow:hidden}
+.se-vel{position:fixed;inset:0;z-index:6;overflow:hidden;--p:0;--lz:#ffd23c;color:#fff;background:radial-gradient(circle at 50% 42%,#1f9a78,#0a4a3c 60%,#052b22);animation:sobEntra .25s ease-out;touch-action:none;user-select:none;-webkit-user-select:none}
+.se-vel.l-estr{--lz:#dc93ff}.se-vel.l-oro{--lz:#ffd23c}.se-vel.l-plata{--lz:#dff2ff}.se-vel.l-bronce{--lz:#ff9d52}.se-vel.l-azul{--lz:#8fbbe6}
+.se-vel::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(40,8,70,.55),#04030c 70%);opacity:0;transition:opacity .4s}.se-vel.oscura::before{opacity:1}
+.se-rayos{position:absolute;left:50%;top:44%;width:190vmax;height:190vmax;margin:-95vmax 0 0 -95vmax;background:repeating-conic-gradient(var(--lz) 0 9deg,transparent 9deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 4%,transparent 60%);mask:radial-gradient(closest-side,#000 4%,transparent 60%);opacity:calc(.05 + var(--p)*.4);animation:seGira 26s linear infinite;transition:opacity .3s}
+.se-vel.oscura .se-rayos{opacity:.3}@keyframes seGira{to{transform:rotate(360deg)}}
+.se-sob{position:absolute;left:50%;top:44%;width:min(236px,58vw,34vh);aspect-ratio:150/240;margin:0;padding:0;border:0;background:none;translate:-50% -50%;cursor:grab;outline:0;touch-action:none;filter:drop-shadow(0 22px 22px rgba(0,20,14,.6));animation:seLlega .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes seLlega{from{transform:scale(.55) rotate(-6deg)}}
+.se-sob:focus-visible .se-cue{outline:3px solid #fff;outline-offset:8px;border-radius:12px}
+.se-arr,.se-cue{position:absolute;inset:0;pointer-events:none}.se-sob svg{display:block;width:100%;height:100%}
+.se-cue{-webkit-clip-path:inset(14.3% -5% -5% -5%);clip-path:inset(14.3% -5% -5% -5%)}.se-arr{-webkit-clip-path:inset(-5% -5% 85.6% -5%);clip-path:inset(-5% -5% 85.6% -5%);transform-origin:100% 14.3%;transform:rotate(calc(var(--p)*16deg))}
+.se-vel.tira .se-cue,.se-vel.tira .se-arr svg{animation:seTiembla .13s linear infinite}@keyframes seTiembla{0%,100%{transform:none}25%{transform:translate(calc(var(--p)*-3px),1px) rotate(calc(var(--p)*-1deg))}75%{transform:translate(calc(var(--p)*3px),-1px) rotate(calc(var(--p)*1deg))}}
+.se-raja{position:absolute;left:3%;right:3%;top:14.3%;height:9px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 0 14px 5px var(--lz),0 0 46px 16px var(--lz);transform-origin:0 50%;transform:scaleX(var(--p));opacity:calc(var(--p)*3)}
+.se-haz{position:absolute;left:-22%;right:-22%;bottom:85%;height:92%;background:linear-gradient(to top,var(--lz),transparent);-webkit-clip-path:polygon(18% 100%,82% 100%,100% 0,0 0);clip-path:polygon(18% 100%,82% 100%,100% 0,0 0);opacity:calc(var(--p)*.85);transform-origin:50% 100%;transform:scaleY(calc(.25 + var(--p)*.75));filter:blur(7px)}
+.se-dedo{position:absolute;left:4%;top:14.3%;width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.4);box-shadow:0 0 0 2px var(--tinta);animation:seDedo 1.7s .5s ease-in-out infinite both}@keyframes seDedo{0%{left:4%;opacity:0}18%{opacity:1}75%{left:96%;opacity:1}100%{left:96%;opacity:0}}
+.tira .se-dedo,.roto .se-dedo{display:none}
+.se-txt{position:absolute;left:14px;right:14px;top:80%;margin:0;display:grid;justify-items:center;gap:7px;text-align:center;font:700 1.05rem var(--font)}
+.se-txt strong{font:400 2.1rem/1 var(--gorda);color:#ffd23c;text-shadow:var(--contorno);animation:seTxt .34s cubic-bezier(.3,1.6,.5,1)}.oscura .se-txt strong{font-size:2.6rem}@keyframes seTxt{from{transform:scale(2.2);opacity:0}}
+.se-txt span{padding:4px 14px;border:2.5px solid var(--tinta);border-radius:999px;background:#0a3a2f}
+.fuera .se-txt{top:71%}
+.se-saltar{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top,0px));z-index:5}
+.se-mesa{position:absolute;inset:0;pointer-events:none}.se-pos{position:absolute;left:50%;top:42%;width:172px;margin-left:-86px;translate:0 -50%;perspective:900px}
+.se-flip{position:relative;transform-style:preserve-3d}.se-flip>.carta,.se-flip>.sob-dorso{backface-visibility:hidden;-webkit-backface-visibility:hidden}.se-flip>.carta.carta{margin:0;width:100%}
+.se-flip>.sob-dorso{border:3px solid var(--tinta);box-shadow:inset 0 0 0 4px rgba(255,255,255,.35)}
+.se-halo{position:absolute;inset:-75%;border-radius:50%;background:radial-gradient(closest-side,var(--lz),transparent);opacity:0;transition:opacity .3s}.se-pos.vista .se-halo{opacity:.65}
+.se-flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 42%,#fff,var(--lz) 45%,transparent 80%);animation:seFlash .5s ease-out both}@keyframes seFlash{from{opacity:.95}to{opacity:0}}

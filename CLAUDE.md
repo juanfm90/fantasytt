@@ -41,6 +41,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Escudo de presidente**: `perfiles.escudo` = "forma.dibujo.color1.color2.simbolo" (`ESC_FORMAS`, `ESC_DIBUJOS`, `ESC_COLORES`, `ESC_SIMBOLOS` en `index.html`; no reordenar los colores). Quien no elige lleva uno sacado de su id. `avaP()` pinta el avatar; en Modo clásico, iniciales.
 - **Pabellón y mascota** (solo aspecto nuevo): `svgPabellon()` dibuja la escena de Equipo según el puesto (`nivelPab`); la mascota está en `estilos/mascota/*.svg`, generada por `scripts/hacer_mascota.py` (hola, celebra, triste, duerme, piensa).
 - **Navegación** (solo aspecto nuevo): `entraVista(dir)` desliza la pantalla al cambiar de pestaña; `CONSEJOS` son las frases de la pantalla de carga (sin cifras, porque los ajustes cambian).
+- **Sobres** (solo aspecto nuevo): `escenaSobre()` rasga el sobre con el dedo y enseña antes las cartas protagonistas; la luz lleva el color de la mejor carta. En Modo clásico o con movimiento reducido, la apertura de siempre.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
