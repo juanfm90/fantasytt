@@ -204,3 +204,10 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .fi-txt strong{font:400 2.7rem/1 var(--gorda);color:#ffd23c;text-shadow:var(--contorno)}
 .fi-txt span{padding:4px 14px;border:2.5px solid var(--tinta);border-radius:999px;background:#0a3a2f;font-weight:700}
 .fi-vel.estr .fi-halo{background:repeating-conic-gradient(rgba(214,140,255,.5) 0 10deg,rgba(255,226,120,.25) 10deg 20deg)}
+/* Dinero que cuenta */
+.mer-din,.resumen>div{position:relative}
+.din-pum{display:inline-block;animation:dinPum .5s ease-out}@keyframes dinPum{35%{transform:scale(1.18)}}
+.din-tag{position:absolute;right:2px;top:-15px;z-index:3;padding:4px 10px;border:2.5px solid var(--tinta);border-radius:999px;font:400 1rem/1 var(--gorda);font-style:normal;color:#fff;white-space:nowrap;pointer-events:none;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 3px 0 rgba(0,0,0,.3);animation:dinTag 2.1s ease-out both}
+.resumen .din-tag{right:auto;left:-4px;top:-8px}
+.din-tag.mas{background:#12924f}.din-tag.menos{background:#c93a3a}
+@keyframes dinTag{0%{opacity:0;transform:translateY(16px) scale(.6)}18%{opacity:1;transform:none}75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}

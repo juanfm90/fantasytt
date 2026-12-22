@@ -1130,7 +1130,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=4">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=5">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1224,6 +1224,65 @@ function ponClasico(v) {
   aplicaEstilo(clasico); renderHead(); render();
   toast(clasico ? "Modo clásico activado." : "Modo clásico desactivado.");
 }
+/* ---------- Sonidos: sintetizados al momento (sin archivos), apagados por defecto; interruptor en ajustes. Solo con el aspecto nuevo. ---------- */
+const SND_K = "fantasyfr-sonido";
+let sonido = false; try { sonido = localStorage.getItem(SND_K) === "1"; } catch (e) {}
+let sndCtx = null;
+/* Cada sonido es una lista de notas [cuándo (s), frecuencia, duración, volumen, tipo de onda, frecuencia final]. "ruido" = soplido filtrado. */
+const SONIDOS = {
+  pop: [[0, 420, .09, .22, "triangle", 620]],
+  punto: [[0, 660, .1, .2, "triangle", 990], [.07, 990, .16, .2, "triangle"]],
+  moneda: [[0, 988, .07, .13, "square"], [.07, 1319, .22, .13, "square"]],
+  monedas: [0, .09, .18, .27, .36, .45].flatMap((t, i) => [[t, 988 + i * 40, .05, .08, "square"], [t + .05, 1319 + i * 50, .1, .08, "square"]]),
+  fichado: [[0, 523, .12, .2, "triangle"], [.1, 659, .12, .2, "triangle"], [.2, 784, .12, .2, "triangle"], [.3, 1047, .45, .24, "triangle"], [.3, 523, .45, .14, "sine"]],
+  victoria: [[0, 523, .14, .2, "triangle"], [.14, 523, .1, .18, "triangle"], [.26, 523, .1, .18, "triangle"], [.38, 784, .3, .22, "triangle"], [.62, 698, .12, .2, "triangle"], [.76, 784, .12, .2, "triangle"], [.9, 1047, .7, .24, "triangle"], [.9, 659, .7, .14, "sine"], [.9, 262, .7, .16, "sine"]],
+  derrota: [[0, 392, .25, .18, "triangle", 370], [.25, 330, .25, .18, "triangle", 311], [.5, 262, .6, .2, "triangle", 196]],
+  tablas: [[0, 523, .16, .18, "triangle"], [.18, 523, .3, .18, "triangle"]],
+  sobre: [[0, 0, .38, .3, "ruido", 3800], [.42, 784, .1, .14, "triangle"], [.5, 1175, .35, .16, "triangle"]]
+};
+function tocar(c, nombre, en = c.currentTime + .02) {
+  for (const [t, f, d, v, tipo, f2] of SONIDOS[nombre] || []) {
+    const g = c.createGain(), t0 = en + t; g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .012); g.gain.exponentialRampToValueAtTime(.0001, t0 + d); g.connect(c.destination);
+    if (tipo === "ruido") {
+      const b = c.createBuffer(1, Math.ceil(c.sampleRate * d), c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1;
+      const n = c.createBufferSource(), q = c.createBiquadFilter(); n.buffer = b; q.type = "bandpass"; q.Q.value = 1.2; q.frequency.setValueAtTime(700, t0); q.frequency.exponentialRampToValueAtTime(f2, t0 + d); n.connect(q); q.connect(g); n.start(t0); n.stop(t0 + d);
+    } else { const o = c.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d); o.connect(g); o.start(t0); o.stop(t0 + d + .02); }
+  }
+}
+/* El navegador solo deja sonar después de un toque: hasta entonces no suena nada (y no se acumula). */
+function abreSonido() {
+  if (!sonido || clasico) return;
+  try { sndCtx = sndCtx || new (window.AudioContext || window.webkitAudioContext)(); if (sndCtx.state === "suspended") sndCtx.resume(); } catch (e) { sndCtx = null; }
+}
+document.addEventListener("pointerdown", abreSonido, true);
+function suena(nombre) { if (!sonido || clasico || !sndCtx || sndCtx.state !== "running" || document.hidden) return; try { tocar(sndCtx, nombre); } catch (e) {} }
+function ponSonido(v) {
+  sonido = !!v; try { localStorage.setItem(SND_K, sonido ? "1" : "0"); } catch (e) {}
+  renderHead(); toast(sonido ? "Sonidos activados." : "Sonidos desactivados.");
+  if (sonido) { abreSonido(); setTimeout(() => suena("fichado"), 120); }
+}
+/* ---------- El dinero sube o baja contando cuando ha cambiado desde la última vez que lo viste (también entre visitas) ---------- */
+const claveDin = () => "fantasyfr-dinero-" + (sesion ? sesion.user.id : "");
+let dinDe = null, dinV = null, dinT = 0, dinVez = 0;
+function marcaDin() { if (!dinero || !sesion) return; dinDe = sesion.user.id; dinV = dinero.saldo; try { localStorage.setItem(claveDin(), String(dinV)); } catch (e) {} }
+function animarDinero() {
+  clearTimeout(dinT); if (!sesion || !dinero || !perfil || perfil.es_admin) return;
+  if (dinDe !== sesion.user.id) { dinDe = sesion.user.id; dinV = null; try { const x = localStorage.getItem(claveDin()); dinV = x === null || !Number.isFinite(Number(x)) ? null : Number(x); } catch (e) {} }
+  const a = dinV, b = dinero.saldo; if (a === b) return;
+  if (a === null || clasico || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { marcaDin(); return; }
+  const els = marcadores(); if (!els.length) return;   // se contará en la próxima pantalla que enseñe el dinero
+  els.forEach(e => { e.textContent = eur(a); });
+  if (finPend || subPend || document.querySelector(".fj-vel,.fi-vel,.sob-vel,.tut-vel,.cap-vel,.firma-vel,.modal-fondo,.hoja-fondo")) { dinT = setTimeout(animarDinero, 500); return; }
+  marcaDin(); const sube = b > a, t0 = performance.now(), dur = 900, uid = sesion.user.id; suena(sube ? "monedas" : "moneda");
+  const vez = ++dinVez, paso = t => {   // busca los marcadores en cada paso: la pantalla puede redibujarse a mitad
+    if (vez !== dinVez || !sesion || sesion.user.id !== uid) return;
+    const ms = t - t0, k = Math.min(1, Math.max(0, ms / dur)), v = eur(k < 1 ? Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))) : b);
+    marcadores().forEach(e => { e.textContent = v; if (!e.parentNode.querySelector(".din-tag")) { e.classList.add("din-pum"); e.parentNode.append(h("i", { class: "din-tag " + (sube ? "mas" : "menos"), style: "animation-delay:-" + Math.round(Math.max(0, ms)) + "ms", "aria-hidden": "true" }, (sube ? "+" : "−") + eur(Math.abs(b - a)))); } });
+    if (ms < 2100) requestAnimationFrame(paso); else document.querySelectorAll(".din-tag").forEach(e => e.remove());
+  };
+  requestAnimationFrame(paso);
+}
+const marcadores = () => [...document.querySelectorAll("#main .mer-din strong, #main .resumen .verde strong, #main .resumen .rojo strong")];
 const nvSaludo = () => navidad ? h("p", { class: "nv-saludo" }, NV_FRASES[Math.floor(Date.now() / 864e5) % NV_FRASES.length]) : null;
 const isoDia = ts => new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });   // AAAA-MM-DD en hora de Madrid
 const inicioDe = j => isoDia(abreTs(j));
@@ -2063,6 +2122,7 @@ function renderHead() {
       ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].filter(hayEv).map(t => item(EV[t].nombre + " de la jornada", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
       h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(navidad), onclick: () => { $("#ajustes").open = false; ponNavidad(!navidad); } }, svg('<path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><path d="M12 18v3"/>'), h("span", { class: "tx" }, "Modo Navidad"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
       h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(clasico), onclick: () => { $("#ajustes").open = false; ponClasico(!clasico); } }, svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 10v10"/>'), h("span", { class: "tx" }, "Modo clásico"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
+      clasico ? null : h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(sonido), onclick: () => { $("#ajustes").open = false; ponSonido(!sonido); } }, svg('<path d="M4 10v4h3.5L12 18V6L7.5 10z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/>'), h("span", { class: "tx" }, "Sonidos"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
@@ -2209,6 +2269,7 @@ function animarFichaje(pid, { de = null, precio = 0, antes = null, titulo = "¡F
     const dr = din.getBoundingClientRect(), dy = 34;   // las monedas bajan del marcador a la carta
     for (let i = 0; i < 12; i++) { const m = h("i", { class: "fi-mon", style: "left:" + (cx - 11) + "px;top:" + dy + "px" }), x = (i % 2 ? 1 : -1) * (30 + i * 11 % 70); vel.append(m);
       m.animate([{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (cy - dy) * .45 + "px) scale(1.15)", opacity: 1, offset: .5 }, { transform: "translate(0," + (cy - dy) + "px) scale(.5)", opacity: 0 }], { duration: 620, delay: 430 + i * 55, fill: "both", easing: "ease-in" }); }
+    relojes.push(setTimeout(() => suena("monedas"), 430), setTimeout(() => suena(estrella || antes == null ? "victoria" : "fichado"), 1080));
     if (antes != null) relojes.push(setTimeout(() => { const t0 = performance.now(), paso = q => { if (hecho) return; const f = Math.min(1, (q - t0) / 850); num.textContent = eur(Math.round(antes - precio * (1 - Math.pow(1 - f, 2)))); if (f < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }, 480));
     relojes.push(setTimeout(() => { if (navigator.vibrate) try { navigator.vibrate(estrella ? [30, 40, 60] : 25); } catch (e) {} if (estrella) vel.append(confeti()); }, 1100));
     if (tab) relojes.push(setTimeout(() => tab.animate([{ transform: "none" }, { transform: "scale(1.22)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 420, easing: "ease-out" }), D - 130));
@@ -2239,7 +2300,7 @@ async function fichar(pid) {
   if (dinero && precioJ(pid) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
   const de = rectCarta(pid), antes = dinero ? dinero.saldo : null, precio = precioJ(pid);
   if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) {
-    plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); render(); animarFichaje(pid, { de, precio, antes });
+    plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); if (!clasico) marcaDin(); render(); animarFichaje(pid, { de, precio, antes });
   } else if (/ya ha sido fichado/i.test(op.err)) {   // otro entrenador se te adelantó: se refresca el mercado
     await cargarOcupados(); render();
   } else if (/oculto|subasta/i.test(op.err)) {   // el mercado cambió desde que lo cargaste
@@ -2333,6 +2394,7 @@ function animarCapitan(pid) {
     const st = h("i", { class: "cap-estr", style: "left:" + cx + "px;top:" + cy + "px;font-size:" + z + "px" }, "✦"); vel.append(st);
     st.animate([{ transform: "translate(-50%,-50%) scale(.2)", opacity: 0 }, { transform: "translate(calc(-50% + " + Math.cos(a) * d * .55 + "px),calc(-50% + " + Math.sin(a) * d * .55 + "px)) scale(1.2)", opacity: 1, offset: .35 }, { transform: "translate(calc(-50% + " + Math.cos(a) * d + "px),calc(-50% + " + Math.sin(a) * d + "px)) scale(.3)", opacity: 0 }], { duration: 950, delay: D * .6 + Math.random() * 220, fill: "both", easing: "ease-out" });
   }
+  setTimeout(() => suena("fichado"), 800);
   if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) {}
 }
 async function cargarEntrenadores() {
@@ -2983,7 +3045,7 @@ async function comprarOferta(o) {
   if (error) { toast(msg(error)); await cargarOfertas(); render(); return; }
   await Promise.all([cargarOfertas(), cargarPlantilla(), cargarSaldo(), cargarOcupados()]);
   const p = pj.get(o.jugador_id); if (clasico) toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio));
-  render(); animarFichaje(o.jugador_id, { de, precio: o.precio, antes });
+  if (!clasico) marcaDin(); render(); animarFichaje(o.jugador_id, { de, precio: o.precio, antes });
 }
 const ofertasAjenas = () => sesion ? ofertas.filter(o => o.vendedor_id !== sesion.user.id) : [];
 /* El contador de la pestaña Mercado solo cuenta ofertas que aún no has visto: al abrir Mercado se limpia. */
@@ -3193,7 +3255,7 @@ function abrirSobres() {
   const abrir = (g, el) => {
     if (viendo || fila.classList.contains("solo")) return;
     const o = leerSobres(); if (!o.ab.includes(g.id)) { o.ab.push(g.id); guardarSobres(o); }
-    abiertos.add(g.id); fila.classList.add("solo"); el.classList.add("abre"); el.disabled = true;   // el resto de sobres se desvanece
+    abiertos.add(g.id); fila.classList.add("solo"); el.classList.add("abre"); el.disabled = true; setTimeout(() => suena("sobre"), reducido ? 0 : 480);   // el resto de sobres se desvanece
     setTimeout(() => { el.classList.remove("abre"); el.hidden = true; mostrar(g); if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }, reducido ? 0 : 1000);
   };
   const sobre = g => {
@@ -3333,6 +3395,7 @@ async function abrirFinJornada(n) {
     pie.replaceChildren(h("button", { type: "button", class: "btn", onclick: cerrar }, "Cerrar"), h("button", { type: "button", class: "btn primary", onclick: () => { cerrar(); abrirResumen(n); } }, "Ver el resumen"));
     pie.lastChild.focus({ preventScroll: true }); vel.firstChild.scrollTo({ top: 0, behavior: reducido ? "auto" : "smooth" });
     if (gano && !reducido) { const c = confeti(); vel.append(c); setTimeout(() => c.remove(), 4200); }
+    suena(gano ? "victoria" : tablas ? "tablas" : x ? "derrota" : de.tot > 0 ? "fichado" : "tablas");
     if (gano && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
   };
   const saltar = () => { if (acabado) return; saltado = true; relojes.forEach(clearTimeout); vel.querySelectorAll(".fj-j").forEach(e => e.classList.add("ve")); acaba(); };
@@ -3346,7 +3409,7 @@ async function abrirFinJornada(n) {
   const rondas = Math.max(mias.length, suyas.length), INI_T = 1100, T = 850; let sA = 0, sB = 0;
   for (let i = 0; i < rondas; i++) relojes.push(setTimeout(() => {
     [[cA, mias, A, 0], [cB, suyas, B, 1]].forEach(([c, xs, l, q]) => { if (!c || !xs[i]) return; c.children[i].classList.add("ve"); c.children[i].scrollIntoView({ block: "nearest" }); if (q) sB += xs[i].pts; else sA += xs[i].pts; cuenta(l, q ? sB : sA); });
-    if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
+    suena((mias[i] && mias[i].pts > 0) ? "punto" : "pop"); if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) {}
   }, INI_T + i * T));
   relojes.push(setTimeout(acaba, INI_T + rondas * T + 350));
 }
@@ -3799,6 +3862,7 @@ function render() {
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, cal: vistaCal, par: vistaCal, lig: vistaCal, cla: vistaCla, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+  animarDinero();
   dirSemana = 0;   // la animación de cambio de semana solo se usa una vez
 }
 async function irA(v) {
