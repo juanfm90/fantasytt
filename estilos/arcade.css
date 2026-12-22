@@ -240,3 +240,35 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 @media (max-width:374px){.sec-mer.directa .sm-cab .sm-chip{flex:0 0 100%;margin-left:0}}
 /* En la alineación, las cartas estrella ocupan lo mismo que las demás (el marco dorado va por fuera) */
 .pan-sx .carta.estrella:not(.fichada){margin:0 auto;width:100%;box-shadow:0 0 0 2px #ffd23c,0 0 16px 3px rgba(255,205,70,.55),0 6px 0 rgba(0,20,15,.45)}
+/* Camino de la temporada: una mesa de juego con las jornadas como paradas */
+.cal-segs button{padding:0 4px}
+.cam{position:relative;margin:4px 0 0;border:4px solid var(--tinta);border-radius:24px;overflow:hidden;background:linear-gradient(90deg,transparent calc(50% - 2px),rgba(255,255,255,.5) calc(50% - 2px) calc(50% + 2px),transparent calc(50% + 2px)),repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 62px,transparent 62px 124px),linear-gradient(#2f8ce0,#1a56a3 55%,#15407f);box-shadow:inset 0 0 0 4px #fff,inset 0 9px 0 rgba(255,255,255,.18),0 7px 0 rgba(0,40,30,.45)}
+.cam-ruta,.cam-ruta svg{position:absolute;inset:0;width:100%;height:100%}
+.cam-ruta path{fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round;stroke-linejoin:round}
+.cam-ruta .b{stroke:var(--tinta);stroke-width:32px}.cam-ruta .c{stroke:#f1dfb4;stroke-width:22px}.cam-ruta .o{stroke:#ffc21f;stroke-width:22px}.cam-ruta .p{stroke:rgba(90,55,0,.35);stroke-width:4px;stroke-dasharray:1 14}
+.cam-par{position:absolute;left:10px;right:10px;height:100px;display:flex;align-items:center;gap:10px;padding:0;border:0;background:none;color:#fff;font:inherit;text-align:left;cursor:pointer}
+.cam-par.der{flex-direction:row-reverse}
+.cam-nodo{position:relative;flex:none;display:grid;place-items:center;width:76px;height:76px;border:4px solid var(--tinta);border-radius:50%;background:linear-gradient(#a9b6c2,#6b7986);box-shadow:inset 0 4px 0 rgba(255,255,255,.55),inset 0 -7px 0 rgba(0,0,0,.24),0 6px 0 rgba(0,20,40,.45)}
+.cam-par.izq .cam-nodo{margin-left:calc(17% - 48px)}.cam-par.der .cam-nodo{margin-right:calc(17% - 48px)}
+.cam-nodo b{font:400 1.75rem/1 var(--gorda);text-shadow:var(--contorno)}
+.cam-par.hecha .cam-nodo{background:linear-gradient(#ffd84a,#f08a08)}.cam-par.fut.llena .cam-nodo{background:linear-gradient(#5ee0ae,#148a63)}
+.cam-par.act .cam-nodo{width:88px;height:88px;margin-top:6px;background:linear-gradient(#ff8b6b,#d9322f)}
+.cam-par.act .cam-nodo::before{content:"";position:absolute;inset:-12px;border:4px solid #ffe25a;border-radius:50%;animation:camOnda 1.8s ease-out infinite}
+@keyframes camOnda{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.22);opacity:0}}
+.cam-yo{position:absolute;left:50%;top:-34px;margin-left:-23px;z-index:2;animation:camBote 1s cubic-bezier(.4,0,.6,1) infinite alternate}.cam-yo .fr-av.conesc{display:block;width:46px;height:48px}
+@keyframes camBote{to{transform:translateY(-8px)}}
+.cam-sello{position:absolute;right:-9px;bottom:-5px;display:grid;place-items:center;width:32px;height:32px;border:3px solid var(--tinta);border-radius:50%;background:#12924f;color:#fff;font:800 1rem/1 var(--font);font-style:normal}.cam-sello.p{background:#c93a3a}.cam-sello.t,.cam-sello.n{background:#4a6b8c}
+.cam-tx{display:grid;gap:2px;min-width:0;max-width:calc(66% - 34px);padding:9px 13px 11px;border:3px solid var(--tinta);border-radius:16px;background:linear-gradient(#17755f,#0e4b3e);box-shadow:var(--relieve);font:700 .84rem/1.25 var(--font)}
+.cam-tx strong{font:400 1.12rem/1.1 var(--gorda);text-shadow:0 1.5px 0 var(--tinta),1px 1px 0 var(--tinta),-1px 1px 0 var(--tinta),1px -1px 0 var(--tinta),-1px -1px 0 var(--tinta)}
+.cam-tx small{font:600 .74rem/1.25 var(--font);color:#8dffb8}.cam-tx small.cero{color:#ffc4bc}
+.cam-par.hecha .cam-tx{background:linear-gradient(#a8620c,#5c2f06)}.cam-par.hecha .cam-tx>span{font:400 1.12rem/1.15 var(--gorda);color:#ffe25a}
+.cam-par.fut:not(.llena) .cam-tx{background:linear-gradient(#3d5871,#24384c)}
+.cam-du{justify-self:start;margin-top:2px;padding:2px 9px;border:2px solid var(--tinta);border-radius:999px;font:800 .7rem/1.35 var(--font);font-style:normal;background:#4a6b8c}.cam-du.g{background:#12924f}.cam-du.p{background:#c93a3a}.cam-du.ab{background:#ffd23c;color:#3a1d00}
+.cam-meta{position:absolute;left:0;right:0;display:grid;justify-items:center;gap:4px;color:#fff;text-align:center}
+.cam-meta .ic-s{display:grid;place-items:center;width:84px;height:84px;border:4px solid var(--tinta);border-radius:26px;background:linear-gradient(#ffd84a,#f08a08);color:#5c2f06;box-shadow:inset 0 4px 0 rgba(255,255,255,.6),inset 0 -7px 0 rgba(0,0,0,.2),0 6px 0 rgba(0,20,40,.45)}
+.cam-meta b{font:400 1.05rem/1.1 var(--gorda);text-shadow:var(--contorno)}
+.cam-par:active .cam-nodo{transform:translateY(4px)}.cam-par:focus-visible{outline:none}.cam-par:focus-visible .cam-nodo{outline:4px solid #fff;outline-offset:3px}
+@media (max-width:359px){.cam-nodo{width:64px;height:64px}.cam-par.act .cam-nodo{width:74px;height:74px}.cam-nodo b{font-size:1.4rem}.cam-tx{font-size:.78rem;padding:7px 10px 9px}}
+@media (min-width:700px){.cam{max-width:560px;margin-inline:auto}}
+@media (prefers-reduced-motion:reduce){.cam-yo,.cam-par.act .cam-nodo::before{animation:none}}
+@media (max-width:359px){.cam-sello{width:26px;height:26px;right:-12px;font-size:.8rem}}
