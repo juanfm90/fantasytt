@@ -2339,7 +2339,7 @@ function carta(id, o = {}) {
     h("div", { class: "c-top" }, h("span", { class: "c-liga", title: nomCat(p ? catDe(p.equipo_id) : "S") }, etqCat(p ? catDe(p.equipo_id) : "S")), h("span", { class: "cat" }, sx === "F" ? "FEM" : "MASC")),
     o.menu || null,
     h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v)), forma), p ? escudo(p.equipo_id, true) : null),
-    h("div", { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
+    h("div", o.sinFicha ? { class: "nom" } : { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la " + wDe(INI()))),
@@ -3022,7 +3022,7 @@ function abrirSobres() {
   const carta1 = (id, k) => {   // solo para mirar: pujar o fichar se hace desde el Mercado
     const dueno = ocupados[id], mio = plant.includes(id);
     const su = k === "oro" ? enSubasta(id) : null;
-    return carta(id, { mini: true, sinest: true, fichada: !!dueno && !mio,
+    return carta(id, { mini: true, sinest: true, sinFicha: true, fichada: !!dueno && !mio,
       coste: DINERO() || su ? h("span", { class: "pr" }, h("small", {}, su ? "Mínima" : "Precio"), h("b", {}, eur(su ? su.minimo : precioJ(id)))) : null });
   };
   const restantes = () => grupos.filter(g => !abiertos.has(g.id));
