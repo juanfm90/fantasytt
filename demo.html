@@ -1130,7 +1130,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=3">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=4">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1545,6 +1545,7 @@ async function cargarPrivado() {
   porraAuto = 0;
   setTimeout(comprobarTutorial, 0);
   setTimeout(comprobarResumen, 0);
+  setTimeout(comprobarGanadas, 60);
   setTimeout(comprobarSobres, 700);
   cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
   cargarAvisos();
@@ -1760,7 +1761,7 @@ function comprobarPorra() {
   if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || porraAuto >= 10) return;
   const t = ["quiniela", "apuesta"].find(x => { if (!evPend(x)) return false; let v = 0; try { v = Number(localStorage.getItem(claveEv(x))) || 0; } catch (e) {} return v < porra.actual.semana; });
   if (!t) return;
-  if (finPend || document.querySelector(".fj-vel")) { setTimeout(comprobarPorra, 1500); return; }
+  if (finPend || subPend || document.querySelector(".fj-vel,.fi-vel")) { setTimeout(comprobarPorra, 1500); return; }
   if (document.querySelector(".sob-vel, .tut-vel, .modal-fondo, .hoja-fondo, .ev-vel")) { porraAuto++; setTimeout(comprobarPorra, 1500); return; }
   try { localStorage.setItem(claveEv(t), String(porra.actual.semana)); } catch (e) {}
   abrirEvento(t);
@@ -2180,6 +2181,57 @@ async function op(fn) {
   if (error) { toast(op.err); return false; }
   return true;
 }
+/* Fichaje celebrado (solo con el aspecto nuevo): la carta sale a primer plano, las monedas salen del marcador, el dinero baja contando y la carta vuela a la pestaña Equipo. Con estrellas, confeti. */
+const rectCarta = pid => { const c = [...document.querySelectorAll('.carta[data-pid="' + pid + '"]')].find(x => x.offsetParent); return c ? c.getBoundingClientRect() : null; };
+function animarFichaje(pid, { de = null, precio = 0, antes = null, titulo = "¡Fichado!" } = {}) {
+  const p = pj.get(pid);
+  if (clasico || !p || !document.body.animate || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { if (!clasico && p) toast(titulo + " " + p.nombre + " · " + eur(precio)); return Promise.resolve(); }
+  document.querySelectorAll(".fi-vel").forEach(e => e.remove());
+  return new Promise(listo => {
+    const estrella = esEstrella(pid), D = estrella ? 3500 : 2800, vw = innerWidth, vh = innerHeight, w = 172;
+    const num = h("b", {}, antes != null ? eur(antes) : eur(precio)), din = h("div", { class: "fi-din" }, h("i", { class: "fi-mon quieta" }), num);
+    const halo = h("i", { class: "fi-halo" }), pos = h("div", { class: "fi-pos", style: "width:" + w + "px" }, halo, carta(pid, { mini: true, sinest: true, sinFicha: true }));
+    const txt = h("div", { class: "fi-txt" }, h("strong", {}, titulo), h("span", {}, p.nombre + " · " + eur(precio)));
+    const vel = h("div", { class: "fi-vel" + (estrella ? " estr" : ""), role: "status", "aria-label": titulo + " " + p.nombre }, din, pos, txt);
+    document.body.append(vel);
+    const hh = pos.offsetHeight, k = Math.min(1.45, vh * .46 / hh), cx = vw / 2, cy = vh * .46; pos.style.left = (cx - w / 2) + "px"; pos.style.top = (cy - hh / 2) + "px"; txt.style.top = (cy + hh * k / 2 + 26) + "px";
+    let hecho = false; const relojes = [];
+    const fin = () => { if (hecho) return; hecho = true; relojes.forEach(clearTimeout); vel.remove(); listo(); };
+    vel.onclick = fin; relojes.push(setTimeout(fin, D + 300));
+    const t = (x, y, s, g) => "translate(" + x + "px," + y + "px) scale(" + s + ") rotate(" + g + "deg)";
+    const a = de && de.width ? [de.left + de.width / 2 - cx, de.top + de.height / 2 - cy, de.width / w] : [0, vh * .6, .7];
+    const tab = document.querySelector('.tab[data-v="ali"]'), tr = tab && tab.getBoundingClientRect(), b = tr && tr.width ? [tr.left + tr.width / 2 - cx, tr.top + tr.height / 2 - cy] : [0, vh];
+    const T1 = 420 / D, T2 = 1 - 620 / D;
+    vel.animate([{ backgroundColor: "rgba(2,24,19,0)" }, { backgroundColor: "rgba(2,24,19,.86)", offset: T1 }, { backgroundColor: "rgba(2,24,19,.86)", offset: T2 }, { backgroundColor: "rgba(2,24,19,0)" }], { duration: D, fill: "both" });
+    pos.animate([{ transform: t(a[0], a[1], a[2], 0), easing: "cubic-bezier(.2,1.3,.4,1)" }, { transform: t(0, 0, k, -2), offset: T1, easing: "ease-in-out" }, { transform: t(0, -6, k * 1.05, 2), offset: (T1 + T2) / 2, easing: "ease-in-out" }, { transform: t(0, 0, k, 0), offset: T2, easing: "cubic-bezier(.6,-.2,.9,.5)" }, { transform: t(b[0], b[1], .12, 24) }], { duration: D, fill: "both" });
+    halo.animate([{ opacity: 0 }, { opacity: 0, offset: T1 }, { opacity: 1, offset: .5 }, { opacity: 1, offset: T2 }, { opacity: 0 }], { duration: D, fill: "both" });
+    din.animate([{ transform: "translate(-50%,-90px)" }, { transform: "translate(-50%,0)", offset: T1 }, { transform: "translate(-50%,0)", offset: T2 }, { transform: "translate(-50%,-90px)" }], { duration: D, fill: "both", easing: "ease-out" });
+    txt.animate([{ opacity: 0, transform: "scale(2.4)" }, { opacity: 1, transform: "scale(1)" }], { duration: 380, delay: 1050, fill: "both", easing: "cubic-bezier(.3,1.6,.5,1)" });
+    txt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, delay: D * T2, fill: "forwards" });
+    const dr = din.getBoundingClientRect(), dy = 34;   // las monedas bajan del marcador a la carta
+    for (let i = 0; i < 12; i++) { const m = h("i", { class: "fi-mon", style: "left:" + (cx - 11) + "px;top:" + dy + "px" }), x = (i % 2 ? 1 : -1) * (30 + i * 11 % 70); vel.append(m);
+      m.animate([{ transform: "translate(0,0) scale(.6)", opacity: 0 }, { transform: "translate(" + x + "px," + (cy - dy) * .45 + "px) scale(1.15)", opacity: 1, offset: .5 }, { transform: "translate(0," + (cy - dy) + "px) scale(.5)", opacity: 0 }], { duration: 620, delay: 430 + i * 55, fill: "both", easing: "ease-in" }); }
+    if (antes != null) relojes.push(setTimeout(() => { const t0 = performance.now(), paso = q => { if (hecho) return; const f = Math.min(1, (q - t0) / 850); num.textContent = eur(Math.round(antes - precio * (1 - Math.pow(1 - f, 2)))); if (f < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }, 480));
+    relojes.push(setTimeout(() => { if (navigator.vibrate) try { navigator.vibrate(estrella ? [30, 40, 60] : 25); } catch (e) {} if (estrella) vel.append(confeti()); }, 1100));
+    if (tab) relojes.push(setTimeout(() => tab.animate([{ transform: "none" }, { transform: "scale(1.22)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 420, easing: "ease-out" }), D - 130));
+  });
+}
+const confeti = () => { const c = h("div", { class: "fj-conf", "aria-hidden": "true" }); for (let i = 0; i < 46; i++) c.append(h("i", { style: "--x:" + (i * 37 % 100) + "%;--d:" + (1.7 + (i * 13 % 14) / 10) + "s;--r:" + (i % 9) * 0.07 + "s;--g:" + (i % 2 ? 1 : -1) * (260 + i * 17 % 400) + "deg;--c:" + ["#ffd24a", "#ff8a2b", "#5fd39a", "#6fa8ff", "#ff7fb0", "#fff"][i % 6] })); return c; };
+/* Subastas ganadas desde la última visita: se celebran una vez, antes de abrir los sobres nuevos. */
+let subPend = false;
+const claveSub = () => "fantasyfr-subastas-" + (sesion ? sesion.user.id : "");
+async function comprobarGanadas() {
+  if (clasico || subPend || !sesion || !perfil || !perfil.sala_id || perfil.es_admin) return;
+  let vistas = []; try { vistas = JSON.parse(localStorage.getItem(claveSub()) || "[]"); } catch (e) {}
+  const nuevas = merc.mis.filter(x => x.estado === "ganada" && plant.includes(x.jugador_id) && !vistas.includes(x.jugador_id)); if (!nuevas.length) return;
+  subPend = true; const quien = sesion.user.id;
+  try {
+    while (finPend || document.querySelector(".fj-vel,.tut-vel,.cap-vel,.modal-fondo,.hoja-fondo,.sob-vel")) await new Promise(q => setTimeout(q, 500));
+    if (!sesion || sesion.user.id !== quien || clasico) return;
+    try { localStorage.setItem(claveSub(), JSON.stringify([...vistas, ...nuevas.map(x => x.jugador_id)].slice(-60))); } catch (e) {}
+    for (const x of nuevas) await animarFichaje(x.jugador_id, { precio: x.importe, titulo: "¡Subasta ganada!" });
+  } finally { subPend = false; }
+}
 async function fichar(pid) {
   if (plant.length >= MAXP()) { toast("Tu plantilla ya tiene " + MAXP() + " jugadores."); return; }
   if (topeEquipo(pid)) { toast("Máximo " + MAXEQ() + " jugadores del mismo equipo en tu plantilla."); return; }
@@ -2187,8 +2239,9 @@ async function fichar(pid) {
   if (merc.ocultos.has(pid)) { toast("Ese jugador todavía está oculto."); return; }
   if (enSubasta(pid)) { toast("Ese jugador está en subasta: haz una puja."); return; }
   if (dinero && precioJ(pid) > dinero.saldo) { toast("No tienes dinero suficiente para fichar a " + pj.get(pid).nombre + "."); return; }
+  const de = rectCarta(pid), antes = dinero ? dinero.saldo : null, precio = precioJ(pid);
   if (await op(async () => (await sb.from("plantilla").insert({ user_id: sesion.user.id, jugador_id: pid })).error)) {
-    plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); render();
+    plant.push(pid); pagado[pid] = precioJ(pid); await cargarSaldo(); render(); animarFichaje(pid, { de, precio, antes });
   } else if (/ya ha sido fichado/i.test(op.err)) {   // otro entrenador se te adelantó: se refresca el mercado
     await cargarOcupados(); render();
   } else if (/oculto|subasta/i.test(op.err)) {   // el mercado cambió desde que lo cargaste
@@ -2926,11 +2979,13 @@ async function retirarOferta(pid) {
 }
 async function comprarOferta(o) {
   if (busy) return; busy = true;
+  const de = rectCarta(o.jugador_id), antes = dinero ? dinero.saldo : null;
   const { error } = await sb.rpc("comprar_jugador", { p_oferta: o.id });
   busy = false;
   if (error) { toast(msg(error)); await cargarOfertas(); render(); return; }
   await Promise.all([cargarOfertas(), cargarPlantilla(), cargarSaldo(), cargarOcupados()]);
-  const p = pj.get(o.jugador_id); toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio)); render();
+  const p = pj.get(o.jugador_id); if (clasico) toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio));
+  render(); animarFichaje(o.jugador_id, { de, precio: o.precio, antes });
 }
 const ofertasAjenas = () => sesion ? ofertas.filter(o => o.vendedor_id !== sesion.user.id) : [];
 /* El contador de la pestaña Mercado solo cuenta ofertas que aún no has visto: al abrir Mercado se limpia. */
@@ -3048,7 +3103,7 @@ const sobresPendientes = () => contenidoSobres().filter(g => !leerSobres().ab.in
 let sobresAuto = 0;
 function comprobarSobres() {
   if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin || sobresAuto >= 6 || !sobresPendientes().length) return;
-  if (finPend || document.querySelector(".fj-vel")) { setTimeout(comprobarSobres, 1500); return; }   // el fin de jornada va antes
+  if (finPend || subPend || document.querySelector(".fj-vel,.fi-vel")) { setTimeout(comprobarSobres, 1500); return; }   // el fin de jornada va antes
   if (document.querySelector(".sob-vel, .tut-vel, .modal-fondo, .hoja-fondo")) { sobresAuto++; setTimeout(comprobarSobres, 1500); return; }   // espera a que se cierre el resumen
   sobresAuto = 99; abrirSobres();
 }
@@ -3279,7 +3334,7 @@ async function abrirFinJornada(n) {
     fin.replaceChildren(...[h("strong", {}, tit), h("span", {}, x ? (premio ? "+" + eur(premio) + " por el duelo" : bye ? "No has superado a la media de la sala" : rv.nombre + " se lleva el duelo") : de.pos ? de.pos + "º de la sala esta jornada" : "")].filter(Boolean));
     pie.replaceChildren(h("button", { type: "button", class: "btn", onclick: cerrar }, "Cerrar"), h("button", { type: "button", class: "btn primary", onclick: () => { cerrar(); abrirResumen(n); } }, "Ver el resumen"));
     pie.lastChild.focus({ preventScroll: true }); vel.firstChild.scrollTo({ top: 0, behavior: reducido ? "auto" : "smooth" });
-    if (gano && !reducido) { const c = h("div", { class: "fj-conf", "aria-hidden": "true" }); for (let i = 0; i < 46; i++) c.append(h("i", { style: "--x:" + (i * 37 % 100) + "%;--d:" + (1.7 + (i * 13 % 14) / 10) + "s;--r:" + (i % 9) * 0.07 + "s;--g:" + (i % 2 ? 1 : -1) * (260 + i * 17 % 400) + "deg;--c:" + ["#ffd24a", "#ff8a2b", "#5fd39a", "#6fa8ff", "#ff7fb0", "#fff"][i % 6] })); vel.append(c); setTimeout(() => c.remove(), 4200); }
+    if (gano && !reducido) { const c = confeti(); vel.append(c); setTimeout(() => c.remove(), 4200); }
     if (gano && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
   };
   const saltar = () => { if (acabado) return; saltado = true; relojes.forEach(clearTimeout); vel.querySelectorAll(".fj-j").forEach(e => e.classList.add("ve")); acaba(); };
