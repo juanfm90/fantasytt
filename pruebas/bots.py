@@ -21,16 +21,16 @@ CORREO = "bot-%02d@example.com"          # dominio reservado: no existe y nadie 
 
 # Cómo es cada uno. tam: plantilla que busca · alfa: cuánto le importa el precio (0 = nada) · puja: cuánto sube en subastas · caja: parte del dinero que guarda
 BOTS = [
-    dict(nombre="Lola Revés (bot)",     tam=7, alfa=.45, puja=.18, caja=.10, trato=.5),
-    dict(nombre="Tomás Topspin (bot)",  tam=5, alfa=.10, puja=.35, caja=.02, trato=.4),
-    dict(nombre="Carla Corte (bot)",    tam=9, alfa=.75, puja=.10, caja=.12, trato=.7),
-    dict(nombre="Nacho Net (bot)",      tam=6, alfa=.40, puja=.45, caja=.15, trato=.6),
-    dict(nombre="Eva Efecto (bot)",     tam=8, alfa=.60, puja=.15, caja=.05, trato=.8),
-    dict(nombre="Bruno Bloqueo (bot)",  tam=6, alfa=.50, puja=.12, caja=.25, trato=.3),
-    dict(nombre="Sara Saque (bot)",     tam=6, alfa=.20, puja=.30, caja=.05, trato=.5),
-    dict(nombre="Dani Derecha (bot)",   tam=8, alfa=.55, puja=.22, caja=.08, trato=.6),
-    dict(nombre="Olga Globo (bot)",     tam=7, alfa=.35, puja=.25, caja=.10, trato=.4),
-    dict(nombre="Paco Pala (bot)",      tam=7, alfa=.65, puja=.08, caja=.18, trato=.7),
+    dict(nombre="Lola Revés",     tam=7, alfa=.45, puja=.18, caja=.10, trato=.5),
+    dict(nombre="Tomás Topspin",  tam=5, alfa=.10, puja=.35, caja=.02, trato=.4),
+    dict(nombre="Carla Corte",    tam=9, alfa=.75, puja=.10, caja=.12, trato=.7),
+    dict(nombre="Nacho Net",      tam=6, alfa=.40, puja=.45, caja=.15, trato=.6),
+    dict(nombre="Eva Efecto",     tam=8, alfa=.60, puja=.15, caja=.05, trato=.8),
+    dict(nombre="Bruno Bloqueo",  tam=6, alfa=.50, puja=.12, caja=.25, trato=.3),
+    dict(nombre="Sara Saque",     tam=6, alfa=.20, puja=.30, caja=.05, trato=.5),
+    dict(nombre="Dani Derecha",   tam=8, alfa=.55, puja=.22, caja=.08, trato=.6),
+    dict(nombre="Olga Globo",     tam=7, alfa=.35, puja=.25, caja=.10, trato=.4),
+    dict(nombre="Paco Pala",      tam=7, alfa=.65, puja=.08, caja=.18, trato=.7),
 ]
 ESCUDO = (["clasico", "hexagono", "rombo"], ["liso", "mitad", "banda", "cuartos"], ["raqueta", "bola", "rayo", "corona", "estrella", "llama", "diamante", "luna"])
 
@@ -422,7 +422,9 @@ def _main(sb, ahora, que, semilla, di):
     malo, liga, noes = 0, None, 0
     for k, f, uid in juegan:
         try:
-            c = sb.sesion(CORREO % k, uid); liga = liga or Liga(c, ahora); b = Bot(c, liga, f, random.Random(dado.random())); b.dia()
+            c = sb.sesion(CORREO % k, uid); liga = liga or Liga(c, ahora); nom = c.sel("perfiles", "nombre", id=uid)[0]["nombre"]
+            if nom != f["nombre"]: c.cambia("perfiles", {"nombre": f["nombre"]}, id=uid)          # por si se les ha cambiado el nombre arriba
+            b = Bot(c, liga, f, random.Random(dado.random())); b.dia()
         except Fallo as e: di(f"### {f['nombre']}\n- ❌ No ha podido entrar: {e}"); malo += 1; continue
         di(f"### {f['nombre']} · {miles(getattr(b, 'saldo', 0))} · {len(getattr(b, 'pl', []))} jugadores")
         for t in b.hecho or ["hoy no hace nada"]: di("- " + t)
