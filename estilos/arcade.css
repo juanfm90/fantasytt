@@ -426,3 +426,19 @@ nav+.wrap{overflow-x:clip}
 .mz-pie{padding:5px 15px;margin:0 14px;border:2.5px solid var(--tinta);border-radius:16px;background:#2f1602;color:#fff;font-weight:700;text-align:center}
 @media (max-height:620px){.fi-vel.mz{gap:10px}.mz-carta{zoom:.8}.mz-voz{font-size:1.6rem}}
 @media (prefers-reduced-motion:reduce){.sec-mer.subasta.ultima,.rj.ult strong,.ultima .sm-ic{animation:none}}
+
+/* ---------- La escalada del Ranking ---------- */
+.fj-vel.es-vel{animation:none!important;background:radial-gradient(circle at 50% 20%,#2fc497,#0b5c4b 60%,#06392f)!important;align-items:center;gap:12px;cursor:default;user-select:none;-webkit-user-select:none;outline:0}
+.es-vel h2{margin:4px 0 0;font:400 1.6rem/1.15 var(--gorda);text-align:center;text-shadow:var(--contorno)}
+.es-caja{position:relative;flex:0 1 auto;min-height:0;width:100%;max-width:460px;overflow:hidden;padding:0 4px;box-sizing:border-box;-webkit-mask:linear-gradient(transparent,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(transparent,#000 14px calc(100% - 14px),transparent)}
+.es-pista{position:relative;will-change:transform}
+.es-fila{position:absolute;left:4px;right:4px;top:19px;height:var(--fh,52px);box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 13px 0 9px;border:3px solid var(--tinta);border-radius:16px;background:linear-gradient(#1f8a71,#125c4b);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 3px 0 rgba(0,30,20,.4);will-change:transform}
+.es-fila.me{z-index:2;background:linear-gradient(#ffb52e,#ee7408);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 5px 14px rgba(0,30,20,.55)}
+.es-fila .fr-pos{background:var(--tinta);font:400 1rem var(--gorda)}.es-fila .fr-av,.es-fila .fr-av.conesc{width:38px;height:40px;flex:none}
+.es-nm{flex:1;min-width:0;font:400 1.08rem/1.15 var(--gorda);text-shadow:var(--contorno);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.es-fila em{font:700 .82rem var(--font);font-style:normal;color:#a9ffcb}.es-fila.me em{color:#5a2500}.es-fila>b{min-width:42px;text-align:right;font:400 1.5rem/1 var(--gorda);text-shadow:var(--contorno);font-variant-numeric:tabular-nums}
+.es-fila.salta::after{content:"";position:absolute;inset:-3px;border-radius:16px;border:4px solid #fff;animation:esSalta .45s ease-out both;pointer-events:none}@keyframes esSalta{to{transform:scale(1.07,1.45);opacity:0}}
+.es-fila.rey{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 0 0 4px #ffe25a,0 0 26px 8px rgba(255,226,90,.6)}
+.es-cor{position:absolute;left:58px;top:5px;width:31px;z-index:4;pointer-events:none}.es-cor svg{display:block;width:100%}
+.es-voz{flex:none;min-height:76px;display:grid;justify-items:center;align-content:center;gap:6px;text-align:center}.es-voz strong{font:400 2.1rem/1.05 var(--gorda);color:#ffd23c;text-shadow:var(--contorno);animation:seTxt .34s cubic-bezier(.3,1.6,.5,1)}.es-voz strong.baja{color:#fff}
+.es-voz span{padding:4px 14px;border:2.5px solid var(--tinta);border-radius:16px;background:#0a3a2f;font-weight:700}.es-pie{flex:none;min-height:50px}.es-vel{justify-content:center}
