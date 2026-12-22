@@ -475,7 +475,7 @@ function cerrarSemanas() {
 }
 /* ---------- Liberación por tandas y subastas (supabase/16_liberacion_subastas.sql) ---------- */
 // Para probar el paso del tiempo: añade ?ahora=2027-01-08T10:00 al enlace de la demo (demo.html?ahora=...#sala=...).
-const ahora = () => { const m = /ahora=([^&#]+)/.exec(location.search + location.hash); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; return isFinite(t) ? t : Date.now(); };
+const ahora = () => Date.now();   // el reloj ya va movido por ?ahora (arriba) y sigue corriendo
 const tCierra = k => { const j = jornadas.find(x => x.n === AJ.jornada_inicio + k - 1); return j ? new Date(madrid(j.fin)).getTime() + 2 * 864e5 : null; };
 const tAbre = k => k <= 1 ? -Infinity : tCierra(k - 1);
 const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };

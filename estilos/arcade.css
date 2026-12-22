@@ -404,3 +404,25 @@ nav+.wrap{overflow-x:clip}
 .pm-j em{min-height:20px;font:400 1.05rem/20px var(--gorda);font-style:normal;text-shadow:var(--contorno);color:#ffc4bc}.pm-j.si em{color:#8dffb8}.pm-j.no em{color:#cfe6dd}
 @media (min-height:760px){.pm-c{zoom:1.18}}
 @media (max-height:700px){.pm-c{zoom:.78}.pm-mesa{width:min(250px,70vw)}.pm-info{min-height:74px}.pm-info strong{font-size:1.15rem}.fj-vel.pm{gap:5px}}
+
+/* ---------- Subastas: cuenta atrás y mazo ---------- */
+.rj{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 14px;padding:9px 12px;border:3px solid var(--tinta);border-radius:16px;background:linear-gradient(#5a2f05,#341a02);box-shadow:inset 0 3px 0 rgba(0,0,0,.35)}
+.rj strong{font:400 1.12rem/1.1 var(--gorda);color:#ffe25a;text-shadow:var(--contorno);min-width:0}
+.rj-d{display:flex;gap:6px}.rj-d span{display:grid;justify-items:center;gap:2px}.rj-d b{display:grid;place-items:center;min-width:44px;height:40px;padding:0 5px;box-sizing:border-box;border:2.5px solid var(--tinta);border-radius:11px;background:linear-gradient(#fff,#ffe3ad);color:#3a1d00;font:400 1.5rem/1 var(--gorda);font-variant-numeric:tabular-nums;box-shadow:inset 0 -4px 0 rgba(150,80,0,.25)}
+.rj-d small{font:700 .66rem/1 var(--font);color:#ffe2b0}
+.rj.hoy .rj-d b{background:linear-gradient(#ffd23c,#f58a07)}
+.sec-mer.subasta.ultima{background:linear-gradient(#c22a2a,#6a0f16)!important;animation:rjLate 1s ease-in-out infinite}@keyframes rjLate{0%,100%{box-shadow:0 0 0 0 rgba(255,80,60,.0),0 6px 0 rgba(0,30,20,.35)}50%{box-shadow:0 0 0 5px rgba(255,90,60,.55),0 0 26px 6px rgba(255,80,50,.55),0 6px 0 rgba(0,30,20,.35)}}
+.rj.ult{background:linear-gradient(#5b0a10,#2f0408)}.rj.ult strong{color:#fff;animation:rjTxt 1s ease-in-out infinite}@keyframes rjTxt{50%{transform:scale(1.07)}}
+.rj.ult .rj-d b{background:linear-gradient(#ff6a55,#cf1f2c);color:#fff;text-shadow:var(--contorno)}.ultima .sm-ic{animation:rjIco .5s linear infinite}@keyframes rjIco{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@media (max-width:359px){.rj{padding:8px}.rj strong{font-size:.95rem}.rj-d{gap:4px}.rj-d b{min-width:36px;font-size:1.25rem}}
+.fi-vel.mz{background:radial-gradient(circle at 50% 38%,rgba(150,80,10,.96),rgba(40,18,2,.98) 72%);display:grid;grid-template-rows:auto auto auto auto;align-content:center;justify-items:center;gap:20px;z-index:304;animation:sobEntra .2s ease-out}
+.mz-voz{font:400 2.1rem/1.1 var(--gorda);color:#ffd23c;text-shadow:var(--contorno);min-height:2.4rem;text-align:center;padding:0 12px}
+.mz-carta{position:relative;width:190px}.mz-carta .carta.carta{margin:0;width:100%}
+.mz-sello{position:absolute;left:50%;top:50%;z-index:5;visibility:hidden;white-space:nowrap;padding:.1em .4em;border:5px solid #d3202e;border-radius:12px;background:rgba(255,255,255,.88);color:#d3202e;font:400 2.3rem/1.1 var(--gorda);transform:translate(-50%,-50%) rotate(-14deg)}.mz-sello.g{color:#0c8a4d;border-color:#0c8a4d}
+.mz.fin .mz-sello{visibility:visible;animation:mzSello .32s cubic-bezier(.2,1.5,.4,1)}@keyframes mzSello{from{transform:translate(-50%,-50%) rotate(-14deg) scale(3);opacity:0}}
+.mz-mesa{position:relative;width:220px;height:128px}.mz-mazo{position:absolute;left:78px;top:-6px;width:112px;transform-origin:52% 96%;transform:rotate(18deg)}.mz-mazo svg{display:block;width:100%;overflow:visible}
+.mz-peana{position:absolute;left:4px;bottom:0;width:112px;height:26px;box-sizing:border-box;border:4px solid var(--tinta);border-radius:10px;background:linear-gradient(#c98343,#7c4317);box-shadow:inset 0 4px 0 rgba(255,255,255,.3)}
+.mz-onda{position:absolute;left:50%;top:-2px;width:96px;height:30px;margin:-15px 0 0 -48px;border:4px solid #ffe25a;border-radius:50%;animation:mzOnda .45s ease-out both}.mz-onda.g{width:150px;margin-left:-75px;border-width:7px}@keyframes mzOnda{from{transform:scale(.3);opacity:1}to{transform:scale(1.6);opacity:0}}
+.mz-pie{padding:5px 15px;margin:0 14px;border:2.5px solid var(--tinta);border-radius:16px;background:#2f1602;color:#fff;font-weight:700;text-align:center}
+@media (max-height:620px){.fi-vel.mz{gap:10px}.mz-carta{zoom:.8}.mz-voz{font-size:1.6rem}}
+@media (prefers-reduced-motion:reduce){.sec-mer.subasta.ultima,.rj.ult strong,.ultima .sm-ic{animation:none}}

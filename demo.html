@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=15">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=16">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1242,6 +1242,8 @@ const SONIDOS = {
   fichado: [[0, 523, .12, .2, "triangle"], [.1, 659, .12, .2, "triangle"], [.2, 784, .12, .2, "triangle"], [.3, 1047, .45, .24, "triangle"], [.3, 523, .45, .14, "sine"]],
   victoria: [[0, 523, .14, .2, "triangle"], [.14, 523, .1, .18, "triangle"], [.26, 523, .1, .18, "triangle"], [.38, 784, .3, .22, "triangle"], [.62, 698, .12, .2, "triangle"], [.76, 784, .12, .2, "triangle"], [.9, 1047, .7, .24, "triangle"], [.9, 659, .7, .14, "sine"], [.9, 262, .7, .16, "sine"]],
   derrota: [[0, 392, .25, .18, "triangle", 370], [.25, 330, .25, .18, "triangle", 311], [.5, 262, .6, .2, "triangle", 196]],
+  tic: [[0, 1250, .035, .1, "square"]],
+  mazo: [[0, 150, .16, .42, "triangle", 55], [0, 0, .05, .3, "ruido", 1500]],
   tablas: [[0, 523, .16, .18, "triangle"], [.18, 523, .3, .18, "triangle"]],
   redoble: Array.from({ length: 15 }, (_, i) => [i * .058, 120 + i * 9, .05, .1 + i * .008, "triangle"]),
   sobre: [[0, 0, .38, .3, "ruido", 3800], [.42, 784, .1, .14, "triangle"], [.5, 1175, .35, .16, "triangle"]]
@@ -2372,19 +2374,71 @@ function animarFichaje(pid, { de = null, precio = 0, antes = null, titulo = "¡F
   });
 }
 const confeti = () => { const c = h("div", { class: "fj-conf", "aria-hidden": "true" }); for (let i = 0; i < 46; i++) c.append(h("i", { style: "--x:" + (i * 37 % 100) + "%;--d:" + (1.7 + (i * 13 % 14) / 10) + "s;--r:" + (i % 9) * 0.07 + "s;--g:" + (i % 2 ? 1 : -1) * (260 + i * 17 % 400) + "deg;--c:" + ["#ffd24a", "#ff8a2b", "#5fd39a", "#6fa8ff", "#ff7fb0", "#fff"][i % 6] })); return c; };
-/* Subastas ganadas desde la última visita: se celebran una vez, antes de abrir los sobres nuevos. */
+/* Reloj de las subastas (aspecto nuevo): días, horas y minutos; el último día, con segundos; la última hora, en rojo y latiendo. Al llegar a cero se piden los resultados. */
+const partesReloj = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(t / 86400), hh = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), z = x => String(x).padStart(2, "0");
+  return d ? [[d, d === 1 ? "día" : "días"], [z(hh), "horas"], [z(m), "min"]] : [[z(hh), "horas"], [z(m), "min"], [z(t % 60), "seg"]]; };
+let relojT = null, cierrePedido = "";
+function relojSubasta(cierra) {
+  const tit = h("strong", {}, ""), dig = [0, 1, 2].map(() => [h("b", {}, ""), h("small", {}, "")]), el = h("div", { class: "rj", role: "timer" }, tit, h("div", { class: "rj-d" }, ...dig.map(x => h("span", {}, ...x))));
+  const fin = new Date(cierra).getTime();
+  const pinta = () => {
+    const ms = fin - Date.now(), ult = ms <= 36e5; el.classList.toggle("ult", ult); el.classList.toggle("hoy", ms <= 864e5); const sec = el.closest(".sec-mer"); if (sec) sec.classList.toggle("ultima", ult);
+    tit.textContent = ms <= 0 ? "¡Cerradas!" : ult ? "¡Última hora!" : ms <= 864e5 ? "Último día" : "Cierran en";
+    partesReloj(ms).forEach(([v, l], i) => { const b = dig[i][0], t = String(v); if (b.textContent !== t) { const era = b.textContent; b.textContent = t; if (era && el.isConnected && b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) b.animate([{ transform: "translateY(-45%)", opacity: .2 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "ease-out" }); } dig[i][1].textContent = l; });
+    el.setAttribute("aria-label", "Las subastas cierran en " + quedan(cierra));
+    return ms;
+  };
+  const late = () => {
+    if (!el.isConnected) { clearInterval(relojT); relojT = null; return; }
+    const ms = pinta(); if (ms > 0 && ms <= 10500) suena("tic");
+    if (ms <= 0) { clearInterval(relojT); relojT = null; if (cierrePedido !== cierra) { cierrePedido = cierra; setTimeout(() => cierranSubastas(), 1800); } }
+  };
+  pinta(); clearInterval(relojT); relojT = setInterval(late, 1000); return el;
+}
+async function cierranSubastas(otra) {   // el servidor las resuelve al pedir el mercado
+  if (!sesion || vista !== "mer") return;
+  const y = window.scrollY; await irA("mer"); window.scrollTo(0, y); comprobarGanadas();
+  if (!otra && merc.subastas.some(x => x.cierra === cierrePedido)) setTimeout(() => cierranSubastas(true), 15000);   // si el reloj del móvil va adelantado
+}
+/* El mazo: a la una, a las dos… y el sello con el resultado de una subasta en la que pujaste. */
+const svgMazo = '<svg viewBox="0 0 120 120" aria-hidden="true"><g stroke="#04231c" stroke-width="5" stroke-linejoin="round"><rect x="52" y="52" width="14" height="66" rx="6" fill="#c98343"/><rect x="24" y="16" width="70" height="38" rx="6" fill="#a85d24"/><rect x="14" y="11" width="17" height="48" rx="6" fill="#ffc62e"/><rect x="87" y="11" width="17" height="48" rx="6" fill="#ffc62e"/></g><rect x="36" y="22" width="46" height="7" rx="3.500" fill="#fff" opacity=".28"/></svg>';
+function escenaMazo(x) {
+  const p = pj.get(x.jugador_id); if (!p || !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve();
+  return new Promise(listo => {
+    const gana = x.estado === "ganada", sinPlaza = x.estado === "sin_plaza", dueno = ocupados[x.jugador_id];
+    const maz = h("span", { class: "mz-mazo", "aria-hidden": "true" }); maz.innerHTML = svgMazo;
+    const voz = h("strong", { class: "mz-voz" }, ""), sello = h("b", { class: "mz-sello" + (gana ? " g" : "") }, gana ? "¡Es tuyo!" : sinPlaza ? "Sin plaza" : "Vendido"), pie = h("span", { class: "mz-pie" }, "Tu puja: " + eur(x.importe));
+    const car = h("div", { class: "mz-carta" }, carta(x.jugador_id, { mini: true, sinest: true, sinFicha: true }), sello), peana = h("i", { class: "mz-peana" });
+    const vel = h("div", { class: "fi-vel mz", role: "status", "aria-label": "Subasta de " + p.nombre }, voz, car, h("div", { class: "mz-mesa" }, maz, peana), pie);
+    let hecho = false; const relojes = [], fin = () => { if (hecho) return; hecho = true; relojes.forEach(clearTimeout); vel.remove(); listo(); }, luego = (ms, f) => relojes.push(setTimeout(f, ms));
+    vel.onclick = fin; document.body.append(vel);
+    car.animate([{ transform: "translateY(-70vh) rotate(-8deg)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,1.2,.4,1)" });
+    ["A la una…", "A las dos…", "¡Y a las tres!"].forEach((t, i) => {
+      const T0 = 520 + i * 720 + (i === 2 ? 260 : 0);
+      luego(T0, () => { voz.textContent = t; voz.animate([{ transform: "scale(1.7)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 240, easing: "cubic-bezier(.3,1.6,.5,1)" });
+        maz.animate([{ transform: "rotate(18deg)" }, { transform: "rotate(" + (i === 2 ? 62 : 42) + "deg)", offset: .5, easing: "cubic-bezier(.7,0,1,.6)" }, { transform: "rotate(-74deg)", offset: .74 }, { transform: "rotate(-66deg)", offset: .82 }, { transform: "rotate(18deg)" }], { duration: 480, easing: "ease-out" }); });
+      luego(T0 + 355, () => { suena("mazo"); if (navigator.vibrate) try { navigator.vibrate(i === 2 ? 60 : 22); } catch (e) {} vel.querySelectorAll(".mz-mesa,.mz-carta").forEach(e => e.animate([{ translate: "0 0" }, { translate: "0 " + (i === 2 ? 9 : 4) + "px" }, { translate: "0 -3px" }, { translate: "0 0" }], { duration: 200 }));
+        const o = h("i", { class: "mz-onda" + (i === 2 ? " g" : "") }); peana.append(o); });
+    });
+    const F = 520 + 1440 + 260 + 420;
+    luego(F, () => { vel.classList.add("fin"); voz.textContent = p.nombre; if (gana) pie.textContent = "Adjudicado por " + eur(x.importe); else pie.textContent = sinPlaza ? "Tenías la plantilla llena o el tope de su equipo" : (dueno ? "Se lo lleva " + dueno : "Se lo lleva otra puja") + " · Tu puja: " + eur(x.importe); if (!gana) suena("derrota"); });
+    luego(F + (gana ? 900 : 2300), fin);
+  });
+}
+/* Subastas resueltas desde la última visita en las que pujaste: se enseñan una vez, antes de abrir los sobres nuevos. */
 let subPend = false;
 const claveSub = () => "fantasyfr-subastas-" + (sesion ? sesion.user.id : "");
 async function comprobarGanadas() {
   if (clasico || subPend || !sesion || !perfil || !perfil.sala_id || perfil.es_admin) return;
   let vistas = []; try { vistas = JSON.parse(localStorage.getItem(claveSub()) || "[]"); } catch (e) {}
-  const nuevas = merc.mis.filter(x => x.estado === "ganada" && plant.includes(x.jugador_id) && !vistas.includes(x.jugador_id)); if (!nuevas.length) return;
+  const clv = x => x.estado === "ganada" ? x.jugador_id : x.estado + ":" + x.jugador_id;
+  const nuevas = merc.mis.filter(x => (x.estado === "ganada" ? plant.includes(x.jugador_id) : x.estado === "perdida" || x.estado === "sin_plaza") && !vistas.includes(clv(x))).sort((a, b) => (a.estado === "ganada") - (b.estado === "ganada"));   // las ganadas, al final if (!nuevas.length) return;
   subPend = true; const quien = sesion.user.id;
   try {
     while (finPend || document.querySelector(".fj-vel,.tut-vel,.cap-vel,.modal-fondo,.hoja-fondo,.sob-vel")) await new Promise(q => setTimeout(q, 500));
     if (!sesion || sesion.user.id !== quien || clasico) return;
-    try { localStorage.setItem(claveSub(), JSON.stringify([...vistas, ...nuevas.map(x => x.jugador_id)].slice(-60))); } catch (e) {}
-    for (const x of nuevas) await animarFichaje(x.jugador_id, { precio: x.importe, titulo: "¡Subasta ganada!" });
+    try { localStorage.setItem(claveSub(), JSON.stringify([...vistas, ...nuevas.map(clv)].slice(-60))); } catch (e) {}
+    for (const x of nuevas) { await escenaMazo(x); if (x.estado === "ganada") await animarFichaje(x.jugador_id, { precio: x.importe, titulo: "¡Subasta ganada!" }); }
   } finally { subPend = false; }
 }
 async function fichar(pid) {
@@ -3264,7 +3318,7 @@ function panelSubastas(lleno) {
     inp.onkeydown = e => { if (e.key === "Enter") lanzar(); };
     const ajuste = (txt, d) => h("button", { type: "button", class: "chip-aj", "aria-label": (d > 0 ? "Subir " : "Bajar ") + eur(Math.abs(d)), onclick: () => fijar(num(inp.value) + d) }, txt);
     return duoMer(carta(s.jugador_id, { fichada: !!dueno, coste: h("span", { class: "pr" }, h("small", {}, "Mínima"), h("b", {}, eur(min))) }),
-      datoMer("clock", "Cierra en", quedan(s.cierra)), datoMer("info", "Tu puja", s.mi_puja ? eur(s.mi_puja) : "Aún sin pujar"),
+      clasico || s.cierra !== merc.subastas[0].cierra ? datoMer("clock", "Cierra en", quedan(s.cierra)) : null, datoMer(clasico || !s.mi_puja ? "info" : "crown", "Tu puja", s.mi_puja ? eur(s.mi_puja) : "Aún sin pujar"),
       dueno ? h("p", { class: "dm-nota" }, "Fichado por " + dueno) : [h("label", { class: "inp-eur" }, inp),
         h("div", { class: "ajustes-puja" }, ajuste("−1.000", -1000), ajuste("+1.000", 1000), ajuste("+5.000", 5000)),
         h("button", { class: "btn-grande", type: "button", disabled: busy || (tope && !s.mi_puja) || (lleno && !s.mi_puja), onclick: lanzar }, s.mi_puja ? "Subir puja" : "Pujar"),
@@ -3273,8 +3327,8 @@ function panelSubastas(lleno) {
   const lin = { ganada: m => "Ganaste a " + m.n + " por " + eur(m.i) + ".", perdida: m => "Perdiste la subasta de " + m.n + " (tu puja: " + eur(m.i) + ").", sin_plaza: m => "No pudiste fichar a " + m.n + ": tu plantilla estaba llena o tenías el tope de su equipo." };
   const res = merc.mis.map(m => { const p = pj.get(m.jugador_id); return p && lin[m.estado] ? h("li", { class: m.estado }, lin[m.estado]({ n: p.nombre, i: m.importe })) : null; });
   return seccionMer("subasta", "clock", "Subastas", merc.subastas.length ? { info: "Los 3 mejores de cada liberación se subastan. Tu puja tiene que superar su valor y solo la ves tú. Al cerrar, se lo lleva la puja más alta." } : "Aquí verás tus pujas pasadas.",
-    merc.subastas.length ? h("span", { class: "sm-chip" }, "Cierra en " + quedan(merc.subastas[0].cierra)) : null,
-    cartas, res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
+    merc.subastas.length && clasico ? h("span", { class: "sm-chip" }, "Cierra en " + quedan(merc.subastas[0].cierra)) : null,
+    merc.subastas.length && !clasico ? relojSubasta(merc.subastas[0].cierra) : null, cartas, res.some(Boolean) ? h("ul", { class: "res-pujas" }, res) : null);
 }
 
 /* ---------- Tutorial de bienvenida: 3 pantallas la primera vez que entra un jugador nuevo ---------- */
