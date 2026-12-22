@@ -452,6 +452,21 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
   .rk-wrap{max-width:680px;margin:0 auto}
 }
 .venta-grid .carta{max-width:none}
+/* Próximas jornadas: verde = juega, apagado y tachado = descansa. */
+.carta .prox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:1px 0}
+.carta .prox i{font:800 .66rem/19px var(--font);height:19px;border-radius:5px;text-align:center;white-space:nowrap;box-sizing:border-box}
+.carta .prox .si{background:#07633f;color:#fff}
+.carta .prox .no{color:var(--tx);opacity:.6;text-decoration:line-through;box-shadow:inset 0 0 0 1px var(--ln)}
+.carta .prox sup{font-size:.54rem;line-height:0;vertical-align:3px;margin-left:1px}
+.btn-jue{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;margin:0 0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .85rem var(--font);cursor:pointer}
+.btn-jue[aria-pressed=true]{background:#fff;border-color:#fff;color:#07633f}
+.prox-f h3{margin:0 0 6px;font:800 .95rem var(--font)}
+.prox-f ul{list-style:none;margin:0;padding:0}
+.prox-f li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.prox-f li b{font:800 .75rem/22px var(--font);text-align:center;border-radius:6px;background:#0b8a58;color:#fff}
+.prox-f li small{display:block;color:var(--muted);font-size:.76rem}
+.prox-f li em{font:600 .84rem var(--font);color:var(--muted)}
+.prox-f li.no{color:var(--muted)}.prox-f li.no b{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);text-decoration:line-through}
 .venta-grid .carta .pie{margin-top:auto}
 .mer-info{margin:0 0 8px;font:500 .76rem/1.4 var(--font);color:var(--muted)}
 .mis-ventas{margin-top:2px;border-top:1px solid #1F4468;padding-top:2px}
@@ -1237,7 +1252,7 @@ let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al 
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
 let dirSemana = 0, jPar = null, parSoloMios = false, jugSoloMios = false;
-let fFav = false, vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let fFav = false, fJuega = false, vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
@@ -2327,6 +2342,22 @@ async function vaciar(n) {
   if (await op(async () => (await sb.from("alineaciones").delete().eq("user_id", sesion.user.id).eq("jornada", n)).error)) { misFij[n] = []; derivarMis(); render(); }
 }
 
+/* Próximas jornadas sin cerrar en las que juega (o descansa) el equipo de un jugador. Solo con jornadas propias (liga francesa). */
+const proximasJ = (cuantas = 4) => conAbre() ? jornadasJuego().filter(j => !cerrada(j)).sort((a, b) => a.n - b.n).slice(0, cuantas) : [];
+const partidosDe = (eqId, n) => D.partidos.filter(m => m.semana === n && (m.local === eqId || m.visitante === eqId)).sort((a, b) => a.fecha.localeCompare(b.fecha));
+const vecesTxt = k => k ? (k === 1 ? "juega" : "juega " + k + " partidos") : "descansa";
+function tiraProx(pid) {
+  const p = pj.get(pid), js = p ? proximasJ() : []; if (!js.length) return null;
+  const xs = js.map(j => [j.n, partidosDe(p.equipo_id, j.n).length]), txt = "Próximas jornadas: " + xs.map(([n, k]) => wDe(n) + " " + vecesTxt(k)).join(", ");
+  return h("div", { class: "prox", role: "img", title: txt, "aria-label": txt }, ...xs.map(([n, k]) => h("i", { class: k ? "si" : "no" }, wDe(n), k > 1 ? h("sup", {}, "×" + k) : null)));
+}
+function proxFicha(pid) {
+  const p = pj.get(pid), js = p ? proximasJ() : []; if (!js.length) return null;
+  const fila = (n, m) => { const casa = m && m.local === p.equipo_id, riv = m && eq.get(casa ? m.visitante : m.local);
+    return h("li", { class: m ? "" : "no" }, h("b", {}, wDe(n)), m ? h("span", {}, (riv ? riv.corto : "Por confirmar"), h("small", {}, casa ? "En casa" : "Fuera")) : h("span", {}, "Descansa"), m ? h("em", {}, nombreDia(m.fecha)) : null); };
+  return h("div", { class: "prox-f" }, h("h3", {}, "Próximos partidos"), h("ul", {}, ...js.flatMap(j => { const ms = partidosDe(p.equipo_id, j.n); return ms.length ? ms.map(m => fila(j.n, m)) : [fila(j.n, null)]; })));
+}
+
 /* Carta de jugador (sin foto): liga, valoración y forma, escudo, nombre (2 líneas fijas), estadísticas y pie de acciones. */
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
@@ -2341,6 +2372,7 @@ function carta(id, o = {}) {
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la " + wDe(INI()))),
+    o.nota ? null : tiraProx(id),
     o.coste ? h("div", { class: "coste" + (o.apagada ? " rojo" : "") }, o.coste) : null,
     o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, " ") : null,
     o.cap || null,
@@ -2349,6 +2381,7 @@ function carta(id, o = {}) {
 }
 /* Hoja inferior de acciones (menú ⋯ de un jugador). items: {sep} o {ic, t, d, peligro, disabled, sinCerrar, onclick}. */
 const ICO_H = {
+  cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
   crown: '<path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/>', swap: '<path d="M7 4L3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7"/>',
   bench: '<path d="M4 14h16M6 14v5M18 14v5M5 10h14v4H5z"/>', card: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6"/>',
   tag: '<path d="M3.5 12.5V4.5h8l9 9-8 8-9-9z"/><circle cx="8" cy="9" r="1.2"/>', bank: '<path d="M3.5 9.5L12 4l8.5 5.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M3.5 20h17"/>',
@@ -2719,6 +2752,9 @@ function vistaMer() {
   const bFav = h("button", { type: "button", class: "btn-fav", "aria-label": "Ver solo mis favoritos", title: "Mis favoritos" }, icoH("heart", 16), h("em", { class: "nf" }, ""));
   const pintaFav = () => { const k = nFavs(), e = bFav.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; bFav.setAttribute("aria-pressed", String(fFav)); };
   bFav.onclick = () => { fFav = !fFav; mostrados = 60; fill(); };
+  const jProx = proximasJ(1)[0] || null, juegan = jProx ? new Set(D.partidos.filter(m => m.semana === jProx.n).flatMap(m => [m.local, m.visitante])) : null;
+  const soloJ = () => fJuega && !!juegan;
+  const bJue = jProx ? h("button", { type: "button", class: "btn-jue", "aria-pressed": String(fJuega), onclick: () => { fJuega = !fJuega; bJue.setAttribute("aria-pressed", String(fJuega)); mostrados = 60; fill(); } }, icoH("cal", 16), "Juegan en la " + wDe(jProx.n)) : null;
   const pintaBadge = () => { const k = nFiltros(), e = bFil.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; };
   const cartaVenta = (p, apagada) => {
     const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0, dueno = ocupados[p.id];
@@ -2736,12 +2772,12 @@ function vistaMer() {
   const fill = () => {
     const nq = q.trim().toLowerCase();
     const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!fFav || favs.has(p.id)) && (verOcupados || fFav || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
-        && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id))
+        && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id)) && (!soloJ() || juegan.has(p.equipo_id))
         && (!nq || p.nombre.toLowerCase().includes(nq) || (eq.get(p.equipo_id) && eq.get(p.equipo_id).corto.toLowerCase().includes(nq))))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    const sinFiltro = !nq && !nFiltros() && !fFav, nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
+    const sinFiltro = !nq && !nFiltros() && !fFav && !soloJ(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
     const todo = rows.concat(Array(ocultas).fill(null));
-    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : "Ningún jugador coincide.")]));
+    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() && !soloJ() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : "Ningún jugador coincide.")]));
     if (todo.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (todo.length - mostrados) + " restantes)"));
     cnt.textContent = rows.length;
     nota.textContent = nOc && !sinFiltro ? "Otros " + nOc + " jugadores siguen ocultos y no aparecen en la búsqueda ni en los filtros." : "";
@@ -2779,7 +2815,7 @@ function vistaMer() {
     panelSobres(),
     panelSubastas(lleno), panelNegociaciones(), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
-      info, h("div", { class: "mer-busca" }, inp, bFil), lst, nota,
+      info, h("div", { class: "mer-busca" }, inp, bFil), bJue, lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
       h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")));
@@ -3180,6 +3216,7 @@ function abrirFicha(pid) {
     h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala." + (clOk && clausulas[pid] ? " Su cláusula es de " + eur(clausulas[pid].clausula) + "." : "")) : "Está libre en tu sala."),
     dueno && dueno !== "Tú" && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirNegociar(pid); } }, "Negociar por él") : null,
     dueno === "Tú" && DINERO() && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirBlindar(pid); } }, "Blindar · cláusula " + eur(clausulas[pid].clausula)) : null,
+    proxFicha(pid),
     filas.length ? h("div", { class: "tw" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),
       h("tbody", {}, filas.slice().reverse().map(f => h("tr", {}, h("td", {}, wDe(f.n)), h("td", {}, f.jug + f.jugAp), h("td", {}, f.gan + f.ganAp), h("td", { class: "tot" }, f.n >= INI() ? f.pts : "–")))))) : h("div", { class: "empty" }, "Todavía no tiene partidos individuales."),
