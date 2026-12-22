@@ -45,6 +45,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Partido a partido** (solo aspecto nuevo): `escenaPartidos()` va delante de `abrirFinJornada` y enseña los partidos de cada titular con el orden real (`racha`). El rival no sale porque `resultados` solo guarda ganados y perdidos.
 - **Subastas** (solo aspecto nuevo): `relojSubasta()` es la cuenta atrás (última hora en rojo; al llegar a cero pide los resultados) y `escenaMazo()` enseña el resultado de cada subasta en la que pujaste, ganada o perdida.
 - **Escalada del Ranking** (solo aspecto nuevo): `escenaEscalada(n)` sale una vez por jornada terminada al entrar en Ranking; las filas pasan de la clasificación anterior a la nueva.
+- **Arranque**: `cargarPrivado` pide todo en dos tandas en paralelo y no pinta hasta tenerlo. La «foto» (`guardaFoto`/`ponFoto`, `fantasyfr-foto` en el dispositivo) enseña al instante lo último visto; por detrás se pone al día y solo repinta si algo cambia. Las acciones esperan a `fresco`. Si se añade un dato privado nuevo que se pinte al entrar, meterlo en `datosFoto`/`ponFoto` y subir `FOTO_V`.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
