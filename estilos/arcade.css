@@ -329,3 +329,13 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .pb-fuego{animation:pbFuego 3.2s ease-out infinite}@keyframes pbFuego{0%{transform:scale(.1);opacity:0}12%{opacity:1}55%{transform:scale(1);opacity:1}85%,100%{transform:scale(1.15);opacity:0}}
 .pb-haz{transform-box:fill-box;transform-origin:50% 100%;animation:pbFoco 5s ease-in-out infinite alternate}.pb-haz.f1{animation-delay:-2.5s}
 .n2 .pb-fila{animation-duration:.6s}
+/* Mascota */
+.mascota{display:block;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.ms-portada{position:absolute;right:-46px;bottom:-26px;width:118px;z-index:2}.mini-mesa{overflow:visible}
+.ms-pab{position:absolute;z-index:1;right:4px;bottom:13px;width:92px}
+.ms-fin{flex:none;height:min(17vh,140px);margin:6px auto 0}@media (max-height:690px){.ms-fin{display:none}}
+.empty::before,.hoja-vacio::before,.act-vacio::before,.avisos .vacio::before{content:"";display:block;width:128px;height:107px;margin:0 auto 8px;background:url(mascota/piensa.svg) center/contain no-repeat}
+.avisos .vacio::before,.act-vacio::before,.ficha-cuerpo .empty::before{background-image:url(mascota/duerme.svg)}
+.hoja-vacio,.act-vacio,.avisos .vacio{text-align:center}
+.toast{padding-left:64px;min-height:48px;display:grid;align-items:center}.toast[hidden]{display:none}
+.toast::before{content:"";position:absolute;left:-12px;bottom:-4px;width:78px;height:66px;background:url(mascota/hola.svg) center/contain no-repeat}
