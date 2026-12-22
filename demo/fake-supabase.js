@@ -143,6 +143,7 @@ function semilla() {
 let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!db || !db.perfiles || !db.ventas) db = semilla();
+{ const E0 = { "u-lucia": "redondo.rayas.8.10.corona", "u-c1": "rombo.mitad.9.0.rayo", "u-c2": "hexagono.punta.6.4.luna", "u-c5": "blason.banda.0.2.estrella", "u-c6": "banderin.cuartos.7.8.llama" }; db.perfiles.forEach(x => { if (!x.escudo && E0[x.id]) x.escudo = E0[x.id]; }); }   // demo: algunos ya tienen escudo
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 const clone = x => JSON.parse(JSON.stringify(x));
 const E = message => ({ data: null, error: { message } });
@@ -577,6 +578,11 @@ class Q {
       return this.single ? OK(out[0] || null) : OK(out);
     }
     if (this.op === "update") {
+      if (t === "perfiles") {
+        if (Object.keys(this.pay).some(k => k !== "escudo" && k !== "nombre")) return E("permission denied for table perfiles");
+        if ("escudo" in this.pay && !/^[a-z]{3,12}\.[a-z]{3,12}\.\d{1,2}\.\d{1,2}\.[a-z]{3,12}$/.test(this.pay.escudo)) return E("violates check constraint perfiles_escudo_check");
+        db.perfiles.filter(x => x.id === yoId() && this.f.every(([k, v]) => String(x[k]) === String(v))).forEach(x => Object.assign(x, this.pay)); guardar(); return OK(null);
+      }
       if (t !== "avisos") return E("permission denied for table " + t);
       if (Object.keys(this.pay).some(k => k !== "leido")) return E("permission denied for table avisos");
       db.avisos.filter(a => a.user_id === yoId() && this.f.every(([k, v]) => String(a[k]) === String(v))).forEach(a => { a.leido = !!this.pay.leido; }); guardar(); return OK(null);

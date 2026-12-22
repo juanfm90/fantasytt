@@ -1130,7 +1130,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=5">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=6">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1283,6 +1283,82 @@ function animarDinero() {
   requestAnimationFrame(paso);
 }
 const marcadores = () => [...document.querySelectorAll("#main .mer-din strong, #main .resumen .verde strong, #main .resumen .rojo strong")];
+/* ---------- Escudo de presidente (perfiles.escudo, supabase/fr_7_escudos.sql). Texto "forma.dibujo.color1.color2.simbolo". Solo con el aspecto nuevo. ----------
+   Quien no ha elegido lleva uno sacado de su id, siempre el mismo. Sin esa columna en la base de datos, todos llevan ese y no se puede editar (escOk = false). */
+let escudos = {}, escOk = false;
+const ESC_FORMAS = {
+  clasico: "M8 6h84v46c0 26-18 42-42 52C26 94 8 78 8 52z", blason: "M8 14c14 0 28-4 42-10 14 6 28 10 42 10v40c0 24-18 40-42 50C26 94 8 78 8 54z", redondo: "M50 5a47 47 0 1 0 0 94 47 47 0 0 0 0-94z",
+  hexagono: "M50 4l42 24v48L50 100 8 76V28z", rombo: "M50 2l46 50-46 50L4 52z", banderin: "M10 6h80v72L50 102 10 78z"
+};
+const ESC_DIBUJOS = {
+  liso: "", mitad: '<path d="M50 0h50v106H50z"/>', banda: '<path d="M-8 74L78-12l30 30L22 104z"/>', rayas: '<path d="M18 0h14v106H18zM43 0h14v106H43zM68 0h14v106H68z"/>',
+  cuartos: '<path d="M50 0h50v52H50zM0 52h50v54H0z"/>', punta: '<path d="M0 78l50-42 50 42v30H0z"/>'
+};
+const ESC_COLORES = [["#e23b3b", "Rojo"], ["#ff8a1f", "Naranja"], ["#ffc928", "Amarillo"], ["#35b04a", "Verde"], ["#12b5a5", "Turquesa"], ["#2b7de9", "Azul"], ["#1c2f7a", "Azul marino"], ["#8a3ffc", "Morado"], ["#f0569b", "Rosa"], ["#20262e", "Negro"], ["#f4f1e8", "Blanco"], ["#8f99a3", "Gris"]];
+const ESC_SIMBOLOS = {
+  iniciales: ["Iniciales", null],
+  raqueta: ["Raqueta", '<path d="M44 24a22 22 0 0 1 22 34c-3 5-9 6-13 9l-3 4-20-20 4-3c3-4 1-10 2-14 1-5 4-8 8-10z" transform="rotate(8 50 50)"/><path d="M36 60l9 9-13 14c-5 4-13-4-9-9z" transform="rotate(8 50 50)"/><circle cx="74" cy="72" r="7"/>'],
+  bola: ["Pelota", '<circle cx="55" cy="50" r="20"/><path d="M14 40h16M10 52h18M16 64h15" fill="none" stroke-width="7" stroke-linecap="round" class="ln"/>'],
+  rayo: ["Rayo", '<path d="M58 18L28 56h18l-6 30 32-42H53z"/>'],
+  corona: ["Corona", '<path d="M22 72l-5-38 19 15 14-25 14 25 19-15-5 38z"/>'],
+  estrella: ["Estrella", '<path d="M50 20l9.5 20.5 22.5 2.7-16.6 15.3 4.4 22.2L50 69.7 30.2 80.7l4.4-22.2L18 43.2l22.5-2.7z"/>'],
+  llama: ["Llama", '<path d="M54 18c3 14 21 21 21 41a25 25 0 0 1-50 0c0-11 6-17 9-25 3 6 5 8 9 9 4-8 3-17 11-25z"/>'],
+  diamante: ["Diamante", '<path d="M32 28h36l16 18-34 38-34-38z"/>'],
+  luna: ["Luna", '<path d="M62 22a31 31 0 1 0 18 42 26 26 0 0 1-18-42z"/>'],
+  montana: ["Montaña", '<path d="M12 76l27-44 14 21 9-13 26 36z"/>'],
+  ancla: ["Ancla", '<path d="M45 34a10 10 0 1 1 10 0v5h12v9H55v23c8-2 14-7 16-14l-6 1 11-16 9 17-6-1c-4 16-15 24-29 25-14-1-25-9-29-25l-6 1 9-17 11 16-6-1c2 7 8 12 16 14V48H33v-9h12z"/>'],
+  cohete: ["Cohete", '<path d="M50 14c13 9 17 24 15 40l10 10v14l-15-7H40l-15 7V64l10-10c-2-16 2-31 15-40z"/><path d="M42 76h16l-8 14z"/>']
+};
+const escValido = c => { const x = String(c || "").split("."); return x.length === 5 && Object.hasOwn(ESC_FORMAS, x[0]) && Object.hasOwn(ESC_DIBUJOS, x[1]) && !!ESC_COLORES[x[2]] && !!ESC_COLORES[x[3]] && Object.hasOwn(ESC_SIMBOLOS, x[4]) ? x : null; };
+function escDeId(id) {
+  let k = 2166136261; for (const c of String(id)) k = Math.imul(k ^ c.charCodeAt(0), 16777619) >>> 0;
+  const de = n => { const v = k % n; k = Math.imul(k ^ (k >>> 13), 2654435761) >>> 0; return v; }, f = Object.keys(ESC_FORMAS), d = Object.keys(ESC_DIBUJOS), a = de(10), b = (a + 1 + de(9)) % 10;
+  return [f[de(f.length)], d[de(d.length)], a, b, "iniciales"].join(".");
+}
+const escudoDe = uid => escValido(escudos[uid]) ? escudos[uid] : escDeId(uid);
+let escN = 0;
+function svgEscudo(codigo, ini) {
+  const [f, d, a, b, s] = escValido(codigo) || escDeId("x").split("."), id = "esc" + (++escN), e = h("span", { class: "escsvg" });   // todo sale de las listas de arriba; las iniciales van como texto
+  e.innerHTML = '<svg viewBox="-3 -2 106 110" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="' + ESC_FORMAS[f] + '"/></clipPath></defs><g clip-path="url(#' + id + ')"><path fill="' + ESC_COLORES[a][0] + '" d="M0 0h100v106H0z"/><g fill="' + ESC_COLORES[b][0] + '">' + ESC_DIBUJOS[d] + '</g><path fill="#fff" opacity=".2" d="M0 0h100v26C70 34 30 34 0 26z"/><path fill="#000" opacity=".16" d="M0 84c30 8 70 8 100 0v24H0z"/></g><path d="' + ESC_FORMAS[f] + '" fill="none" stroke="#04231c" stroke-width="7" stroke-linejoin="round"/>'
+    + (s === "iniciales" ? '<text x="50" y="66" text-anchor="middle"></text>' : '<g class="sim">' + ESC_SIMBOLOS[s][1] + '</g>') + '</svg>';
+  const t = e.querySelector("text"); if (t) t.textContent = ini;
+  return e;
+}
+/* Avatar de un presidente: su escudo o, en Modo clásico, sus iniciales como siempre. */
+const inic = n => String(n || "").slice(0, 2).toUpperCase();
+const avaP = (cls, uid, nombre, ...mas) => clasico || !uid ? h("span", { class: cls }, inic(nombre), ...mas) : h("span", { class: cls + " conesc" }, svgEscudo(escudoDe(uid), inic(nombre)), ...mas);
+async function cargarEscudos() {
+  escudos = {}; escOk = false; if (!sesion || !perfil) return;
+  const q = sb.from("perfiles").select("id,escudo"), r = await (perfil.sala_id ? q.eq("sala_id", perfil.sala_id) : q.eq("id", sesion.user.id));
+  if (r.error) return;   // la columna aún no existe
+  escOk = true; for (const x of r.data) if (x.escudo) escudos[x.id] = x.escudo;
+}
+function editarEscudo() {
+  if (!escOk || clasico) return;
+  const uid = sesion.user.id; let [f, d, a, b, s] = escudoDe(uid).split("."), pest = "forma", cerrar = null; a = +a; b = +b;
+  const cod = (o = {}) => [o.f || f, o.d || d, o.a ?? a, o.b ?? b, o.s || s].join("."), ini = inic(perfil.nombre);
+  const vista1 = h("div", { class: "ee-gran", role: "img", "aria-label": "Tu escudo" }), pests = h("div", { class: "ee-pest", role: "group", "aria-label": "Qué quieres cambiar" }), ops = h("div", { class: "ee-ops" });
+  const op1 = (nombre, sel, cont, fn, cls = "") => h("button", { type: "button", class: "ee-op " + cls, title: nombre, "aria-label": nombre, "aria-pressed": String(sel), onclick: () => { fn(); pinta(); suena("pop"); } }, cont);
+  const NOM = { clasico: "Clásico", blason: "Blasón", redondo: "Redondo", hexagono: "Hexágono", rombo: "Rombo", banderin: "Banderín", liso: "Liso", mitad: "Mitad", banda: "Banda", rayas: "Rayas", cuartos: "Cuartos", punta: "Punta" };
+  const cols = (tit, act, fn) => h("div", { class: "ee-cols" }, h("small", {}, tit), h("div", {}, ...ESC_COLORES.map(([c, n], i) => op1(n, act === i, h("i", { style: "background:" + c }), () => fn(i), "col"))));
+  const pinta = () => {
+    vista1.replaceChildren(svgEscudo(cod(), ini));
+    pests.replaceChildren(...[["forma", "Forma"], ["dibujo", "Dibujo"], ["color", "Colores"], ["simbolo", "Símbolo"]].map(([k, t]) => h("button", { type: "button", "aria-pressed": String(pest === k), onclick: () => { pest = k; pinta(); } }, t)));
+    ops.classList.toggle("colores", pest === "color");
+    ops.replaceChildren(...(pest === "forma" ? Object.keys(ESC_FORMAS).map(k => op1(NOM[k], f === k, svgEscudo(cod({ f: k }), ini), () => { f = k; }))
+      : pest === "dibujo" ? Object.keys(ESC_DIBUJOS).map(k => op1(NOM[k], d === k, svgEscudo(cod({ d: k }), ini), () => { d = k; }))
+      : pest === "simbolo" ? Object.keys(ESC_SIMBOLOS).map(k => op1(ESC_SIMBOLOS[k][0], s === k, svgEscudo(cod({ s: k }), ini), () => { s = k; }))
+      : [cols("Color principal", a, i => { a = i; }), cols("Segundo color" + (d === "liso" ? " (elige antes un dibujo)" : ""), b, i => { b = i; })]));
+  };
+  const azar = xs => xs[Math.floor(Math.random() * xs.length)];
+  const guardar = h("button", { type: "button", class: "btn primary", onclick: async () => {
+    const nuevo = cod(); guardar.disabled = true;
+    if (await op(async () => (await sb.from("perfiles").update({ escudo: nuevo }).eq("id", uid)).error)) { escudos[uid] = nuevo; cerrar(); render(); suena("fichado"); toast("Escudo guardado. Lo verá toda tu sala."); }
+    guardar.disabled = false;
+  } }, "Guardar");
+  pinta();
+  cerrar = abrirPanel("Tu escudo", h("div", { class: "ee" }, vista1, pests, ops, h("div", { class: "ee-pie" }, h("button", { type: "button", class: "btn", onclick: () => { f = azar(Object.keys(ESC_FORMAS)); d = azar(Object.keys(ESC_DIBUJOS)); a = azar([...ESC_COLORES.keys()]); do b = azar([...ESC_COLORES.keys()]); while (b === a); s = azar(Object.keys(ESC_SIMBOLOS)); pinta(); suena("pop"); } }, "Al azar"), guardar)), { ancho: false });
+}
 const nvSaludo = () => navidad ? h("p", { class: "nv-saludo" }, NV_FRASES[Math.floor(Date.now() / 864e5) % NV_FRASES.length]) : null;
 const isoDia = ts => new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });   // AAAA-MM-DD en hora de Madrid
 const inicioDe = j => isoDia(abreTs(j));
@@ -1656,9 +1732,9 @@ function abrirDuelo() {
   const ultimo = duelos.filter(z => (z.a === yo || z.b === yo) && z.estado === "resuelto").sort((p, q) => q.jornada - p.jornada)[0] || null;
   const g = previos.filter(z => z.ganador === yo).length, p = previos.filter(z => z.ganador === rv.id).length, t = previos.length - g - p;
   const cuerpo = h("div", { class: "du" },
-    h("div", { class: "du-vs" }, h("div", { class: "du-lado yo" }, h("span", { class: "fr-av" }, (perfil.nombre || "").slice(0, 2).toUpperCase()), h("b", {}, "Tú"), res ? h("strong", { class: "du-pts" }, pn(rv.mios)) : null),
+    h("div", { class: "du-vs" }, h("div", { class: "du-lado yo" }, avaP("fr-av", yo, perfil.nombre), h("b", {}, "Tú"), res ? h("strong", { class: "du-pts" }, pn(rv.mios)) : null),
       h("span", { class: "du-x", "aria-hidden": "true" }, "VS"),
-      h("div", { class: "du-lado" }, h("span", { class: "fr-av" }, bye ? "ME" : (rv.nombre || "").slice(0, 2).toUpperCase()), h("b", {}, bye ? "Media de la sala" : rv.nombre), res ? h("strong", { class: "du-pts" }, pn(rv.pts)) : null)),
+      h("div", { class: "du-lado" }, bye ? h("span", { class: "fr-av" }, "ME") : avaP("fr-av", rv.id, rv.nombre), h("b", {}, bye ? "Media de la sala" : rv.nombre), res ? h("strong", { class: "du-pts" }, pn(rv.pts)) : null)),
     res ? h("p", { class: "du-res " + (gano ? "g" : tablas ? "t" : "p") }, bye ? (gano ? "Has superado a la media: +" + eur(x.premio_a || x.premio_b) : "No has superado a la media") : gano ? "¡Duelo ganado! +" + eur(rv.premio) : tablas ? "Tablas: +" + eur(rv.premio) + " para cada uno" : "Duelo perdido") : h("p", { class: "ent-nota" }, bye ? "Descansas esta jornada: si tus puntos superan la media de la sala, cobras " + eur(prem) + "." : "Quien sume más puntos esta jornada cobra " + eur(prem) + ". En tablas, " + eur(emp) + " cada uno. Se decide al cargar los resultados."),
     !res && ultimo ? h("p", { class: "du-hist" }, "Tu último duelo (" + wDe(ultimo.jornada) + "): ", h("b", {}, !ultimo.b ? (ultimo.ganador === yo ? "superaste a la media" : "no superaste a la media") : ultimo.ganador === yo ? "ganaste " : !ultimo.ganador ? "tablas " : "perdiste ", ultimo.b ? pn(rivalDe(ultimo, yo).mios) + " a " + pn(rivalDe(ultimo, yo).pts) + " contra " + rivalDe(ultimo, yo).nombre : "", rivalDe(ultimo, yo).premio ? " (+" + eur(rivalDe(ultimo, yo).premio) + ")" : "")) : null,
     !bye && previos.length ? h("p", { class: "du-hist" }, "Balance directo contra " + rv.nombre + ": ", h("b", {}, g + " ganados · " + t + " tablas · " + p + " perdidos")) : null,
@@ -1791,6 +1867,7 @@ async function refrescarClasif() {
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
   miembros = todos.filter(x => !admins.has(x.id));
+  await cargarEscudos();
   const pt = await sb.rpc("patrimonios_sala");
   patri = {}; if (!pt.error) for (const r of pt.data || []) patri[r.user_id] = Number(r.patrimonio);
 }
@@ -2113,7 +2190,7 @@ function renderHead() {
   const nombre = sesion && perfil ? perfil.nombre : "Table Tennis Fantasy";
   menu.replaceChildren(...[
     h("div", { class: "m-cab" },
-      sesion && perfil ? h("span", { class: "m-av", "aria-hidden": "true" }, (nombre.trim()[0] || "?").toUpperCase()) : null,
+      sesion && perfil ? (clasico ? h("span", { class: "m-av", "aria-hidden": "true" }, (nombre.trim()[0] || "?").toUpperCase()) : avaP("m-av", sesion.user.id, nombre)) : null,
       h("div", { class: "m-id" }, h("strong", {}, nombre),
         sesion && perfil && sala ? h("span", { class: "badge" }, "Sala: " + sala.nombre) : null)),
     errCarga ? h("p", { class: "sub" }, "Sin conexión con la base de datos") : null,
@@ -2622,7 +2699,7 @@ function entrenador() {
   const cel = (lab, val, sub, cls) => h("div", { class: cls || "" }, h("span", { class: "lab" }, lab), h("strong", {}, val, sub ? h("small", {}, " " + sub) : null));
   const nom = perfil ? perfil.nombre : "";
   return h("section", { class: "entr", "aria-label": "Tu equipo" },
-    h("div", { class: "quien" }, h("span", { class: "fr-av" }, nom.slice(0, 2).toUpperCase()),
+    h("div", { class: "quien" }, escOk && !clasico ? h("button", { type: "button", class: "ee-abre", title: "Cambiar tu escudo", "aria-label": "Cambiar tu escudo", onclick: editarEscudo }, avaP("fr-av", uid, nom), h("i", { "aria-hidden": "true" }, "✎")) : avaP("fr-av", uid, nom),
       h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Presidente · Sala " + sala.nombre : "Presidente"))),
     nvSaludo(),
     h("div", { class: "resumen" },
@@ -3374,8 +3451,8 @@ async function abrirFinJornada(n) {
   const suyas = rv && !bye ? orden(((await filasRival(rv.id, n).catch(() => null)) || [])) : [];
   const totYo = x ? rv.mios : de.tot, totRv = x ? rv.pts : 0;
   const gano = x ? x.ganador === yo : r.ganadores.some(u => u.id === yo), tablas = x && !x.ganador && !bye;
-  const lado = (nombre, ini, cls) => { const num = h("b", { class: "fj-num" }, "0"); return { num, v: 0, el: h("div", { class: "fj-lado " + cls }, h("span", { class: "fr-av", "aria-hidden": "true" }, ini), h("span", { class: "fj-nm" }, nombre), num) }; };
-  const A = lado("Tú", (perfil.nombre || "").slice(0, 2).toUpperCase(), "yo"), B = rv ? lado(bye ? "Media de la sala" : rv.nombre, bye ? "ME" : (rv.nombre || "").slice(0, 2).toUpperCase(), "rv") : null;
+  const lado = (nombre, uid, cls, nomAv) => { const num = h("b", { class: "fj-num" }, "0"); return { num, v: 0, el: h("div", { class: "fj-lado " + cls }, uid ? avaP("fr-av", uid, nomAv) : h("span", { class: "fr-av", "aria-hidden": "true" }, "ME"), h("span", { class: "fj-nm" }, nombre), num) }; };
+  const A = lado("Tú", yo, "yo", perfil.nombre), B = rv ? lado(bye ? "Media de la sala" : rv.nombre, bye ? null : rv.id, "rv", rv.nombre) : null;
   const cuenta = (l, a) => { const de0 = l.v, t0 = performance.now(); l.v = a; if (reducido || saltado) { l.num.textContent = pn(fP(a)); return; }
     const paso = t => { if (l.v !== a || saltado) return; const k = Math.min(1, (t - t0) / 450); l.num.textContent = pn(k < 1 ? Math.round(de0 + (a - de0) * k) : fP(a)); if (k < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso);
     l.num.classList.remove("pum"); void l.num.offsetWidth; l.num.classList.add("pum"); };
@@ -3580,13 +3657,13 @@ function vistaCla() {
   const corona = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 24L1 7l10 8L20 2l9 13 10-8-2 17z" fill="#FFD24A" stroke="#B87800" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="2.500" r="2.200" fill="#fff4b8"/><circle cx="1.500" cy="7" r="2" fill="#fff4b8"/><circle cx="38.500" cy="7" r="2" fill="#fff4b8"/><path d="M5 24h30" stroke="#B87800" stroke-width="2.600" stroke-linecap="round"/></svg>';
   const pod = (u, alto, cls) => u ? h("button", { class: "pd " + cls + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, onclick: () => ir(u) },
     cls === "p1" ? (navidad ? h("span", { class: "pd-gorro", "aria-hidden": "true" }) : (() => { const c = h("span", { class: "pd-corona" }); c.innerHTML = corona; return c; })()) : null,
-    h("span", { class: "pd-av" }, u.nombre.slice(0, 2).toUpperCase(), h("i", { class: "pd-medalla", "aria-hidden": "true" }, String(u.pos))),
+    avaP("pd-av", u.id, u.nombre, h("i", { class: "pd-medalla", "aria-hidden": "true" }, String(u.pos))),
     h("span", { class: "pd-nm" }, u.nombre, u.id === yo ? h("em", {}, " Tú") : null),
     h("span", { class: "pd-base", style: "height:" + alto + "px" }, h("b", {}, String(u.tot)), h("span", {}, "puntos"))) : h("span", { class: "pd vacio" });
   const podio = h("div", { class: "podio" }, pod(rows[1], 118, "p2"), pod(rows[0], 156, "p1"), pod(rows[2], 92, "p3"));
   const maxPts = Math.max(1, ...rows.map(u => u.tot));
   const fila = u => h("button", { class: "fila fr" + (u.id === yo ? " me" : ""), type: "button", title: "Ver alineación de " + u.nombre, style: "--w:" + Math.round(100 * u.tot / maxPts) + "%", onclick: () => ir(u) },
-    h("span", { class: "fr-pos" }, String(u.pos)), h("span", { class: "fr-av" }, u.nombre.slice(0, 2).toUpperCase()),
+    h("span", { class: "fr-pos" }, String(u.pos)), avaP("fr-av", u.id, u.nombre),
     h("span", { class: "fr-nm" }, h("b", {}, u.nombre, u.id === yo ? h("small", {}, " · Tú") : null), patri[u.id] != null ? h("small", {}, "Patrimonio " + eur(patri[u.id])) : null),
     chipCambio(cambios.get(u.id)), h("span", { class: "fr-pts" }, h("b", {}, String(u.tot)), h("small", {}, "pts")));
   const resto = rows.slice(3), visibles = resto.slice(0, claVis), miIdx = rows.findIndex(u => u.id === yo);
