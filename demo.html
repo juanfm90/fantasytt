@@ -1100,6 +1100,15 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 .item[aria-checked=true] .nv-sw::after{transform:translateX(14px)}
 @media (prefers-reduced-motion:reduce){#nv-nieve{display:none}.navidad .top::after{animation:none}.item .nv-sw,.item .nv-sw::after{transition:none}}
 </style>
+<!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
+     Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=1">
+<script>
+const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
+function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
+function esClasico() { let v = null; try { v = localStorage.getItem(ESTILO_K); } catch (e) {} return (v === "arcade" || v === "clasico" ? v : ESTILO_BASE) === "clasico"; }
+aplicaEstilo(esClasico());
+</script>
 </head>
 <body class="sinnav">
 <header class="top">
@@ -1182,6 +1191,13 @@ const NV_FRASES = [
   "Calendario de adviento del presidente: cada día un jugador por revisar.",
   "Nochebuena, Nochevieja y la jornada: tres citas que no puedes faltar."
 ];
+/* ---------- Modo clásico: el aspecto anterior, sin la hoja estilos/arcade.css (ver ESTILO_BASE en la cabecera) ---------- */
+let clasico = esClasico();
+function ponClasico(v) {
+  clasico = !!v; try { localStorage.setItem(ESTILO_K, clasico ? "clasico" : "arcade"); } catch (e) {}
+  aplicaEstilo(clasico); renderHead(); render();
+  toast(clasico ? "Modo clásico activado." : "Modo clásico desactivado.");
+}
 const nvSaludo = () => navidad ? h("p", { class: "nv-saludo" }, NV_FRASES[Math.floor(Date.now() / 864e5) % NV_FRASES.length]) : null;
 const isoDia = ts => new Date(ts).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });   // AAAA-MM-DD en hora de Madrid
 const inicioDe = j => isoDia(abreTs(j));
@@ -2018,6 +2034,7 @@ function renderHead() {
       sesion && perfil && perfil.sala_id && !perfil.es_admin ? item("Cómo se juega", () => abrirTutorial(true), ICO_TUT) : null,
       ...(sesion && perfil && perfil.sala_id && !perfil.es_admin && porra && porra.actual ? ["quiniela", "apuesta"].filter(hayEv).map(t => item(EV[t].nombre + " de la jornada", () => abrirEvento(t), EV[t].ico, evPend(t))) : []),
       h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(navidad), onclick: () => { $("#ajustes").open = false; ponNavidad(!navidad); } }, svg('<path d="M12 3l5 6h-3l4 5h-4l3 4H7l3-4H6l4-5H7z"/><path d="M12 18v3"/>'), h("span", { class: "tx" }, "Modo Navidad"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
+      h("button", { class: "item", type: "button", role: "switch", "aria-checked": String(clasico), onclick: () => { $("#ajustes").open = false; ponClasico(!clasico); } }, svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 10v10"/>'), h("span", { class: "tx" }, "Modo clásico"), h("i", { class: "nv-sw", "aria-hidden": "true" })),
       item("Reglas", "reg", ICO_REG),
       perfil && perfil.es_admin ? item("Administración", "adm", ICO_ADM) : null),
     sesion && perfil ? h("button", { class: "item salir", type: "button", onclick: async () => { $("#ajustes").open = false; await sb.auth.signOut(); } }, svg(ICO_SAL), h("span", { class: "tx" }, "Cerrar sesión")) : null].filter(Boolean));
@@ -3264,10 +3281,10 @@ function verAli(uid, nombre) {
     };
     const cartas = [...ef.tit.map(id => [id, "titular"]), ...ef.reservas.map(id => [id, "reserva"])].map(([id, rolx]) =>
       carta(id, { esCap: ef.cap === id, nota: nota(id, rolx), apagada: rolx === "reserva" && !ef.sustituye[id] }));
-    cuerpo.replaceChildren(chips,
+    cuerpo.replaceChildren(...[chips,
       h("p", { class: "ali-total" }, tieneRes(n) ? h("span", {}, h("strong", {}, String(ef.total)), " puntos en la " + wDe(n)) : "La " + wDe(n) + " aún no tiene resultados."),
       entInfo(ef.coach) ? h("p", { class: "ali-coach" }, insignia(ef.coach, 26), h("span", {}, "Entrenador: ", h("b", {}, entInfo(ef.coach).nombre), " · " + entInfo(ef.coach).corto)) : null,
-      h("div", { class: "list cartas" }, cartas));
+      h("div", { class: "list cartas" }, cartas)].filter(Boolean));
   };
   abrirPanel("Alineación de " + nombre, cuerpo); pinta();
 }
