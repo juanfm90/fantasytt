@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=11">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=12">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2222,8 +2222,10 @@ document.addEventListener("toggle", e => {
 
 /* ---------- Acceso ---------- */
 /* Cabecera de la portada: la misma en la carga y en el acceso, para que al terminar de cargar solo cambie el texto de debajo. */
+/* Mascota: la pelota del juego (dibujos en estilos/mascota, generados por scripts/hacer_mascota.py). Solo con el aspecto nuevo. Los huecos vacíos la llevan por CSS (estilos/arcade.css). */
+const mascota = (animo, cls = "") => h("img", { class: "mascota " + cls, src: "estilos/mascota/" + animo + ".svg", alt: "", "aria-hidden": "true", draggable: "false" });
 const heroPortada = texto => h("div", { class: "hero-login" },
-  h("div", { class: "mini-mesa", "aria-hidden": "true" }, h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))),
+  h("div", { class: "mini-mesa", "aria-hidden": "true" }, clasico ? null : mascota("hola", "ms-portada"), h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))),
   h("h2", {}, "Table Tennis Fantasy"),
   h("p", {}, texto));
 function panelAuth() {
@@ -2756,7 +2758,9 @@ function abrirPabellones(niv, c1, c2) {
 function escenaPab(pos, total, hayPuntos) {
   const [, , a, b] = escudoDe(sesion.user.id).split("."), c1 = ESC_COLORES[a][0], c2 = ESC_COLORES[b][0], niv = nivelPab(pos, total, hayPuntos);
   if (hayPuntos && cargado) { let ant = 0; try { ant = Number(localStorage.getItem(clavePab())) || 0; if (ant !== niv) localStorage.setItem(clavePab(), String(niv)); } catch (e) {} if (ant && niv > ant) setTimeout(() => { toast("¡Subes de categoría! Ahora juegas en: " + PABELLONES[niv][0] + "."); suena("fichado"); }, 900); }
-  return h("div", { class: "pb-w" }, h("span", { class: "pb-cartel n" + niv, "aria-hidden": "true" }, PABELLONES[niv][0], h("i", {}, "★".repeat(niv))), h("button", { type: "button", class: "pb", "aria-label": "Tu pabellón: " + PABELLONES[niv][0] + ". Ver todos", onclick: () => abrirPabellones(niv, c1, c2) }, svgPabellon(niv, c1, c2)));
+  const ult = duelos.filter(z => z.estado === "resuelto" && (z.a === sesion.user.id || z.b === sesion.user.id)).sort((x, y) => y.jornada - x.jornada)[0];
+  const animo = !proximasJ(1).length && conAbre() ? "duerme" : ult ? (ult.ganador === sesion.user.id ? "celebra" : ult.ganador || !ult.b ? "triste" : "hola") : "hola";   // según tu último duelo
+  return h("div", { class: "pb-w" }, mascota(animo, "ms-pab"), h("span", { class: "pb-cartel n" + niv, "aria-hidden": "true" }, PABELLONES[niv][0], h("i", {}, "★".repeat(niv))), h("button", { type: "button", class: "pb", "aria-label": "Tu pabellón: " + PABELLONES[niv][0] + ". Ver todos", onclick: () => abrirPabellones(niv, c1, c2) }, svgPabellon(niv, c1, c2)));
 }
 /* ---------- Presidente: resumen de tu equipo y su patrocinador ---------- */
 function entrenador() {
@@ -3551,6 +3555,7 @@ async function abrirFinJornada(n) {
   const tecla = e => { if (e.key === "Escape") { if (acabado) cerrar(); else saltar(); } };
   const acaba = () => {
     if (acabado) return; acabado = true; cuenta(A, totYo); if (B) cuenta(B, totRv);
+    msc.src = "estilos/mascota/" + (gano ? "celebra" : tablas || (!x && de.tot > 0) ? "hola" : "triste") + ".svg";
     vel.classList.add("fin", gano ? "g" : tablas ? "t" : x ? "p" : "n");
     const tit = x ? (gano ? "¡Victoria!" : tablas ? "Tablas" : "Derrota") : gano ? (r.ganadores.length > 1 ? "Empate en cabeza" : "¡Ganas la jornada!") : de.tot > 0 ? "¡Jornada hecha!" : "Otra vez será";
     const premio = x ? (rv.premio || 0) : 0;
@@ -3563,10 +3568,11 @@ async function abrirFinJornada(n) {
   };
   const saltar = () => { if (acabado) return; saltado = true; relojes.forEach(clearTimeout); vel.querySelectorAll(".fj-j").forEach(e => e.classList.add("ve")); acaba(); };
   const sal = h("button", { type: "button", class: "btn small", onclick: saltar }, "Saltar"); pie.append(sal);
+  const msc = mascota("piensa", "ms-fin");
   const vel = h("div", { class: "fj-vel", role: "dialog", "aria-modal": "true", "aria-label": "Fin de la " + wDe(n) },
     h("div", { class: "fj-in" }, h("p", { class: "fj-cab" }, x ? (bye ? "Tú contra la media" : "Duelo de la " + wDe(n)) : "Fin de la " + wDe(n)),
       h("div", { class: "fj-vs" + (B ? "" : " solo") }, A.el, B ? h("span", { class: "fj-x", "aria-hidden": "true" }, "VS") : null, B ? B.el : null),
-      fin, h("div", { class: "fj-cols" + (cB ? "" : " solo") }, cA, cB)), pie);
+      fin, h("div", { class: "fj-cols" + (cB ? "" : " solo") }, cA, cB)), msc, pie);
   document.body.append(vel); document.addEventListener("keydown", tecla); sal.focus({ preventScroll: true });
   if (reducido) { saltar(); return; }
   const rondas = Math.max(mias.length, suyas.length), INI_T = 1100, T = 850; let sA = 0, sB = 0;
