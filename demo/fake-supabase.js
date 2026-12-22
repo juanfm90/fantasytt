@@ -426,7 +426,7 @@ function semanasBase() {
 }
 const esRoja = (uid, n) => (db.rojas || []).some(z => z.user_id === uid && z.jornada === n);
 function puntosBase() {
-  return semanasBase().filter(g => !esRoja(g.user_id, g.jornada)).map(g => {
+  return semanasBase().filter(g => !esRoja(g.user_id, g.jornada) && cerrada(g.jornada)).map(g => {
     const ptsDe = x => x.gan * multDe(x) * (x.tactica === "ofensiva" ? AJ.tactica_of_vic / 10 : x.tactica === "defensiva" ? AJ.tactica_de_vic / 10 : AJ.puntos_victoria)
       + Math.max(x.jug - x.gan, 0) * (x.tactica === "ofensiva" ? -AJ.tactica_of_der / 10 : x.tactica === "defensiva" ? AJ.tactica_de_jug / 10 : 0);
     const pts = Math.round(g.cuentan.reduce((t, x) => t + ptsDe(x), 0));
