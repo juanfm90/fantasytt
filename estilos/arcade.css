@@ -301,3 +301,31 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .c3-an{flex:none;height:98px;width:98px}.c3-dl>div>*{white-space:nowrap}
 .c3-halo{inset:-24% -44%}
 .c3-an.nada{background:radial-gradient(circle,#08372c 0 57%,#7e8b95 58%)}
+/* Pabellón */
+.head-ali .entr.conpab{padding-top:0;overflow:hidden}
+.pb-w{position:relative;margin:0 -16px -26px}.pb{position:relative;display:block;width:100%;aspect-ratio:360/180;padding:0;border:0;border-bottom:3px solid var(--tinta);background:none;cursor:pointer;overflow:hidden}
+.pb-svg,.pb-svg svg{display:block;width:100%;height:100%}
+.pb-cartel{position:absolute;z-index:1;right:12px;bottom:-15px;pointer-events:none;padding:5px 12px;border:2.5px solid var(--tinta);border-radius:11px;background:linear-gradient(#ffd23c,#f58a07);color:#fff;font:400 .95rem/1.1 var(--gorda);text-shadow:0 1.5px 0 var(--tinta),1px 1px 0 var(--tinta),-1px 1px 0 var(--tinta),1px -1px 0 var(--tinta),-1px -1px 0 var(--tinta);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 rgba(0,0,0,.35)}
+.pb:focus-visible{outline:4px solid var(--focus);outline-offset:-6px}
+.conpab .quien{position:relative;z-index:1;align-items:flex-end;pointer-events:none}.conpab .quien>*{pointer-events:auto}.conpab .quien .fr-av.conesc{width:82px;height:85px}.conpab .quien .id{padding-bottom:2px}
+.pb-t{font-family:var(--gorda)}
+.pb-fila.a{animation:pbSalta .9s ease-in-out infinite alternate}.pb-fila.b{animation:pbSalta .9s -.45s ease-in-out infinite alternate}.n1 .pb-fila{animation-duration:2.2s}
+@keyframes pbSalta{to{transform:translateY(-2.5px)}}
+.pb-foco{transform-box:fill-box;transform-origin:50% 0;animation:pbFoco 4s ease-in-out infinite alternate}.pb-foco.f1{animation-delay:-2s}@keyframes pbFoco{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.pb-flash{animation:pbFlash 4s linear infinite;opacity:0}@keyframes pbFlash{0%,94%,100%{opacity:0}97%{opacity:1}}
+.pb-lamp{transform-origin:168px 0;animation:pbLamp 3.4s ease-in-out infinite alternate}@keyframes pbLamp{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.pb-bola-x{animation:pbX 1.1s linear infinite alternate}@keyframes pbX{from{transform:translateX(128px)}to{transform:translateX(232px)}}
+.pb-bola-y{animation:pbY .55s cubic-bezier(.3,.8,.5,1) infinite alternate}@keyframes pbY{from{transform:translateY(149px)}to{transform:translateY(118px)}}
+.pb-lista{display:grid;gap:11px}.pb-it{overflow:hidden;border:3px solid var(--tinta);border-radius:16px;background:#0a3a2f}.pb-it .pb-svg{height:auto;aspect-ratio:360/180;border-bottom:3px solid var(--tinta)}.pb-it .pb-svg *{animation:none!important}.pb-it .pb-svg .pb-bola-y{display:none}
+.pb-it>div{position:relative;display:grid;gap:1px;padding:8px 12px 10px}.pb-it b{font:400 1.1rem/1.2 var(--gorda)}.pb-it small{color:var(--muted);font-weight:600}
+.pb-it.yo{box-shadow:0 0 0 3px #ffd23c}.pb-it em{position:absolute;right:10px;top:9px;padding:2px 9px;border-radius:999px;background:#ffd23c;color:#3a1d00;font:800 .72rem/1.4 var(--font);font-style:normal}
+@media (min-width:700px){.head-ali .entr.conpab{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);column-gap:20px;align-content:start;padding-top:16px}.conpab>*{grid-column:2}
+ .pb-w{grid-column:1;grid-row:1/span 6;align-self:start;margin:0 0 14px}.pb{border:3px solid var(--tinta);border-radius:16px}.conpab .quien{align-items:center}.conpab .quien .fr-av.conesc{width:64px;height:66px}}
+@media (prefers-reduced-motion:reduce){.pb-svg *{animation:none!important}.pb-bola-y{display:none}}
+/* Pabellón: cuatro lugares */
+.pb-cartel i,.pb-est{margin-left:6px;font-style:normal;font-family:var(--font);font-size:.8em;letter-spacing:.02em}.pb-est{color:#ffd23c}
+.pb-cartel.n1{background:linear-gradient(#a08a72,#6d5a47)}.pb-cartel.n2{background:linear-gradient(#5fd06a,#24933c)}.pb-cartel.n3{background:linear-gradient(#4aa0ff,#1c5fc0)}.pb-cartel.n4{background:linear-gradient(#ffe06a,#f08a08)}
+.pb-nube{animation:pbNube 16s ease-in-out infinite alternate}@keyframes pbNube{to{transform:translateX(34px)}}
+.pb-fuego{animation:pbFuego 3.2s ease-out infinite}@keyframes pbFuego{0%{transform:scale(.1);opacity:0}12%{opacity:1}55%{transform:scale(1);opacity:1}85%,100%{transform:scale(1.15);opacity:0}}
+.pb-haz{transform-box:fill-box;transform-origin:50% 100%;animation:pbFoco 5s ease-in-out infinite alternate}.pb-haz.f1{animation-delay:-2.5s}
+.n2 .pb-fila{animation-duration:.6s}

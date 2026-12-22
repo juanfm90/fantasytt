@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=10">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=11">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2690,6 +2690,74 @@ async function cambiarPorSuplente(n, titId, resId) {
   } else await recargarAli();
 }
 
+/* ---------- Pabellón: la escena de Mi equipo crece con tu puesto en la sala (solo con el aspecto nuevo) ---------- */
+const PABELLONES = [null, ["Garaje de casa", "Donde empieza todo el mundo."], ["Parque del barrio", "En la mitad de la tabla: ya tienes quien te anime."], ["Pabellón", "Entre los mejores de tu sala: las gradas, llenas."], ["Estadio de campeones", "Solo para quien va primero."]];
+/* Hasta que haya puntos todos juegan en el garaje. Después: el primero, estadio; el resto se reparte en tercios. */
+function nivelPab(pos, total, hayPuntos) {
+  if (!hayPuntos || !pos) return 1; if (pos === 1) return 4;
+  const f = (pos - 1) / Math.max(1, total - 1); return f <= .34 ? 3 : f <= .67 ? 2 : 1;
+}
+let pabN = 0;
+function svgPabellon(niv, c1, c2) {
+  const id = "pab" + (++pabN), W = 360; let k = 7 + niv * 131; const az = () => (k = (k * 16807) % 2147483647) / 2147483647, T = "#04231c";
+  const R = (x, y, w, hh, f, x2 = "") => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + hh + '" fill="' + f + '" ' + x2 + '/>', P = (d, f, x2 = "") => '<path d="' + d + '" fill="' + f + '" ' + x2 + '/>', C = (x, y, r, f, x2 = "") => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '" ' + x2 + '/>';
+  const G = (t, x = "") => '<g stroke="' + T + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ' + x + '>' + t + "</g>";
+  const piel = ["#f2c9a1", "#d89b6c", "#a86a43", "#6f4329", "#ffe0c2"], ropa = [c1, c2, c1, c2, "#ffffff", "#ffc928", "#e2574c", "#4aa3ff"];
+  const uno = (x, y, r, c, brazos) => (brazos ? '<path d="M' + (x - r) + " " + (y + r * 1.7) + "l-" + r * .9 + "-" + r * 2.3 + "M" + (x + r) + " " + (y + r * 1.7) + "l" + r * .9 + "-" + r * 2.3 + '" stroke="' + c + '" stroke-width="' + r * .75 + '" stroke-linecap="round" fill="none"/>' : "") + P("M" + (x - r * 1.25) + " " + (y + r * 2.9) + "v-" + r + "a" + r * 1.25 + " " + r * 1.1 + " 0 0 1 " + r * 2.5 + " 0v" + r + "z", c) + C(x, y, r, piel[Math.floor(az() * 5)]);
+  const fila = (y, n, r, cls) => { let t = '<g class="pb-fila ' + cls + '">'; for (let i = 0; i < n; i++) t += uno((i + .5) * W / n + (az() - .5) * 5, y + (az() - .5) * 3, r, ropa[Math.floor(az() * ropa.length)], az() > .62); return t + "</g>"; };
+  /* La mesa cambia con el nivel: cara, canto, patas y altura. */
+  const mesa = (y, cara, canto, linea, patas) => G(patas + P("M134 " + y + "h92l24 24H110z", cara) + R(110, y + 24, 140, 7, canto)) + '<path d="M139 ' + (y + 3) + "h82l19 18H120z M180 " + (y + 1) + 'v23" fill="none" stroke="' + linea + '" stroke-width="2"/>' + G(P("M174 " + (y - 8) + "h12l2 24h-16z", "#fff", 'opacity=".8"'), 'stroke-width="2"');
+  const patas = (y, c) => '<path d="M124 ' + (y + 30) + "v18M236 " + (y + 30) + 'v18" stroke="' + c + '" stroke-width="6"/>';
+  const bola = (y, f = "#fff") => '<g transform="translate(0 ' + (y - 140) + ')"><g class="pb-bola-x"><circle class="pb-bola-y" r="4.5" fill="' + f + '" stroke="' + T + '" stroke-width="1.8"/></g></g>';
+  let f = "", defs = "";
+  if (niv === 1) {   // garaje: penumbra, trastos y un gato
+    f += R(0, 0, W, 180, "#6b6157") + R(0, 0, W, 14, "#4a423b") + G([0, 1, 2, 3, 4, 5].map(i => R(112, 20 + i * 17, 136, 17, i % 2 ? "#a7aeb2" : "#b9c0c4")).join("") + R(169, 104, 22, 6, "#4a5055"));
+    f += G(R(16, 26, 74, 44, "#a9753f") + '<path d="M28 34v20M28 54h-5v8h10v-8z" fill="#e8483f"/><path d="M46 36l8 8M54 36l-8 8M50 44v18" fill="none" stroke-width="4"/><path d="M66 34h14v8H66zM73 42v20" fill="#cfd6da"/>');
+    f += G(R(14, 92, 46, 40, "#c99355") + R(20, 72, 34, 20, "#d8a667") + '<path d="M14 104h46M37 72v20" fill="none"/>') + G('<path d="M34 70c-6-2-9-7-8-14l5 4h8l5-4c1 7-2 12-8 14z" fill="#f39a3d"/><path d="M42 68c9-1 12 4 11 10" fill="none" stroke="#f39a3d" stroke-width="5"/>') + C(32.5, 62, 1.5, T) + C(38.5, 62, 1.5, T);
+    f += G(R(286, 78, 52, 54, "#eef2f4", 'rx="4"') + C(312, 108, 16, "#7fb7d8") + C(296, 87, 3, "#e8483f")) + G('<path d="M272 54h76" stroke="#8a5a2c" stroke-width="7"/>' + R(282, 32, 16, 20, "#4a9d5b") + R(302, 38, 14, 14, "#d9a52c") + R(322, 28, 18, 24, "#8d5fa8"));
+    f += R(0, 132, W, 48, "#8f867b") + '<path d="M0 132h360" stroke="' + T + '" stroke-width="3"/><path d="M40 180l22-48M300 132l28 48" stroke="#756c62" stroke-width="2"/>' + '<ellipse cx="262" cy="166" rx="30" ry="5" fill="#5f574f"/>';
+    f += '<g class="pb-lamp"><path d="M180 0v22" stroke="' + T + '" stroke-width="3"/>' + G(C(180, 30, 8, "#ffe98a")) + P("M172 34h16l58 108H114z", "#ffe98a", 'opacity=".2"') + "</g>" + R(0, 0, W, 180, "#120c06", 'opacity=".16"');
+    f += mesa(128, "#8a6b45", "#5f4527", "#d9c7a4", G(R(116, 158, 20, 18, "#c0553a") + R(224, 158, 20, 18, "#c0553a") + '<path d="M116 167h20M224 167h20"/>')) + bola(128, "#ffd9a8");
+  } else if (niv === 2) {   // parque: día de sol, árboles y amigos
+    defs = '<linearGradient id="' + id + 'a" x2="0" y2="1"><stop stop-color="#3fb4f2"/><stop offset="1" stop-color="#c8f0ff"/></linearGradient>';
+    f += R(0, 0, W, 180, "url(#" + id + "a)") + C(312, 30, 26, "#fff2a0", 'opacity=".5"') + C(312, 30, 17, "#ffd63d") + '<g class="pb-nube">' + P("M60 40a12 12 0 0 1 22-7 15 15 0 0 1 28 5 9 9 0 0 1 0 17H62a8 8 0 0 1-2-15z", "#fff") + P("M200 26a9 9 0 0 1 17-4 11 11 0 0 1 20 4 7 7 0 0 1 0 12h-35a6 6 0 0 1-2-12z", "#fff", 'opacity=".85"') + "</g>";
+    f += [[118, 50, 26], [146, 36, 22], [170, 58, 30], [202, 44, 24], [228, 62, 26]].map(([x, y, w]) => R(x, y, w, 80, "#8fb9d6") + [0, 1, 2, 3].map(i => R(x + 5, y + 7 + i * 12, w - 10, 4, "#cfe6f4")).join("")).join("");
+    const arbol = (x, y, z) => G(R(x - 5 * z, y, 10 * z, 40 * z, "#8a5a2c") + '<path d="M' + (x - 30 * z) + " " + y + "c-14-22 4-36 14-34 2-20 32-20 34 0 14-2 26 16 12 32-6 10-54 10-60 2z" + '" fill="#2f9e4c"/>') + C(x - 8 * z, y - 18 * z, 7 * z, "#55c46b"); f += P("M0 104c60-18 120-14 180-4s120 8 180-6v86H0z", "#5fc85a") + arbol(44, 84, 1) + arbol(330, 88, .9) + R(0, 126, W, 54, "#7ad267") + P("M60 180l34-50h172l34 50z", "#d9dde0") + '<path d="M94 130h172" stroke="#aab2b8" stroke-width="3"/>';
+    f += '<g class="pb-fila a">' + uno(84, 98, 8, c1, true) + uno(290, 100, 8, c2, true) + '</g><g class="pb-fila b">' + uno(106, 102, 7.5, "#ffc928") + uno(268, 100, 7.5, "#ffffff", true) + "</g>";
+    f += G('<path d="M20 150h28M22 150v14M46 150v14" stroke-width="4"/><path d="M306 160c0-9 8-10 14-9l8-7 3 8-4 4v14h-5v-7h-9v7h-5z" fill="#b06f3a"/>') + mesa(128, "#5fae8a", "#8d979c", "#fff", G(R(130, 158, 14, 18, "#aab2b8") + R(216, 158, 14, 18, "#aab2b8"))) + bola(128);
+  } else if (niv === 3) {   // pabellón: dentro, focos y gradas llenas
+    f += R(0, 0, W, 180, "#123a66") + P("M0 0h360v18L180 30 0 18z", "#0b2440") + [30, 90, 150, 210, 270, 330].map((x, i) => R(x - 13, 12 - Math.abs(180 - x) * -.0 + (i === 2 || i === 3 ? 6 : i === 1 || i === 4 ? 3 : 0), 26, 6, "#fffbe0")).join("");
+    f += [70, 180, 290].map((x, i) => P("M" + (x - 10) + " 22h20l46 110h-112z", "#fff", 'class="pb-foco f' + i % 2 + '" opacity=".1"')).join("");
+    [[52, 17, 7, "a"], [72, 15, 8, "b"], [95, 13, 9.2, "a"]].forEach(([y, n, z, c]) => { f += R(0, y + 11, W, 18, "#1f5a94") + fila(y, n, z, c); });
+    f += R(0, 118, W, 18, c1) + R(0, 118, W, 3, T) + [0, 1, 2, 3, 4, 5].map(i => P("M" + (i * 72 - 6) + " 121h30l-14 15h-30z", c2)).join("") + R(0, 133, W, 3, T);
+    f += G(R(138, 24, 84, 30, "#0a1622", 'rx="5"')) + '<text x="180" y="46" text-anchor="middle" fill="#ff5a4a" font-size="20" class="pb-t">10–9</text>';
+    f += R(0, 136, W, 44, "#e8894a") + [0, 1, 2, 3, 4].map(i => R(i * 80 - 10, 136, 2, 44, "#c96f35")).join("") + P("M70 180l30-42h160l30 42z", "#c93a3a") + mesa(130, "#2b7de9", "#174f9c", "#fff", patas(130, T)) + bola(130);
+  } else {   // estadio: de noche, al aire libre, mar de luces, fuegos y mesa de oro
+    defs = '<radialGradient id="' + id + 'a" cx=".5" cy="0" r="1"><stop stop-color="#6b2fc4"/><stop offset=".6" stop-color="#2a1168"/><stop offset="1" stop-color="#0e0630"/></radialGradient><linearGradient id="' + id + 'o" x2="0" y2="1"><stop stop-color="#fff0a0"/><stop offset=".5" stop-color="#ffc928"/><stop offset="1" stop-color="#d98a06"/></linearGradient>';
+    f += R(0, 0, W, 180, "url(#" + id + "a)"); for (let i = 0; i < 26; i++) f += C(Math.round(az() * W), Math.round(az() * 50), .9, "#fff", 'opacity=".8"');
+    const fuego = (x, y, r, c, d) => '<g transform="translate(' + x + " " + y + ')"><g class="pb-fuego" style="animation-delay:-' + d + 's">' + Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return '<path d="M' + (Math.cos(a) * r * .35).toFixed(1) + " " + (Math.sin(a) * r * .35).toFixed(1) + "L" + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1) + '" stroke="' + c + '" stroke-width="3.2" stroke-linecap="round"/>'; }).join("") + "</g></g>"; f += fuego(58, 34, 26, "#ffd23c", 0) + fuego(304, 30, 28, "#ff6fb5", .9) + fuego(112, 22, 17, "#6fe3ff", 1.7) + fuego(250, 20, 17, "#8dff9f", 2.3);
+    f += [[20, "#ffd6ff", 0], [120, "#fff6c9", 1], [240, "#fff6c9", 0], [340, "#ffd6ff", 1]].map(([x, c, q]) => P("M" + (x - 4) + " 130L" + (x + (x < 180 ? 40 : -40) - 26) + " 0h52L" + (x + 4) + " 130z", c, 'class="pb-haz f' + q + '" opacity=".16"')).join("");
+    const arco = (y, c) => P("M-10 " + (y - 22) + "Q180 " + (y + 34) + " 370 " + (y - 22) + "V150H-10z", c); f += G(arco(70, "#3b1d86")) + G(arco(88, "#4c27a3")) + G(arco(106, "#5d32bf"));
+    [[70, 58, 2.3], [80, 54, 2.5], [89, 50, 2.7], [99, 46, 2.9], [108, 42, 3.1], [118, 38, 3.4]].forEach(([y, n, z], q) => { f += '<g class="pb-fila ' + (q % 2 ? "b" : "a") + '">'; for (let i = 0; i < n; i++) { const x = (i + .5) * W / n, yy = y - 14 + 28 * (1 - Math.pow((x - 180) / 190, 2)) - 1; f += C(x.toFixed(1), yy.toFixed(1), z, [c1, c2, "#fff", "#ffd23c", "#ff9ad0", "#a9d8ff"][Math.floor(az() * 6)]); } f += "</g>"; });
+    for (let i = 0; i < 14; i++) f += '<path class="pb-flash" style="animation-delay:-' + (az() * 4).toFixed(2) + 's" transform="translate(' + Math.round(az() * W) + " " + Math.round(72 + az() * 44) + ')" d="M0-9L2-2 9 0 2 2 0 9-2 2-9 0-2-2z" fill="#fff"/>';
+    f += G(R(122, 30, 116, 48, "#0c0a1f", 'rx="7"')) + R(128, 36, 104, 36, c1) + P("M180 36h52v36h-70z", c2) + P("M157 66l-5-22 13 9 8-13 7 13 7-13 8 13 13-9-5 22z", "url(#" + id + "o)", 'stroke="' + T + '" stroke-width="3" stroke-linejoin="round"');
+    f += P("M0 150Q180 122 360 150V180H0z", "#a3222b") + P("M0 150Q180 122 360 150v5Q180 127 0 155z", "#ffc928") + G('<path d="M76 180l14-20h180l14 20z" fill="url(#' + id + 'o)"/>') + G(P("M36 172c-9 0-15-8-15-19h30c0 11-6 19-15 19zM32 172h8v8h-8z", "url(#" + id + "o)") + P("M324 172c-9 0-15-8-15-19h30c0 11-6 19-15 19zM320 172h8v8h-8z", "url(#" + id + "o)"));
+    f += mesa(126, "url(#" + id + "o)", "#a86400", "#7a4500", patas(122, "#7a4500")) + bola(126);
+  }
+  const e = h("span", { class: "pb-svg n" + niv, "aria-hidden": "true" });   // colores sacados de ESC_COLORES; nada de texto del usuario
+  e.innerHTML = '<svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid slice"><defs>' + defs + "</defs>" + f + "</svg>";
+  return e;
+}
+const clavePab = () => "fantasyfr-pabellon-" + (sesion ? sesion.user.id : "");
+function abrirPabellones(niv, c1, c2) {
+  abrirPanel("Tu pabellón", h("div", { class: "pb-lista" }, h("p", { class: "muted", style: "margin:0" }, "Crece con tu puesto en la sala, y también puede bajar. Los colores son los de tu escudo. Es solo decorativo: no da ventajas."),
+    ...[4, 3, 2, 1].map(i => h("div", { class: "pb-it" + (i === niv ? " yo" : "") }, svgPabellon(i, c1, c2), h("div", {}, h("b", {}, PABELLONES[i][0], h("i", { class: "pb-est" }, "★".repeat(i))), h("small", {}, PABELLONES[i][1]), i === niv ? h("em", {}, "Estás aquí") : null)))), { ancho: false });
+}
+function escenaPab(pos, total, hayPuntos) {
+  const [, , a, b] = escudoDe(sesion.user.id).split("."), c1 = ESC_COLORES[a][0], c2 = ESC_COLORES[b][0], niv = nivelPab(pos, total, hayPuntos);
+  if (hayPuntos && cargado) { let ant = 0; try { ant = Number(localStorage.getItem(clavePab())) || 0; if (ant !== niv) localStorage.setItem(clavePab(), String(niv)); } catch (e) {} if (ant && niv > ant) setTimeout(() => { toast("¡Subes de categoría! Ahora juegas en: " + PABELLONES[niv][0] + "."); suena("fichado"); }, 900); }
+  return h("div", { class: "pb-w" }, h("span", { class: "pb-cartel n" + niv, "aria-hidden": "true" }, PABELLONES[niv][0], h("i", {}, "★".repeat(niv))), h("button", { type: "button", class: "pb", "aria-label": "Tu pabellón: " + PABELLONES[niv][0] + ". Ver todos", onclick: () => abrirPabellones(niv, c1, c2) }, svgPabellon(niv, c1, c2)));
+}
 /* ---------- Presidente: resumen de tu equipo y su patrocinador ---------- */
 function entrenador() {
   const por = new Map();
@@ -2703,7 +2771,8 @@ function entrenador() {
   const pos = yo ? yo.pos : 1 + [...por.entries()].filter(([id, t]) => id !== uid && t > mios).length, total = yo ? tabla.length : Math.max(por.size, 1);
   const cel = (lab, val, sub, cls) => h("div", { class: cls || "" }, h("span", { class: "lab" }, lab), h("strong", {}, val, sub ? h("small", {}, " " + sub) : null));
   const nom = perfil ? perfil.nombre : "";
-  return h("section", { class: "entr", "aria-label": "Tu equipo" },
+  return h("section", { class: "entr" + (clasico || soyAdmin || !uid ? "" : " conpab"), "aria-label": "Tu equipo" },
+    clasico || soyAdmin || !uid ? null : escenaPab(pos, total, tabla.some(u => u.tot !== 0)),
     h("div", { class: "quien" }, escOk && !clasico ? h("button", { type: "button", class: "ee-abre", title: "Cambiar tu escudo", "aria-label": "Cambiar tu escudo", onclick: editarEscudo }, avaP("fr-av", uid, nom), h("i", { "aria-hidden": "true" }, "✎")) : avaP("fr-av", uid, nom),
       h("div", { class: "id" }, h("strong", {}, nom), h("small", {}, sala ? "Presidente · Sala " + sala.nombre : "Presidente"))),
     nvSaludo(),
