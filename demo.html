@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=17">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=18">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1875,7 +1875,7 @@ async function refrescarClasif() {
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
   miembros = todos.filter(x => !admins.has(x.id));
-  await cargarEscudos();
+  await Promise.all([cargarEscudos(), cargarAlbum()]);
   const pt = await sb.rpc("patrimonios_sala");
   patri = {}; if (!pt.error) for (const r of pt.data || []) patri[r.user_id] = Number(r.patrimonio);
 }
@@ -2849,7 +2849,80 @@ function entrenador() {
     h("div", { class: "resumen" },
     DINERO() && dinero ? cel("Dinero", eur(dinero.saldo), "", dinero.saldo < 0 ? "rojo" : "verde") : cel("Plantilla", plant.length + " de " + MAXP()),
     cel("Posición", soyAdmin ? "–" : pos + "º", soyAdmin ? "" : "de " + total), cel("Puntos", String(mios))),
-    patrocinio(soyAdmin), dueloBarra(soyAdmin));
+    patrocinio(soyAdmin), dueloBarra(soyAdmin), albumBarra(soyAdmin));
+}
+/* ---------- Álbum de cromos (solo aspecto nuevo; supabase/fr_8_album.sql): una página por equipo. El cromo es tuyo para siempre en cuanto fichas al jugador, aunque luego lo vendas. ---------- */
+let album = new Set(), albOk = false;
+const claveAlb = () => "fantasyfr-album-" + (sesion ? sesion.user.id : "");
+const pegados = () => { try { return new Set(JSON.parse(localStorage.getItem(claveAlb()) || "[]")); } catch (e) { return new Set(); } };
+const guardaPegados = x => { try { localStorage.setItem(claveAlb(), JSON.stringify([...x])); } catch (e) {} };
+async function cargarAlbum() {
+  album = new Set(); albOk = false; if (!sesion || !perfil || perfil.es_admin) return;
+  const r = await sb.from("album").select("jugador_id").eq("user_id", sesion.user.id);
+  if (r.error || !r.data) return;   // la tabla aún no existe: no hay álbum
+  albOk = true; album = new Set(r.data.map(x => x.jugador_id));
+}
+const cromosNuevos = () => { plant.forEach(id => album.add(id)); const p = pegados(); return [...album].filter(id => pj.has(id) && !p.has(id)); };
+const ALB_SEC = [["S", "M"], ["S", "F"], ["H", "M"], ["H", "F"]];
+const secAlb = ([c, sx]) => nomCat(c) + (sx === "F" ? " femenina" : " masculina");
+const paginasAlb = () => ALB_SEC.flatMap((z, k) => D.equipos.filter(e => catDe(e.id) === z[0] && ligaDe(e.id) === z[1]).sort((a, b) => a.corto.localeCompare(b.corto, "es")).map(e => ({ e, sec: k, ids: D.jugadores.filter(p => p.equipo_id === e.id).map(p => p.id).sort((a, b) => valDe(b) - valDe(a) || (a < b ? -1 : 1)) }))).filter(x => x.ids.length);
+const icoAlbum = '<svg viewBox="0 0 44 44" aria-hidden="true"><g stroke="#04231c" stroke-width="3" stroke-linejoin="round"><rect x="6" y="5" width="32" height="34" rx="5" fill="#e2453b"/><path d="M6 10a5 5 0 0 1 5-5h3v34h-3a5 5 0 0 1-5-5z" fill="#a3232a"/><rect x="19" y="12" width="14" height="18" rx="2.500" fill="#ffd23c"/></g><circle cx="26" cy="19" r="3" fill="#04231c"/><path d="M21 28a5 5 0 0 1 10 0z" fill="#04231c"/></svg>';
+function albumBarra(soyAdmin) {
+  if (!albOk || clasico || soyAdmin) return null;
+  const nue = cromosNuevos().length, tengo = [...album].filter(id => pj.has(id)).length, tot = D.jugadores.length, ic = h("span", { class: "al-ic", "aria-hidden": "true" }); ic.innerHTML = icoAlbum;
+  return h("button", { type: "button", class: "du-barra al-barra", onclick: abrirAlbum }, ic,
+    h("span", { class: "pat-tx" }, h("small", {}, "Álbum de cromos"), h("b", {}, tengo + " de " + tot), h("i", { class: "al-pr" }, h("i", { style: "width:" + Math.max(2, 100 * tengo / tot) + "%" }))),
+    nue ? h("span", { class: "al-nue" }, nue === 1 ? "1 nuevo" : nue + " nuevos") : null, h("span", { class: "du-fl", "aria-hidden": "true" }, "›"));
+}
+/* Silueta con pala: no hay fotos. El color sale del equipo. */
+const siluCromo = (tono, zurdo, ella) => '<svg viewBox="0 0 80 70" aria-hidden="true"' + (zurdo ? ' style="transform:scaleX(-1)"' : "") + '>' + (ella ? '<path d="M25 16C10 16 8 32 12 46c5-1 9-6 10-13z" fill="#5a3420" stroke="#04231c" stroke-width="2.500" stroke-linejoin="round"/>' : "") + '<path d="M12 70c1-19 12-26 27-26s26 7 27 26z" fill="hsl(' + tono + ' 62% 42%)" stroke="#04231c" stroke-width="2.500"/><path d="M33 45h12l-6 9z" fill="#fff" opacity=".85"/><circle cx="39" cy="27" r="15" fill="#f3c9a0" stroke="#04231c" stroke-width="2.500"/><path d="M24 25c0-12 8-16 15-16s15 4 15 16c-5-6-9-7-15-7s-10 1-15 7z" fill="#3a2a20" stroke="#04231c" stroke-width="2"/><g transform="translate(66 38) rotate(18)"><path d="M-2.500 9h5v13h-5z" fill="#e0a55c" stroke="#04231c" stroke-width="2"/><ellipse rx="9.500" ry="10.500" fill="#e23b3b" stroke="#04231c" stroke-width="2.500"/></g></svg>';
+function abrirAlbum() {
+  document.querySelectorAll(".al-vel").forEach(e => e.remove());
+  const pags = paginasAlb(), quieto = !document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches, previo = document.activeElement, num = new Map(); let k0 = 0;
+  pags.forEach(p => p.ids.forEach(id => num.set(id, ++k0)));
+  let sec = 0, pag = null, relojes = [];
+  const nuevos = () => new Set(cromosNuevos()), tiene = p => p.ids.filter(id => album.has(id)).length;
+  const cuerpo = h("div", { class: "al-cuerpo" }), cuenta = h("b", {}, ""), barra = h("i", {}), volver = h("button", { type: "button", class: "btn small", onclick: () => indice() }, "‹ Índice");
+  const para = () => { relojes.forEach(clearTimeout); relojes = []; };
+  const cerrar = () => { para(); vel.remove(); document.removeEventListener("keydown", tecla); if (vista === "ali") render(); if (previo && previo.isConnected && previo.focus) previo.focus({ preventScroll: true }); };
+  const tecla = e => { if (document.querySelector(".modal-fondo,.hoja-fondo")) return; if (e.key === "Escape") pag != null ? indice() : cerrar(); else if (pag != null && e.key === "ArrowRight") pasa(1); else if (pag != null && e.key === "ArrowLeft") pasa(-1); };
+  const cab = () => { const t = [...album].filter(id => pj.has(id)).length; cuenta.textContent = t + " / " + D.jugadores.length; barra.style.width = Math.max(1.5, 100 * t / D.jugadores.length) + "%"; volver.hidden = pag == null; };
+  const indice = () => {
+    para(); if (pag != null) sec = pags[pag].sec; pag = null; cab(); const nv = nuevos(), conNuevos = pags.findIndex(p => p.ids.some(id => nv.has(id)));
+    const tabs = h("div", { class: "al-sec", role: "group", "aria-label": "Liga" }, ...ALB_SEC.map((z, i) => { const ps = pags.filter(p => p.sec === i); return h("button", { type: "button", "aria-pressed": String(i === sec), onclick: () => { sec = i; indice(); } }, secAlb(z), h("small", {}, ps.reduce((t, p) => t + tiene(p), 0) + "/" + ps.reduce((t, p) => t + p.ids.length, 0)), ps.some(p => p.ids.some(id => nv.has(id))) ? h("i", { class: "al-pt" }) : null); }));
+    cuerpo.replaceChildren(...[nv.size ? h("button", { type: "button", class: "al-aviso", onclick: () => pagina(conNuevos) }, h("span", {}, nv.size === 1 ? "Tienes 1 cromo por pegar" : "Tienes " + nv.size + " cromos por pegar"), h("b", {}, "Pegar")) : null, tabs,
+      h("div", { class: "al-eqs" }, ...pags.map((p, i) => p.sec !== sec ? null : h("button", { type: "button", class: "al-eq" + (tiene(p) === p.ids.length ? " llena" : ""), onclick: () => pagina(i) }, escudo(p.e.id),
+        h("span", {}, h("b", {}, p.e.corto), h("small", {}, tiene(p) === p.ids.length ? "¡Completa!" : tiene(p) + " de " + p.ids.length), h("i", { class: "al-pr" }, h("i", { style: "width:" + 100 * tiene(p) / p.ids.length + "%" }))), p.ids.some(id => nv.has(id)) ? h("i", { class: "al-pt" }) : null)).filter(Boolean)),
+      h("p", { class: "al-nota" }, "Consigues el cromo de un jugador la primera vez que lo fichas, y ya no se pierde aunque lo vendas.")].filter(Boolean));
+    cuerpo.scrollTop = 0;
+  };
+  const cromo = (id, falta) => { const p = pj.get(id), ap = p.nombre.trim().split(/\s+/), mio = album.has(id) && !falta;
+    const sil = h("span", { class: "cr-sil" }); sil.innerHTML = siluCromo(tonoEquipo(p.equipo_id), p.mano === "zurdo", sexoDe(id) === "F");
+    return h("button", { type: "button", class: "cr" + (mio ? " mio tile " + nivelDe(valDe(id)) + (esEstrella(id) ? " estrella" : "") : " falta"), "aria-label": p.nombre + (mio ? ", lo tienes" : ", te falta"), onclick: () => abrirFicha(id) },
+      h("i", { class: "cr-n" }, String(num.get(id))), mio ? h("b", { class: "cr-v" }, String(valDe(id))) : null, sil, h("span", { class: "cr-nm" }, h("small", {}, ap.length > 1 ? ap[0] : ""), ap.length > 1 ? ap.slice(1).join(" ") : ap[0])); };
+  const pagina = (i, dir) => {
+    para(); pag = i; cab(); const p = pags[i], nv = nuevos(), pegar = p.ids.filter(id => nv.has(id)), llena = tiene(p) === p.ids.length;
+    const huecos = new Map(p.ids.map(id => [id, h("div", { class: "cr-h" }, cromo(id, pegar.includes(id)))])), sello = h("strong", { class: "al-sello" }, "¡Completa!"); sello.hidden = !llena || pegar.length > 0;
+    const cta = h("small", {}, (tiene(p) - pegar.length) + " de " + p.ids.length), sig = h("div", { class: "al-sig" });
+    const hoja = h("section", { class: "al-hoja", style: "--h:" + tonoEquipo(p.e.id), "aria-label": p.e.nombre }, h("header", {}, escudo(p.e.id, true), h("div", {}, h("h3", {}, p.e.nombre), h("span", {}, secAlb(ALB_SEC[p.sec]))), cta), h("div", { class: "al-huecos" }, ...huecos.values()), sello);
+    const nav = h("div", { class: "al-nav" }, h("button", { type: "button", class: "btn small", "aria-label": "Página anterior", disabled: i === 0, onclick: () => pasa(-1) }, "‹"), h("span", {}, "Página " + (i + 1) + " de " + pags.length), h("button", { type: "button", class: "btn small", "aria-label": "Página siguiente", disabled: i === pags.length - 1, onclick: () => pasa(1) }, "›"));
+    cuerpo.replaceChildren(hoja, nav, sig); cuerpo.scrollTop = 0;
+    let x0 = null, y0 = 0; hoja.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }; hoja.ontouchend = e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 60 && Math.abs(dx) > 1.8 * Math.abs(dy)) pasa(dx < 0 ? 1 : -1); };
+    if (dir && !quieto) hoja.animate([{ transform: "perspective(1100px) rotateY(" + (dir > 0 ? 78 : -78) + "deg)", opacity: .3 }, { transform: "none", opacity: 1 }], { duration: 340, easing: "cubic-bezier(.2,.8,.3,1)" });
+    if (!pegar.length) return;
+    const vistos = pegados(); pegar.forEach(id => vistos.add(id)); [...album].forEach(id => { if (!pj.has(id)) vistos.delete(id); }); guardaPegados(vistos);   // ya cuentan como pegados aunque cierre a mitad
+    const fin = () => { cta.textContent = tiene(p) + " de " + p.ids.length; if (llena) { sello.hidden = false; suena("victoria"); if (!quieto) { const c = confeti(); vel.append(c); relojes.push(setTimeout(() => c.remove(), 4200)); } }
+      const nv2 = nuevos(), otra = pags.findIndex(q => q.ids.some(id => nv2.has(id))); if (otra >= 0) sig.replaceChildren(h("button", { type: "button", class: "btn primary", onclick: () => pagina(otra, otra > pag ? 1 : -1) }, "Pegar el siguiente (" + nv2.size + ")")); };
+    if (quieto) { pegar.forEach(id => huecos.get(id).replaceChildren(cromo(id))); fin(); return; }
+    pegar.forEach((id, q) => relojes.push(setTimeout(() => { const c = cromo(id), hu = huecos.get(id); c.classList.add("nuevo"); hu.append(c); hu.scrollIntoView({ block: "nearest" });
+      c.animate([{ transform: "translateY(-46vh) scale(2.3) rotate(" + (q % 2 ? 24 : -24) + "deg)", opacity: 0 }, { opacity: 1, offset: .25 }, { transform: "scale(1.16) rotate(" + (q % 2 ? 5 : -5) + "deg)", offset: .78, easing: "ease-in" }, { transform: "scale(.95)", offset: .92 }, { transform: "none" }], { duration: 620, easing: "cubic-bezier(.3,.7,.4,1)" });
+      relojes.push(setTimeout(() => { suena("punto"); if (navigator.vibrate) try { navigator.vibrate(18); } catch (e) {} if (hu.children.length > 1) hu.firstChild.remove(); }, 560)); if (q === pegar.length - 1) relojes.push(setTimeout(fin, 760)); }, 420 + q * 560)));
+  };
+  const pasa = d => { const j = pag + d; if (j >= 0 && j < pags.length) pagina(j, d); };
+  const vel = h("div", { class: "al-vel", role: "dialog", "aria-modal": "true", "aria-label": "Álbum de cromos" },
+    h("div", { class: "al-cab" }, h("h2", {}, "Álbum"), volver, h("button", { type: "button", class: "btn small", "aria-label": "Cerrar el álbum", onclick: cerrar }, "Cerrar")),
+    h("div", { class: "al-tot" }, h("i", { class: "al-pr" }, barra), cuenta), cuerpo);
+  document.body.append(vel); document.addEventListener("keydown", tecla); vel.tabIndex = -1; vel.focus({ preventScroll: true }); indice();
 }
 /* Patrocinador de la semana: una barra bajo el resumen que se despliega para firmar con uno (gratis, un único cambio por semana). */
 function patrocinio(soyAdmin) {

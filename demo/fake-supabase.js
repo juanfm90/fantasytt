@@ -144,7 +144,8 @@ let db;
 try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 if (!db || !db.perfiles || !db.ventas) db = semilla();
 { const E0 = { "u-lucia": "redondo.rayas.8.10.corona", "u-c1": "rombo.mitad.9.0.rayo", "u-c2": "hexagono.punta.6.4.luna", "u-c5": "blason.banda.0.2.estrella", "u-c6": "banderin.cuartos.7.8.llama" }; db.perfiles.forEach(x => { if (!x.escudo && E0[x.id]) x.escudo = E0[x.id]; }); }   // demo: algunos ya tienen escudo
-const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
+const pegarCromos = () => { db.album = db.album || []; for (const a of db.plant || []) if (!db.album.some(x => x.user_id === a.user_id && x.jugador_id === a.jugador_id)) db.album.push({ user_id: a.user_id, jugador_id: a.jugador_id }); };   // supabase/fr_8_album.sql
+const guardar = () => { pegarCromos(); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
 const clone = x => JSON.parse(JSON.stringify(x));
 const E = message => ({ data: null, error: { message } });
 const OK = data => ({ data: clone(data), error: null });
@@ -550,6 +551,7 @@ function leer(t) {
     case "entrenadores_semana": return (db.entre || []).filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada))).map(a => ({ ...a }));
     case "alineacion_efectiva": return efAll().filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
     case "alineaciones": return db.ali.filter(a => a.user_id === yoId() || (yo() && mismaSala(a.user_id) && cerrada(a.jornada)));
+    case "album": pegarCromos(); return db.album.filter(a => a.user_id === yoId());
     case "plantilla": return db.plant.filter(a => a.user_id === yoId());
     case "puntos_usuario": return puntos();
     case "avisos": return db.avisos.filter(a => a.user_id === yoId()).sort((x, y) => y.creado - x.creado).map(a => ({ ...a, creado: new Date(a.creado).toISOString() }));
