@@ -60,6 +60,7 @@ def leer_plantilla(filas):
         t = x["texto"]; e = re.search(r"\b(\d{1,2}) years? old\b", t, re.I)
         trozos = [w.strip(" ·\n\t").lower() for w in re.split(r"[·\n]", t)]
         out[slug(x["nombre"])] = {"nombre": x["nombre"], "edad": int(e.group(1)) if e else None, "mano": next((MANO[w] for w in trozos if w in MANO), None)}
+        p = re.search(r"French rank\s*#\s*(\d+)", t, re.I); out[slug(x["nombre"])]["puesto"] = int(p.group(1)) if p else None
     return out
 
 def leer(d):
@@ -211,10 +212,10 @@ def plantillas(base, aplicar):
         for div, cod in clubes:
             x = l.plantilla(div, cod)
             if x is None: mal += 1; continue
-            leidos.update({"fr-" + k: v for k, v in x.items()})
+            for k, v in x.items(): leidos.setdefault("fr-" + k, {**v, "clubes": []})["clubes"].append((div, cod))
     except Bloqueo as e: sys.exit(f"Detenido: {e}. No se ha escrito nada.")
     finally: l.cerrar()
-    for k, v in sorted(leidos.items()): print(f"  {k}|{v['edad'] or ''}|{v['mano'] or ''}")
+    for k, v in sorted(leidos.items()): print(f"  {k}|{v['edad'] or ''}|{v['mano'] or ''}|{v['puesto'] or ''}|{v['clubes']}")
     if base.hay:
         con = {j["id"]: j for j in base.pide("GET", "jugadores?select=*&limit=5000")}
         print(len(leidos), "en plantillas;", len(set(con) & set(leidos)), "de los", len(con), "del juego. Sin ficha:", sorted(set(con) - set(leidos)))
