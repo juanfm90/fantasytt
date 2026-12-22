@@ -1,0 +1,47 @@
+# Fichados que aún no han jugado, leídos de fftt.com/pro/<div>/<club>/joueurs el 22-12-2026
+# NOMBRE|equipo|puesto francés|edad|mano
+[proam]
+WEN Ruibo|hennebont|3|19|diestro
+QIHAO Zhou|hennebont|7|29|diestro
+XU Yingbin|roanne|18|25|diestro
+ISHIY Vitor Seiji|chartres|20|31|diestro
+ROLLAND Jules|thorigne|25|26|diestro
+PARK Gyuhyeon|bruille|42|21|zurdo
+OLLIVIER Brice|romagne|146|44|diestro
+JOVER Sebastien|stdenis|167|51|diestro
+LIU Zhao|rouen|190|23|diestro
+[proad]
+BERGSTROM Linda|stquentin|9|31|diestro
+ZHU Chengzhu|stdenis|11|29|diestro
+VARADY Barbora|stquentin|22|34|zurdo
+GRUNDISCH Carole|joue|27|40|diestro
+MATELOVA Hana|etival|28|36|diestro
+CHITALE Diya|stpierre|30|23|diestro
+CHI Ge|joue|40|27|zurdo
+GAO Yuxin|stdenis|50|19|diestro
+ZHANG Sofia|quevilly|69|27|zurdo
+PFEFER Laura|quevilly|91|30|diestro
+[probm]
+CASSIN Alexandre|frejus|31|28|diestro
+GARDOS Robert|amiens|32|47|diestro
+HUNG Jing-Kai|pontoise|38|19|diestro
+KOU Lei|miramas|43|39|diestro
+CIFUENTES Horacio|amiens|50|28|diestro
+ZHMUDENKO Yaroslav|lille|65|38|diestro
+ANGLES Enzo|compiegne|70|31|zurdo
+LORENTZ Romain|caen|102|33|diestro
+OMOTAYO Olajide Adeyemi|lehavre|112|31|diestro
+CABALLERO Carlos|boulogne|113|29|diestro
+ERIKSSON Anders|compiegne|133|30|diestro
+MANHANI JUNIOR Humberto|lehavre|144|37|diestro
+SZITA Marton|lille|159|41|diestro
+SAMOUILLAN Michael|courbevoie|174|36|diestro
+SANTOS LI Tiago|frejus|219|24|diestro
+TAO Chong|miramas|224|24|diestro
+RODRIGUEZ Javier Benito|proville|233|31|diestro
+[probd]
+LIU Yu-Hua|paris13|55|31|diestro
+ALTINKAYA Sibel|argentan|59|33|diestro
+CHUNG Rheann|stpierre2|132|41|diestro
+DE MEYER Kathe|leers|180|17|diestro
+ZHU Fang|paris13|220|53|diestro
