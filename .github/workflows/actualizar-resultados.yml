@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: "17 23 * * *"
     - cron: "23 6 * * *"
+    - cron: "41 4 * * 1"   # lunes: edad, mano y estilo de los jugadores
   workflow_dispatch:
     inputs:
       jornadas:
@@ -14,6 +15,10 @@ on:
         default: ""
       fechas:
         description: "Solo repasar cambios de fecha del calendario"
+        type: boolean
+        default: false
+      plantillas:
+        description: "Leer edad, mano y estilo de los jugadores (en vez de resultados)"
         type: boolean
         default: false
       aplicar:
@@ -38,12 +43,14 @@ jobs:
           JORNADAS: ${{ inputs.jornadas }}
           PROBAR: ${{ inputs.probar }}
           FECHAS: ${{ inputs.fechas }}
+          PLANTILLAS: ${{ github.event.schedule == '41 4 * * 1' || inputs.plantillas }}
           APLICAR: ${{ github.event_name == 'schedule' || inputs.aplicar }}
         run: |
           set -f
           if [ -n "$PROBAR" ]; then python3 scripts/actualizar_francia.py --probar $PROBAR; exit; fi
           if [ "$FECHAS" = "true" ]; then python3 scripts/actualizar_francia.py --fechas; exit; fi
           ARGS=""
+          if [ "$PLANTILLAS" = "true" ]; then ARGS="--plantillas"; fi
           if [ -n "$JORNADAS" ]; then ARGS="--jornadas $JORNADAS"; fi
           if [ "$APLICAR" = "true" ]; then ARGS="$ARGS --aplicar"; fi
           python3 scripts/actualizar_francia.py $ARGS

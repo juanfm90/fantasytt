@@ -7,6 +7,7 @@ marcadores, partidos individuales de cada jugador en su jornada DEL JUEGO, punto
   python3 scripts/actualizar_francia.py                       # jornadas con partidos recientes; solo informe, no escribe
   python3 scripts/actualizar_francia.py --jornadas 1 2 --aplicar
   python3 scripts/actualizar_francia.py --probar proam:8      # lee una jornada de liga ya jugada; nunca escribe
+  python3 scripts/actualizar_francia.py --plantillas          # edad, mano y estilo desde la página de cada club; con --aplicar los guarda
   python3 scripts/actualizar_francia.py --fechas              # repasa los partidos pendientes y avisa de cambios de fecha; no escribe
 
 --aplicar necesita SUPABASE_URL y SUPABASE_SERVICE_KEY (secretos de GitHub, NUNCA en el repositorio).
@@ -26,6 +27,8 @@ ID_EQ = {d: {fftt: f"{DIV[d][0]}-{k}" for k, (_, fftt) in x.items()} for d, x in
 CORTO = {f"{DIV[d][0]}-{k}": c for d, x in EQUIPOS.items() for k, (c, _) in x.items()}
 DIV_DE = {f"{DIV[d][0]}-{k}": d for d, x in EQUIPOS.items() for k in x}
 
+JS_CLUBES = r"""() => [...document.querySelectorAll('a[href*="/joueurs"]')].map(a => a.getAttribute("href").match(/\/pro\/(\w+)\/([\w-]+)\/joueurs\/?$/)).filter(Boolean).map(m => [m[1], m[2]])"""
+
 class Bloqueo(Exception): pass
 
 # Se ejecuta en la página: devuelve título, texto, filas de jugadores y partidos individuales en orden.
@@ -44,6 +47,22 @@ JS = r"""() => {
   const m = document.querySelector("main") || document.body;
   return { titulo: document.title, texto: t(m), lados, juegos };
 }"""
+
+# Plantilla de un club: edad, mano y estilo de cada jugador, tal como los publica la FFTT.
+JS_PLANTILLA = r"""() => [...document.querySelectorAll("article,[role=article]")].map(a => { const n = a.querySelector("h1,h2,h3,h4,[role=heading]");
+  return { nombre: n ? n.innerText.trim() : "", texto: (a.innerText || "").replace(/\u00a0/g, " ") }; }).filter(x => x.nombre)"""
+MANO = {"right-handed": "diestro", "left-handed": "zurdo"}
+ESTILO = {"attacker": "ataque", "defender": "defensa", "all-round": "mixto", "allround": "mixto", "all-rounder": "mixto"}
+
+def leer_plantilla(filas):
+    """[{nombre, texto}] -> {slug: {nombre, edad, mano, estilo}}; lo que no aparece queda en None."""
+    out = {}
+    for x in filas:
+        t = x["texto"]; e = re.search(r"\b(\d{1,2}) years? old\b", t, re.I)
+        trozos = [w.strip(" ·\n\t").lower() for w in re.split(r"[·\n]", t)]
+        out[slug(x["nombre"])] = {"nombre": x["nombre"], "edad": int(e.group(1)) if e else None, "mano": next((MANO[w] for w in trozos if w in MANO), None),
+                                  "estilo": next((ESTILO[w] for w in trozos if w in ESTILO), None), "crudo": [w for w in trozos if w and w != x["nombre"].lower()][:4]}
+    return out
 
 def leer(d):
     """Convierte lo leído en la página en un partido. Devuelve un dict con 'estado': jugado, pendiente, directo o error."""
@@ -104,7 +123,7 @@ class Lector:
     def __init__(s):
         from playwright.sync_api import sync_playwright
         s.pw = sync_playwright().start()
-        s.b = s.pw.chromium.launch(channel="chrome"); s.p = s.b.new_page(locale="en-US", timezone_id="Europe/Madrid"); s.memo = {}
+        s.b = s.pw.chromium.launch(channel="chrome"); s.p = s.b.new_page(locale="en-US", timezone_id="Europe/Madrid"); s.memo = {}; s.clubes = set()
     def ficha(s, div, i):
         if (div, i) not in s.memo:
             for intento in range(2):
@@ -116,7 +135,7 @@ class Lector:
                         try: s.p.wait_for_function(r"() => /\d\s*[WV]\s*[-–]\s*\d/.test(document.body.innerText)", timeout=15000)
                         except Exception: pass
                     s.p.wait_for_timeout(700)
-                    d = s.p.evaluate(JS); d["nombres"] = ID_EQ[div]; s.memo[div, i] = leer(d); break
+                    d = s.p.evaluate(JS); s.clubes |= {tuple(x) for x in s.p.evaluate(JS_CLUBES)}; d["nombres"] = ID_EQ[div]; s.memo[div, i] = leer(d); break
                 except Bloqueo: raise
                 except Exception as e:
                     s.memo[div, i] = {"estado": "error", "motivo": f"no se pudo leer ({type(e).__name__})"}
@@ -125,6 +144,17 @@ class Lector:
     def jornada(s, div, j):
         base, n = FICHAS[div]
         return [(base + (j - 1) * n + k, s.ficha(div, base + (j - 1) * n + k)) for k in range(n)]
+    def plantilla(s, div, codigo):
+        for intento in range(2):
+            try:
+                resp = s.p.goto(f"https://www.fftt.com/pro/{div}/{codigo}/joueurs", wait_until="domcontentloaded", timeout=45000)
+                if resp and resp.status in (401, 403, 429): raise Bloqueo(f"la FFTT responde {resp.status}")
+                s.p.wait_for_function(r"() => document.querySelectorAll('article,[role=article]').length > 0", timeout=30000)
+                s.p.wait_for_timeout(700); return leer_plantilla(s.p.evaluate(JS_PLANTILLA))
+            except Bloqueo: raise
+            except Exception as e: print(f"[ERROR] plantilla {div}/{codigo}: {type(e).__name__}")
+            finally: time.sleep(1.5)
+        return None
     def cerrar(s): s.b.close(); s.pw.stop()
 
 class Base:
@@ -173,10 +203,36 @@ def calcular(partidos, fichas, semanas, conocidos):
              for s in sorted(res) for p, v in sorted(res[s].items()) if v["equipo"] not in malos[s]]
     return marc, list(jug.values()), filas, inf
 
+def plantillas(base, aplicar):
+    """Edad, mano y estilo. Los clubes salen de las fichas de la jornada 1 de cada división, donde están todos."""
+    l, leidos, mal = Lector(), {}, 0
+    try:
+        for div in FICHAS: l.jornada(div, 1)
+        clubes = sorted(l.clubes); print(len(clubes), "clubes de", len(CORTO))
+        if len(clubes) != len(CORTO): mal += 1
+        for div, cod in clubes:
+            x = l.plantilla(div, cod)
+            if x is None: mal += 1; continue
+            leidos.update({"fr-" + k: v for k, v in x.items()})
+    except Bloqueo as e: sys.exit(f"Detenido: {e}. No se ha escrito nada.")
+    finally: l.cerrar()
+    for k, v in sorted(leidos.items()): print(f"  {k}|{v['edad'] or ''}|{v['mano'] or ''}|{v['estilo'] or ''}|{' / '.join(v['crudo'])}")
+    if base.hay:
+        con = {j["id"]: j for j in base.pide("GET", "jugadores?select=*&limit=5000")}
+        print(len(leidos), "en plantillas;", len(set(con) & set(leidos)), "de los", len(con), "del juego. Sin ficha:", sorted(set(con) - set(leidos)))
+        print("En plantilla pero no en el juego (aún no han jugado):", sorted(set(leidos) - set(con)))
+        if aplicar:   # lo que la FFTT no publica no borra lo que ya hubiera
+            base.upsert("jugadores", [{"id": i, "nombre": con[i]["nombre"], "equipo_id": con[i]["equipo_id"], **{c: leidos[i][c] or con[i].get(c) for c in ("edad", "mano", "estilo")}} for i in sorted(set(con) & set(leidos))], "id")
+            print("Aplicado en Supabase.")
+    sys.exit(2 if mal else 0)
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--jornadas", nargs="*", type=int, help="jornadas DEL JUEGO")
-    ap.add_argument("--aplicar", action="store_true"); ap.add_argument("--probar", nargs="+", metavar="DIV:N"); ap.add_argument("--fechas", action="store_true")
+    ap.add_argument("--aplicar", action="store_true"); ap.add_argument("--probar", nargs="+", metavar="DIV:N"); ap.add_argument("--fechas", action="store_true"); ap.add_argument("--plantillas", action="store_true", help="edad, mano y estilo de los jugadores")
     a = ap.parse_args(); hoy = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Madrid")).date(); base = Base()
+    if a.plantillas:
+        if a.aplicar and not base.hay: sys.exit("Faltan los secretos SUPABASE_URL y SUPABASE_SERVICE_KEY en GitHub.")
+        plantillas(base, a.aplicar)
     if a.probar:
         l = Lector(); mal = 0
         try:
