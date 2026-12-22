@@ -3,6 +3,7 @@
 // No ejecuta el SQL real ni las reglas de seguridad reales: solo sirve para probar el flujo.
 (() => {
 "use strict";
+if (/estilo=arcade/.test(location.search)) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "demo/arcade/arcade.css"; const pon = () => document.head.append(l); document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", pon) : pon(); }   // prototipo de aspecto
 const FRA = window.FRANCIA;
 /* Equipos, calendario, jugadores, puntos FFTT y balance previo reales (datos/francia.js y datos/jugadores_fr.js). Los resultados de las jornadas de juego son SIMULADOS. */
 const D = !FRA ? window.DATOS : (() => {
