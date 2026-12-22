@@ -40,6 +40,7 @@ def main():
                 for n, (p,) in pts[d].items():
                     if bal[d][n][1]: t.setdefault(int(bal[d][n][1]), []).append(int(p))
         tablas[sexo] = {k: round(statistics.median(v)) for k, v in t.items()}
+    perfil = {a[0]: a[1:] for a in (l.strip().split("|") for l in open(os.path.join(RAIZ, "datos", "perfiles_fr.txt"), encoding="utf-8")) if len(a) == 3}
     js = []
     for d in DIV:
         pre, sexo, cat = DIV[d]; minimo = min(int(p) for (p,) in pts[d].values())
@@ -47,7 +48,7 @@ def main():
             assert e in EQUIPOS[d], (n, e)
             prov = n not in pts[d]
             v = int(pts[d][n][0]) if not prov else interpolar(int(puesto), tablas[sexo]) if puesto else minimo
-            js.append({"id": "fr-" + slug(n), "nombre": bonito(n), "equipo": f"{pre}-{e}", "puntos": v, "provisional": prov, "jug": int(g) + int(p), "gan": int(g), "forma": forma})
+            js.append({"id": "fr-" + slug(n), "nombre": bonito(n), "equipo": f"{pre}-{e}", "puntos": v, "provisional": prov, "jug": int(g) + int(p), "gan": int(g), "forma": forma, "edad": int((perfil.get("fr-" + slug(n)) or ["", ""])[0] or 0) or None, "mano": (perfil.get("fr-" + slug(n)) or ["", ""])[1] or None})
     ids = [j["id"] for j in js]; assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
     q = lambda s: "'" + s.replace("'", "''") + "'"
     np = sum(j["provisional"] for j in js)

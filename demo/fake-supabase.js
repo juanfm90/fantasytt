@@ -10,7 +10,7 @@ const D = !FRA ? window.DATOS : (() => {
   const jugadores = [], previa = {};
   for (const j of window.JUGADORES_FR) {
     const [lo, hi] = ESC[sexo.get(j.equipo)];
-    jugadores.push({ id: j.id, nombre: j.nombre, equipo: j.equipo, puntos_fftt: j.puntos, fftt_provisional: j.provisional, valoracion: Math.max(0, Math.min(100, Math.round(100 * (j.puntos - lo) / (hi - lo)))) });
+    jugadores.push({ id: j.id, nombre: j.nombre, equipo: j.equipo, puntos_fftt: j.puntos, fftt_provisional: j.provisional, edad: j.edad, mano: j.mano, valoracion: Math.max(0, Math.min(100, Math.round(100 * (j.puntos - lo) / (hi - lo)))) });
     if (j.jug) previa[j.id] = [j.jug, j.gan, j.forma];
   }
   return { equipos: FRA.equipos, jugadores, resultados: { 0: previa }, partidos: FRA.partidos.map(p => [p.jornada, p.fecha, p.local, p.visitante, null, null]) };
@@ -38,7 +38,7 @@ const enFranja = f => { if (FRA) return true; const d = new Date(f + "T12:00:00Z
 const madrid = f => f + (f >= "2027-03-28" && f < "2027-10-31" ? "T00:00:00+02:00" : "T00:00:00+01:00");
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: e.categoria || "S", grupo: null, ...(FRA ? { competicion: "FR" } : {}) }));
-const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion, puntos_fftt: p.puntos_fftt, fftt_provisional: !!p.fftt_provisional }));
+const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion, puntos_fftt: p.puntos_fftt, fftt_provisional: !!p.fftt_provisional, edad: p.edad || null, mano: p.mano || null }));
 const jornadas = FRA ? [{ n: 0, abre: "2026-09-22", fecha: "2026-09-22", fin: "2026-12-29" }, ...FRA.jornadas].map(j => ({ n: j.n, fecha: j.fecha, fin: j.fin, cierre: new Date(madrid(j.fecha)).toISOString(), abre: new Date(madrid(j.abre)).toISOString() })) : FIN.map(([n, fin]) => {
   const fecha = n >= 8 ? sumaDias(fin, -2) : D.jornadas.find(x => x.n === n).fecha;
   return { n, fecha, fin, cierre: new Date(madrid(fecha)).toISOString() };

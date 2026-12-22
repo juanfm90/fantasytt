@@ -1427,7 +1427,7 @@ async function leerTodo(tabla, cols, orden) {
 async function cargarPublico() {
   let [a, b, c, d, e, f] = await Promise.all([
     sb.from("equipos").select("*"),
-    leerTodo("jugadores", "id,nombre,equipo_id,valoracion,puntos_fftt,fftt_provisional", ["nombre", "id"]),
+    leerTodo("jugadores", "id,nombre,equipo_id,valoracion,puntos_fftt,fftt_provisional,edad,mano", ["nombre", "id"]),
     sb.from("jornadas").select("*").order("n"),
     leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha,jug_ap,gan_ap", ["jornada", "jugador_id"]),
     sb.from("ajustes").select("clave,valor"),
@@ -3163,6 +3163,8 @@ function comprobarResumen() {
 }
 
 /* ---------- Ficha de jugador ---------- */
+/* Edad y mano, si la FFTT las publica: «25 años · Diestro». */
+const perfilDe = p => [p.edad ? p.edad + " años" : null, p.mano ? (p.mano === "zurdo" ? "Zurd" : "Diestr") + (sexoDe(p.id) === "F" ? "a" : "o") : null].filter(Boolean).join(" · ");
 function abrirFicha(pid) {
   const p = pj.get(pid); if (!p) return;
   const v = valDe(pid), t = ptsTemporada(pid), hon = catDe(p.equipo_id) === "H";
@@ -3170,7 +3172,7 @@ function abrirFicha(pid) {
   const filas = D.jornadas.filter(j => stats(j.n, pid)).map(j => ({ n: j.n, ...stats(j.n, pid) }));
   const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
   const cuerpo = h("div", { class: "ficha-cuerpo" },
-    h("div", { class: "ficha-id" }, escudo(p.equipo_id, true), h("div", {}, h("strong", {}, nomEq(p.equipo_id)), h("small", {}, (sexoDe(pid) === "F" ? "Femenino" : "Masculino") + " · " + nomCat(hon ? "H" : "S")))),
+    h("div", { class: "ficha-id" }, escudo(p.equipo_id, true), h("div", {}, h("strong", {}, nomEq(p.equipo_id)), h("small", {}, (sexoDe(pid) === "F" ? "Femenino" : "Masculino") + " · " + nomCat(hon ? "H" : "S")), perfilDe(p) ? h("small", { style: "display:block" }, perfilDe(p)) : null)),
     h("div", { class: "fdatos" },
       dato(fftt(pid), "Puntos FFTT"), dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,
       dato(t.jug ? Math.round(100 * t.gan / t.jug) + " %" : "–", "Victorias"), dato(String(t.pts), "Puntos de juego")),

@@ -4,7 +4,7 @@ on:
   schedule:
     - cron: "17 23 * * *"
     - cron: "23 6 * * *"
-    - cron: "41 4 * * 1"   # lunes: edad, mano y estilo de los jugadores
+    - cron: "41 4 * * 1"   # lunes: edad y mano de los jugadores
   workflow_dispatch:
     inputs:
       jornadas:
@@ -18,7 +18,7 @@ on:
         type: boolean
         default: false
       plantillas:
-        description: "Leer edad, mano y estilo de los jugadores (en vez de resultados)"
+        description: "Leer edad y mano de los jugadores (en vez de resultados)"
         type: boolean
         default: false
       aplicar:

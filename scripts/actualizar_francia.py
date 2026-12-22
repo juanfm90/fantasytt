@@ -7,7 +7,7 @@ marcadores, partidos individuales de cada jugador en su jornada DEL JUEGO, punto
   python3 scripts/actualizar_francia.py                       # jornadas con partidos recientes; solo informe, no escribe
   python3 scripts/actualizar_francia.py --jornadas 1 2 --aplicar
   python3 scripts/actualizar_francia.py --probar proam:8      # lee una jornada de liga ya jugada; nunca escribe
-  python3 scripts/actualizar_francia.py --plantillas          # edad, mano y estilo desde la página de cada club; con --aplicar los guarda
+  python3 scripts/actualizar_francia.py --plantillas          # edad y mano desde la página de cada club; con --aplicar los guarda
   python3 scripts/actualizar_francia.py --fechas              # repasa los partidos pendientes y avisa de cambios de fecha; no escribe
 
 --aplicar necesita SUPABASE_URL y SUPABASE_SERVICE_KEY (secretos de GitHub, NUNCA en el repositorio).
@@ -48,20 +48,18 @@ JS = r"""() => {
   return { titulo: document.title, texto: t(m), lados, juegos };
 }"""
 
-# Plantilla de un club: edad, mano y estilo de cada jugador, tal como los publica la FFTT.
+# Plantilla de un club: edad y mano de cada jugador, tal como los publica la FFTT.
 JS_PLANTILLA = r"""() => [...document.querySelectorAll("article,[role=article]")].map(a => { const n = a.querySelector("h1,h2,h3,h4,[role=heading]");
   return { nombre: n ? n.innerText.trim() : "", texto: (a.innerText || "").replace(/\u00a0/g, " ") }; }).filter(x => x.nombre)"""
 MANO = {"right-handed": "diestro", "left-handed": "zurdo"}
-ESTILO = {"attacker": "ataque", "defender": "defensa", "all-round": "mixto", "allround": "mixto", "all-rounder": "mixto"}
 
 def leer_plantilla(filas):
-    """[{nombre, texto}] -> {slug: {nombre, edad, mano, estilo}}; lo que no aparece queda en None."""
+    """[{nombre, texto}] -> {slug: {nombre, edad, mano}}; lo que no aparece queda en None."""
     out = {}
     for x in filas:
         t = x["texto"]; e = re.search(r"\b(\d{1,2}) years? old\b", t, re.I)
         trozos = [w.strip(" ·\n\t").lower() for w in re.split(r"[·\n]", t)]
-        out[slug(x["nombre"])] = {"nombre": x["nombre"], "edad": int(e.group(1)) if e else None, "mano": next((MANO[w] for w in trozos if w in MANO), None),
-                                  "estilo": next((ESTILO[w] for w in trozos if w in ESTILO), None), "crudo": [w for w in trozos if w and w != x["nombre"].lower()][:4]}
+        out[slug(x["nombre"])] = {"nombre": x["nombre"], "edad": int(e.group(1)) if e else None, "mano": next((MANO[w] for w in trozos if w in MANO), None)}
     return out
 
 def leer(d):
@@ -204,7 +202,7 @@ def calcular(partidos, fichas, semanas, conocidos):
     return marc, list(jug.values()), filas, inf
 
 def plantillas(base, aplicar):
-    """Edad, mano y estilo. Los clubes salen de las fichas de la jornada 1 de cada división, donde están todos."""
+    """Edad y mano. Los clubes salen de las fichas de la jornada 1 de cada división, donde están todos."""
     l, leidos, mal = Lector(), {}, 0
     try:
         for div in FICHAS: l.jornada(div, 1)
@@ -216,19 +214,19 @@ def plantillas(base, aplicar):
             leidos.update({"fr-" + k: v for k, v in x.items()})
     except Bloqueo as e: sys.exit(f"Detenido: {e}. No se ha escrito nada.")
     finally: l.cerrar()
-    for k, v in sorted(leidos.items()): print(f"  {k}|{v['edad'] or ''}|{v['mano'] or ''}|{v['estilo'] or ''}|{' / '.join(v['crudo'])}")
+    for k, v in sorted(leidos.items()): print(f"  {k}|{v['edad'] or ''}|{v['mano'] or ''}")
     if base.hay:
         con = {j["id"]: j for j in base.pide("GET", "jugadores?select=*&limit=5000")}
         print(len(leidos), "en plantillas;", len(set(con) & set(leidos)), "de los", len(con), "del juego. Sin ficha:", sorted(set(con) - set(leidos)))
         print("En plantilla pero no en el juego (aún no han jugado):", sorted(set(leidos) - set(con)))
         if aplicar:   # lo que la FFTT no publica no borra lo que ya hubiera
-            base.upsert("jugadores", [{"id": i, "nombre": con[i]["nombre"], "equipo_id": con[i]["equipo_id"], **{c: leidos[i][c] or con[i].get(c) for c in ("edad", "mano", "estilo")}} for i in sorted(set(con) & set(leidos))], "id")
+            base.upsert("jugadores", [{"id": i, "nombre": con[i]["nombre"], "equipo_id": con[i]["equipo_id"], **{c: leidos[i][c] or con[i].get(c) for c in ("edad", "mano")}} for i in sorted(set(con) & set(leidos))], "id")
             print("Aplicado en Supabase.")
     sys.exit(2 if mal else 0)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--jornadas", nargs="*", type=int, help="jornadas DEL JUEGO")
-    ap.add_argument("--aplicar", action="store_true"); ap.add_argument("--probar", nargs="+", metavar="DIV:N"); ap.add_argument("--fechas", action="store_true"); ap.add_argument("--plantillas", action="store_true", help="edad, mano y estilo de los jugadores")
+    ap.add_argument("--aplicar", action="store_true"); ap.add_argument("--probar", nargs="+", metavar="DIV:N"); ap.add_argument("--fechas", action="store_true"); ap.add_argument("--plantillas", action="store_true", help="edad y mano de los jugadores")
     a = ap.parse_args(); hoy = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Madrid")).date(); base = Base()
     if a.plantillas:
         if a.aplicar and not base.hay: sys.exit("Faltan los secretos SUPABASE_URL y SUPABASE_SERVICE_KEY en GitHub.")
