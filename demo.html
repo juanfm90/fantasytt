@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=9">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=10">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -3527,13 +3527,37 @@ function comprobarResumen() {
 /* ---------- Ficha de jugador ---------- */
 /* Edad y mano, si la FFTT las publica: «25 años · Diestro». */
 const perfilDe = p => [p.edad ? p.edad + " años" : null, p.mano ? (p.mano === "zurdo" ? "Zurd" : "Diestr") + (sexoDe(p.id) === "F" ? "a" : "o") : null].filter(Boolean).join(" · ");
+/* Carta en 3D de la ficha (solo con el aspecto nuevo): se inclina con el dedo o el ratón, el brillo la sigue y al tocarla gira. Detrás, su resumen. */
+function carta3d(pid) {
+  const p = pj.get(pid), t = ptsTemporada(pid), pct = t.jug ? Math.round(100 * t.gan / t.jug) : 0, sx = sexoDe(pid), quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const rivales = D.jugadores.filter(x => sexoDe(x.id) === sx), puesto = 1 + rivales.filter(x => valDe(x.id) > valDe(pid)).length, r4 = rachaDe(pid);
+  const dl = (a, b) => h("div", {}, h("span", {}, a), h("b", {}, b));
+  const frente = carta(pid, { mini: true, sinFicha: true }); frente.removeAttribute("data-pid");
+  const anillo = h("div", { class: "c3-an" + (t.jug ? "" : " nada"), style: "--p:" + pct }, h("b", {}, t.jug ? pct + " %" : "–"), h("small", {}, "victorias"));
+  const dorso = h("div", { class: "carta " + nivelDe(valDe(pid)) + (esEstrella(pid) ? " estrella" : "") + " c3-dorso" }, h("strong", {}, p.nombre), anillo,
+    h("div", { class: "c3-dl" }, dl("Ranking", puesto + (sx === "F" ? "ª" : "º") + " de " + rivales.length), dl("Balance", t.jug ? t.gan + " – " + (t.jug - t.gan) : "Sin partidos"),
+      r4 ? h("div", {}, h("span", {}, "Últimos"), h("span", { class: "pts3" }, ...[...r4].map(c => h("i", { class: c === "G" ? "g" : "p" })))) : null, p.edad ? dl("Edad", p.edad + " años") : null, p.mano ? dl("Mano", p.mano === "zurdo" ? "Izquierda" : "Derecha") : null));
+  const gira = h("div", { class: "c3-gira" }, h("div", { class: "c3-cara" }, frente, h("i", { class: "c3-luz" })), h("div", { class: "c3-cara c3-atras" }, dorso, h("i", { class: "c3-luz" })));
+  const caja = h("div", { class: "c3" + (esEstrella(pid) ? " estr" : ""), role: "button", tabindex: "0", "aria-label": "Carta de " + p.nombre + ". Girar", "aria-pressed": "false" }, h("i", { class: "c3-halo", "aria-hidden": "true" }), gira);
+  let vuelta = 0, ini = null, movido = false;
+  const pon = (x, y) => { gira.style.setProperty("--ry", (vuelta + x * 24) + "deg"); gira.style.setProperty("--rx", (-y * 18) + "deg"); caja.style.setProperty("--lx", (50 + x * 60) + "%"); caja.style.setProperty("--ly", (50 + y * 60) + "%"); };
+  const girar = () => { vuelta += 180; caja.classList.remove("toca"); caja.classList.add("vista"); pon(0, 0); caja.setAttribute("aria-pressed", String(vuelta % 360 !== 0)); suena("pop"); };
+  const mueve = e => { if (quieto) return; const q = caja.getBoundingClientRect(), x = Math.max(-1, Math.min(1, ((e.clientX - q.left) / q.width - .5) * 2)), y = Math.max(-1, Math.min(1, ((e.clientY - q.top) / q.height - .5) * 2)); caja.classList.add("toca", "vista"); pon(x, y); };
+  const suelta = () => { ini = null; caja.classList.remove("toca"); pon(0, 0); };
+  caja.onpointerdown = e => { ini = [e.clientX, e.clientY]; movido = false; if (e.pointerType !== "mouse") { try { caja.setPointerCapture(e.pointerId); } catch (x) {} } mueve(e); };
+  caja.onpointermove = e => { if (ini && Math.hypot(e.clientX - ini[0], e.clientY - ini[1]) > 9) movido = true; if (ini || e.pointerType === "mouse") mueve(e); };
+  caja.onpointerup = () => { const toque = ini && !movido; suelta(); if (toque) girar(); };
+  caja.onpointercancel = suelta; caja.onpointerleave = () => { if (!ini) suelta(); };
+  caja.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); girar(); } };
+  return h("div", { class: "c3-zona" }, caja, h("small", {}, "Muévela con el dedo · toca para girarla"));
+}
 function abrirFicha(pid) {
   const p = pj.get(pid); if (!p) return;
   const v = valDe(pid), t = ptsTemporada(pid), hon = catDe(p.equipo_id) === "H";
   const dueno = plant.includes(pid) ? "Tú" : (ocupados[pid] || null);
   const filas = D.jornadas.filter(j => stats(j.n, pid)).map(j => ({ n: j.n, ...stats(j.n, pid) }));
   const dato = (val, lab) => h("div", { class: "fdato" }, h("strong", {}, val), h("span", {}, lab));
-  const cuerpo = h("div", { class: "ficha-cuerpo" },
+  const cuerpo = h("div", { class: "ficha-cuerpo" }, clasico ? null : carta3d(pid),
     h("div", { class: "ficha-id" }, escudo(p.equipo_id, true), h("div", {}, h("strong", {}, nomEq(p.equipo_id)), h("small", {}, (sexoDe(pid) === "F" ? "Femenino" : "Masculino") + " · " + nomCat(hon ? "H" : "S")), perfilDe(p) ? h("small", { style: "display:block" }, perfilDe(p)) : null)),
     h("div", { class: "fdatos" },
       dato(fftt(pid), "Puntos FFTT"), dato(String(v), "Valoración"), DINERO() ? dato(eur(precioJ(pid)), "Precio") : null,

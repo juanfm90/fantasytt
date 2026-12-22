@@ -272,3 +272,32 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 @media (min-width:700px){.cam{max-width:560px;margin-inline:auto}}
 @media (prefers-reduced-motion:reduce){.cam-yo,.cam-par.act .cam-nodo::before{animation:none}}
 @media (max-width:359px){.cam-sello{width:26px;height:26px;right:-12px;font-size:.8rem}}
+/* Carta en 3D de la ficha */
+.c3-zona{display:grid;justify-items:center;gap:14px;padding:12px 0 2px;overflow:hidden;margin:0 -8px}.c3-zona>small{color:var(--muted);font-weight:600;font-size:.78rem}
+.c3{position:relative;width:206px;perspective:850px;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:0}
+.c3-gira{position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .7s cubic-bezier(.2,1.35,.4,1)}
+.c3.toca .c3-gira{transition:transform .07s linear}.c3:not(.vista) .c3-gira{animation:c3Hola 1.5s .35s ease-in-out both}
+@keyframes c3Hola{0%{transform:rotateY(-95deg)}45%{transform:rotateY(20deg)}72%{transform:rotateY(-9deg)}100%{transform:rotateY(0)}}
+.c3-cara{position:relative;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:17px}.c3-atras{position:absolute;inset:0;transform:rotateY(180deg)}
+.c3 .carta,.c3 .carta.estrella:not(.fichada){margin:0;width:100%;height:100%;min-height:284px;padding:10px;gap:8px}
+.c3 .c-val .val{font-size:3.4rem}.c3 .carta .esc{width:58px;height:58px;font-size:1.15rem}.c3 .carta .nom .n{font-size:1.25rem!important}.c3 .carta .nom .club{font-size:.88rem}.c3 .c-llama{width:32px;height:38px}
+.c3 .carta .nom{margin-left:-10px;margin-right:-10px;padding:9px 6px}
+.c3-luz{position:absolute;inset:0;border-radius:17px;pointer-events:none;opacity:.25;mix-blend-mode:screen;background:radial-gradient(circle at var(--lx,30%) var(--ly,15%),rgba(255,255,255,.95),rgba(255,255,255,.18) 32%,transparent 58%);transition:opacity .3s}
+.c3.toca .c3-luz{opacity:.8}.c3-atras .c3-luz{transform:scaleX(-1)}
+.c3.estr .c3-luz{background:radial-gradient(circle at var(--lx,30%) var(--ly,15%),rgba(255,255,255,.95),rgba(255,120,220,.4) 25%,rgba(80,220,255,.35) 42%,rgba(255,230,90,.2) 55%,transparent 70%)}
+.c3-halo{position:absolute;inset:-45% -75%;border-radius:50%;background:repeating-conic-gradient(rgba(255,226,120,.16) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent);animation:c3Halo 40s linear infinite}.c3.estr .c3-halo{background:repeating-conic-gradient(rgba(214,140,255,.38) 0 10deg,rgba(255,226,120,.14) 10deg 20deg)}
+@keyframes c3Halo{to{transform:rotate(1turn)}}
+.c3:focus-visible .c3-cara{outline:4px solid var(--focus);outline-offset:5px}
+.c3-dorso{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.c3-dorso>strong{font:400 1.15rem/1.1 var(--gorda);color:#fff;text-shadow:var(--contorno)}
+.c3-an{display:grid;place-content:center;width:104px;height:104px;border:3px solid var(--tinta);border-radius:50%;background:radial-gradient(circle,#08372c 0 57%,transparent 58%),conic-gradient(#3be07f calc(var(--p)*1%),#c93a3a 0);color:#fff;box-shadow:0 4px 0 rgba(0,20,15,.4)}
+.c3-an b{font:400 1.5rem/1 var(--gorda)}.c3-an small{font:700 .66rem var(--font)}
+.c3-dl{align-self:stretch;display:grid;gap:4px}.c3-dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 9px;border-radius:8px;background:rgba(4,35,28,.72);color:#fff;font:600 .74rem/1.45 var(--font)}.c3-dl b{font-weight:800}
+@media (prefers-reduced-motion:reduce){.c3-gira{animation:none!important;transition:none!important}.c3-halo{animation:none}}
+.c3 .carta,.c3 .carta.estrella:not(.fichada){min-height:300px}
+.c3 .carta .nom{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible;display:grid;gap:3px;justify-items:center;flex:none}
+.c3 .carta .nom .n{max-height:none!important;overflow:visible;display:block;-webkit-line-clamp:none}.c3 .carta .nom .club{position:static;white-space:normal}
+.c3 .carta .esc.lg{width:60px!important;height:60px!important;font-size:1.2rem!important}
+.c3-an{flex:none;height:98px;width:98px}.c3-dl>div>*{white-space:nowrap}
+.c3-halo{inset:-24% -44%}
+.c3-an.nada{background:radial-gradient(circle,#08372c 0 57%,#7e8b95 58%)}
