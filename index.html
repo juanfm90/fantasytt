@@ -724,7 +724,7 @@ button.libre:disabled{opacity:.5;cursor:default}
 .fgan.yo{background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,140,30,.14));border-color:rgba(255,200,60,.55)}
 .fgan.yo .ic-s{color:#ffd24a}
 .ali-total{margin:12px 0;font-size:1.05rem}.ali-total strong{font:900 1.6rem var(--font)}
-.nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.abre{cursor:pointer;-webkit-tap-highlight-color:transparent}.carta.abre:active:not(:has(button:active)){filter:brightness(1.08)}.nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:.8rem;color:var(--muted);font-weight:600}
@@ -2682,16 +2682,18 @@ function proxFicha(pid) {
 }
 
 /* Carta de jugador (sin foto): liga, valoración y forma, escudo, nombre (2 líneas fijas), estadísticas y pie de acciones. */
+/* Toda la tarjeta abre la ficha del jugador, menos sus botones (capitán, menú, corazón, fichar…), que hacen lo suyo. */
+const abreAlPulsar = id => e => { const b = e.target.closest("button, a, input, select, label, [role=button]"); if (b && !b.classList.contains("ficha") && e.currentTarget.contains(b)) return; abrirFicha(id); };
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, String(val)), h("span", {}, lab));
   const r3 = rachaDe(id).slice(-3);
   const forma = h("div", { class: "pts3", role: "img", title: r3 ? "Forma: sus últimos " + r3.length + " partidos (verde ganado, rojo perdido)" : "Aún sin partidos", "aria-label": r3 ? "Forma: " + [...r3].map(c => c === "G" ? "ganado" : "perdido").join(", ") : "Aún sin partidos" }, [...r3].map(c => h("i", { class: c === "G" ? "g" : "p" })));
-  return h("div", { class: "carta " + niv + (esEstrella(id) ? " estrella" : "") + (enRacha(id) ? " enracha" : "") + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : ""), "data-nivel": niv, "data-pid": String(id) },
+  return h("div", { class: "carta " + niv + (esEstrella(id) ? " estrella" : "") + (enRacha(id) ? " enracha" : "") + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : "") + (o.sinFicha ? "" : " abre"), "data-nivel": niv, "data-pid": String(id), ...(o.sinFicha ? {} : { onclick: abreAlPulsar(id) }) },
     h("div", { class: "c-top" }, h("span", { class: "c-liga", title: nomCat(p ? catDe(p.equipo_id) : "S") }, etqCat(p ? catDe(p.equipo_id) : "S")), h("span", { class: "cat" }, sx === "F" ? "FEM" : "MASC")),
     o.menu || null,
     h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v), enRacha(id) ? llama() : null), forma), p ? escudo(p.equipo_id, true) : null),
-    h("div", o.sinFicha ? { class: "nom" } : { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
+    h("div", o.sinFicha ? { class: "nom" } : { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
       est(s.pts, "PTS", "Puntos de juego desde la " + wDe(INI()))),
@@ -3105,8 +3107,8 @@ function vistaAli() {
     if (!cierr) acc = !llenoT(sx) ? h("button", { type: "button", class: "btn small primary", disabled: busy, onclick: () => poner(n, id, "titular") }, "A titular")
       : !res ? h("button", { type: "button", class: "btn small primary", disabled: busy, onclick: () => poner(n, id, "reserva") }, "A suplente")
       : h("span", { class: "cupo" }, "Cupo lleno");
-    return h("div", { class: "fila-b" }, tileJ(id),
-      h("div", { class: "fb-info" }, h("strong", { role: "button", tabindex: "0", onclick: () => abrirFicha(id) }, p ? p.nombre : id),
+    return h("div", { class: "fila-b abre", onclick: abreAlPulsar(id) }, tileJ(id),
+      h("div", { class: "fb-info" }, h("strong", { class: "ficha", role: "button", tabindex: "0", onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, p ? p.nombre : id),
         h("span", { class: "fb-eq" }, p ? eq.get(p.equipo_id).corto : "", " ", chipLiga(id)),
         h("span", { class: "fb-st" }, "PJ " + s.jug + " · V " + s.gan + " · PTS " + s.pts, " ", h("span", { class: "pts3" }, [...r3].map(c => h("i", { class: c === "G" ? "g" : "p" }))))),
       /* Con la jornada bloqueada el banquillo se puede seguir vendiendo: no puntúa, así que no cambia nada de esa jornada. */
