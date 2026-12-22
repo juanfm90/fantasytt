@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=16">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=17">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -3925,6 +3925,66 @@ function cambioPuesto(uid) {
   const ahora = tablaPos("tot").find(u => u.id === uid), antes = tablaPos("tot", js[js.length - 2]).find(u => u.id === uid);
   return ahora && antes ? antes.pos - ahora.pos : null;
 }
+/* La escalada (solo aspecto nuevo): la primera vez que entras en Ranking tras acabar una jornada, la tabla sale como estaba, los puntos se suman
+   y las filas se adelantan unas a otras. La cámara te sigue a ti. */
+const CORONA = '<svg viewBox="0 0 40 28" aria-hidden="true"><path d="M3 24L1 7l10 8L20 2l9 13 10-8-2 17z" fill="#FFD24A" stroke="#04231c" stroke-width="3" stroke-linejoin="round"/></svg>';
+const claveEsc = () => "fantasyfr-escalada-" + (sesion ? sesion.user.id : "");
+const ultTerminada = () => jugadasCla().filter(n => { const j = D.jornadas.find(x => x.n === n); return j && Date.now() >= finTs(j); }).pop();
+function comprobarEscalada() {
+  if (clasico || vista !== "cla" || claSel !== "tot" || !sesion || !perfil || !perfil.sala_id || perfil.es_admin || !D.aj) return;
+  if (finPend || subPend || document.querySelector(".fj-vel,.fi-vel,.sob-vel,.tut-vel,.cap-vel,.firma-vel,.modal-fondo,.hoja-fondo,.es-vel")) return;   // otra vez será
+  const n = ultTerminada(); if (n == null) return;
+  let visto = 0; try { visto = Number(localStorage.getItem(claveEsc())) || 0; } catch (e) {}
+  if (visto >= n) return;
+  try { localStorage.setItem(claveEsc(), String(n)); } catch (e) {}
+  escenaEscalada(n);
+}
+function escenaEscalada(n) {
+  if (!document.body.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const js = jugadasCla(), ant = js[js.indexOf(n) - 1], yo = sesion.user.id, fin = tablaPos("tot", n), nueva = ant == null;   // nueva: primera jornada, no hay clasificación anterior
+  const antes = nueva ? new Map() : new Map(tablaPos("tot", ant).map(u => [u.id, u])); if (fin.length < 2 || !fin.some(u => u.id === yo)) return;
+  const H = fin.length > 8 ? 57 : 62, filas = fin.map(u => { const a = antes.get(u.id), num = h("b", {}, ""), pos = h("span", { class: "fr-pos" }, "");
+    return { id: u.id, nombre: u.nombre, de: a ? a.tot : 0, a: u.tot, pf: u.pos, pi: a ? a.pos : u.pos, num, pos,
+      el: h("div", { class: "es-fila" + (u.id === yo ? " me" : "") }, pos, avaP("fr-av", u.id, u.nombre), h("span", { class: "es-nm" }, u.id === yo ? "Tú" : u.nombre), u.tot - (a ? a.tot : 0) ? h("em", {}, (u.tot > (a ? a.tot : 0) ? "+" : "") + pn(fP(u.tot - (a ? a.tot : 0)))) : null, num) }; });
+  if (nueva) [...filas].sort((x, y) => x.nombre.localeCompare(y.nombre, "es")).forEach((f, i) => { f.pi = i + 1; });
+  const mia = filas.find(f => f.id === yo), sube = nueva ? 0 : mia.pi - mia.pf, primero = mia.pf === 1 && mia.a > 0, L = filas.length;
+  const cor = h("i", { class: "es-cor", "aria-hidden": "true" }); cor.innerHTML = CORONA;
+  const pista = h("div", { class: "es-pista", style: "--fh:" + (H - 9) + "px;height:" + (L * H + 14) + "px" }, ...filas.map(f => f.el), cor), caja = h("div", { class: "es-caja" }, pista);
+  const voz = h("div", { class: "es-voz", role: "status" }), pie = h("div", { class: "es-pie" }), tit = h("h2", {}, "Así queda tras la " + wDe(n));
+  const vel = h("div", { class: "fj-vel es-vel", role: "dialog", "aria-modal": "true", "aria-label": "Clasificación tras la " + wDe(n) }, tit, caja, voz, pie);
+  let hecho = false, listo = false, t0 = null, sitio = mia.pi, ult = 0; const DUR = 1700 + Math.min(1600, L * 160), ESP = 750;
+  const tecla = e => { if (e.key === "Escape") listo ? cerrar() : (t0 = -1e9); }, previo = document.activeElement;
+  const cerrar = () => { hecho = true; document.removeEventListener("keydown", tecla); vel.remove(); if (previo && previo.focus && previo.isConnected) previo.focus({ preventScroll: true }); };
+  filas.forEach(f => { f.y = (f.pi - 1) * H; });
+  const camara = y => { const alto = caja.clientHeight, max = Math.max(0, L * H + 14 - alto); return Math.max(0, Math.min(max, y + H / 2 - alto / 2)); };
+  let cam = null, corY = 0;
+  const acaba = () => {
+    listo = true; const adelantados = nueva ? [] : filas.filter(f => f.id !== yo && f.pi < mia.pi && f.pf > mia.pf).map(f => f.nombre);
+    const frase = nueva ? "Eres " + mia.pf + ".º en la primera clasificación" : sube > 0 ? "¡Subes " + sube + (sube === 1 ? " puesto!" : " puestos!") : sube < 0 ? "Bajas " + -sube + (sube === -1 ? " puesto" : " puestos") : primero ? "¡Sigues en cabeza!" : "Te mantienes " + mia.pf + ".º";
+    const sub = sube < 0 ? "A recuperarlo en la próxima jornada" : adelantados.length ? "Adelantas a " + (adelantados.length > 3 ? adelantados.slice(0, 2).join(", ") + " y " + (adelantados.length - 2) + " más" : adelantados.length > 1 ? adelantados.slice(0, -1).join(", ") + " y " + adelantados[adelantados.length - 1] : adelantados[0]) : null;
+    if (primero && (nueva || sube > 0)) { voz.replaceChildren(h("strong", {}, "¡Eres el primero!"), h("span", {}, sub || "La corona es tuya")); vel.append(confeti()); mia.el.classList.add("rey"); cor.animate([{ transform: "translate(0," + (corY - 260) + "px) rotate(-40deg) scale(2.2)" }, { transform: "translate(0," + corY + "px) rotate(0) scale(1)" }], { duration: 620, easing: "cubic-bezier(.4,0,.7,1.4)" }); }
+    else voz.replaceChildren(...[h("strong", { class: sube < 0 ? "baja" : "" }, frase), sub ? h("span", {}, sub) : null].filter(Boolean));
+    suena(primero && (nueva || sube > 0) ? "victoria" : sube > 0 ? "fichado" : "tablas"); if (sube > 0 && navigator.vibrate) try { navigator.vibrate([30, 40, 60]); } catch (e) {}
+    const b = h("button", { type: "button", class: "btn primary", onclick: cerrar }, "Ver el Ranking"); pie.replaceChildren(b); b.focus({ preventScroll: true });
+  };
+  const paso = q => {
+    if (hecho || !vel.isConnected) return; if (t0 == null) t0 = q;
+    const dt = Math.min(50, q - (ult || q)); ult = q;
+    const k = Math.max(0, Math.min(1, (q - t0 - ESP) / DUR)), e = k * k * (3 - 2 * k);
+    filas.forEach(f => { f.v = f.de + (f.a - f.de) * e; });
+    const orden = [...filas].sort((x, y) => k >= 1 ? x.pf - y.pf : y.v - x.v || x.pi - y.pi), s = k >= 1 && t0 < -1e8 ? 1 : 1 - Math.pow(.0009, dt / 1000 * 1.5);
+    let quieto = true;
+    orden.forEach((f, i) => { const m = i * H; f.y += (m - f.y) * s; if (Math.abs(m - f.y) > .6) quieto = false; else f.y = m; f.el.style.transform = "translateY(" + f.y.toFixed(1) + "px)";
+      const pt = String(i + 1); if (f.pos.textContent !== pt) f.pos.textContent = pt; const nt = pn(k >= 1 ? fP(f.a) : Math.round(f.v)); if (f.num.textContent !== nt) f.num.textContent = nt;
+      if (f === mia) { if (i + 1 < sitio && k > 0) { suena("punto"); f.el.classList.remove("salta"); void f.el.offsetWidth; f.el.classList.add("salta"); } sitio = i + 1; } });
+    const hay = orden[0].v > 0; cor.style.opacity = hay ? 1 : 0; corY += (orden[0].y - corY) * s; cor.style.transform = "translate(0," + corY.toFixed(1) + "px)";
+    const c = camara(mia.y); cam = cam == null ? c : cam + (c - cam) * s; pista.style.transform = "translateY(" + (-cam).toFixed(1) + "px)";
+    if (k >= 1 && quieto && !listo) acaba();
+    if (!listo) requestAnimationFrame(paso);
+  };
+  vel.onclick = e => { if (!listo && t0 != null) t0 = -1e9; };
+  document.body.append(vel); vel.tabIndex = -1; vel.focus({ preventScroll: true }); document.addEventListener("keydown", tecla); requestAnimationFrame(paso);
+}
 const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la jornada anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la jornada anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
 const ACT_ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield" };
 /* Frase de un movimiento de la sala (la usan la actividad del Ranking y el resumen semanal). */
@@ -3992,7 +4052,9 @@ function vistaCla() {
   const lista = h("div", { class: "tabla-cla" }, visibles.map(fila));
   if (miIdx >= 3 + claVis) lista.append(h("div", { class: "tu-pos" }, "Tu posición"), fila(rows[miIdx]));
   const mas = claVis < resto.length ? h("button", { class: "btn small mas-cla", type: "button", onclick: () => { claVis += 10; render(); } }, "Mostrar más (" + (resto.length - claVis) + ")") : null;
-  return h("div", { class: "rk-wrap" }, cab, nvRk, btnRes, seg, semNav, podio, lista, mas, seccionActividad(),
+  const uT = !clasico && claSel === "tot" && !perfil.es_admin ? ultTerminada() : null;
+  const verEsc = uT != null && rows.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches ? h("button", { type: "button", class: "btn small mas-cla", onclick: () => escenaEscalada(uT) }, "Ver los adelantamientos de la " + wDe(uT)) : null;
+  return h("div", { class: "rk-wrap" }, cab, nvRk, btnRes, seg, semNav, podio, lista, mas, verEsc, seccionActividad(),
     h("p", { class: "rk-nota" }, "Toca un presidente para ver su alineación en las jornadas ya cerradas. Si hay empate a puntos, manda el patrimonio: dinero más valor de la plantilla." + (claSel === "tot" ? " Las flechas comparan con la clasificación anterior a la última jornada." : "")));
 }
 /* ---------- Próximos partidos: qué se juega cada semana y qué jugadores tuyos tienen partido ---------- */
@@ -4315,7 +4377,8 @@ async function irA(v) {
   if (v === "cal") camIr = true;
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0); entraVista(dir);
-  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad()]); await cargarOcupados(); if (vista === v) render(); }
+  if (v === "cla" && Object.keys(patri).length) comprobarEscalada();   // con lo ya cargado, para no enseñar antes el resultado
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad()]); await cargarOcupados(); if (vista === v) { render(); if (v === "cla") comprobarEscalada(); } }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
