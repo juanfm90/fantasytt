@@ -573,6 +573,9 @@ span.reac-chip{cursor:default}
 .libre{display:grid;place-content:center;gap:2px;text-align:center;min-height:217px;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:16px;color:var(--muted);padding:10px}
 .libre strong{font:800 .85rem var(--font);color:var(--fg)}.libre small{font:500 .72rem var(--font)}
 .libre.mini{min-height:153px}
+.hueco-c{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}.hueco-c>*{grid-area:1/1;min-width:0}.hueco-c>.libre{min-height:0;height:100%}
+.sup-box>.hueco-c{max-width:230px;margin:0 auto;width:100%}
+.molde{visibility:hidden;pointer-events:none}
 button.libre{font:inherit;width:100%;cursor:pointer;background:none;color:var(--muted)}
 button.libre:hover,button.libre:focus-visible{border-color:var(--accent);color:var(--fg)}
 button.libre:disabled{opacity:.5;cursor:default}
@@ -1130,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=7">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=8">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2902,7 +2905,13 @@ function vistaAli() {
     cerrarHoja = abrirHoja(suplente ? "Elegir suplente" : sx === "F" ? "Elegir jugadora titular" : "Elegir jugador titular",
       h("div", { class: "hoja-tit" }, h("b", {}, suplente ? "Suplente " + (sx === "F" ? "femenina" : "masculino") : sx === "F" ? "Titular femenina" : "Titular masculino"), h("small", {}, "Elige del banquillo")), its);
   };
-  const libre = (sx, suplente) => cierr
+  /* El hueco mide lo mismo que una carta: lleva debajo una invisible, para que las dos columnas queden siempre a la misma altura. */
+  const libre = (sx, suplente) => {
+    const id = plant[0] || (D.jugadores[0] || {}).id, molde = id ? carta(id, { mini: !!suplente, cap: suplente ? null : h("div", { class: "capfoot vacio" }) }) : null;
+    if (molde) { molde.classList.remove("estrella", "enracha"); molde.classList.add("molde"); molde.removeAttribute("data-pid"); molde.setAttribute("aria-hidden", "true"); molde.querySelectorAll("[tabindex]").forEach(e => e.removeAttribute("tabindex")); }
+    return h("div", { class: "hueco-c" }, molde, libreBt(sx, suplente));
+  };
+  const libreBt = (sx, suplente) => cierr
     ? h("div", { class: "libre" + (suplente ? " mini" : "") }, h("strong", {}, suplente ? "Suplente libre" : sx === "F" ? "Jugadora libre" : "Jugador libre"))
     : h("button", { type: "button", class: "libre act" + (suplente ? " mini" : ""), disabled: busy, onclick: () => elegirHueco(sx, suplente) },
       h("span", { class: "mas" }, "+"), h("strong", {}, suplente ? "Añadir suplente" : sx === "F" ? "Añadir jugadora" : "Añadir jugador"), h("small", {}, "Elige de tu banquillo"));
