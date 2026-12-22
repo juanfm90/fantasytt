@@ -322,3 +322,10 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 @media (min-width:700px){.head-ali .entr.conpab{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);column-gap:20px;align-content:start;padding-top:16px}.conpab>*{grid-column:2}
  .pb-w{grid-column:1;grid-row:1/span 6;align-self:start;margin:0 0 14px}.pb{border:3px solid var(--tinta);border-radius:16px}.conpab .quien{align-items:center}.conpab .quien .fr-av.conesc{width:64px;height:66px}}
 @media (prefers-reduced-motion:reduce){.pb-svg *{animation:none!important}.pb-bola-y{display:none}}
+/* Pabellón: cuatro lugares */
+.pb-cartel i,.pb-est{margin-left:6px;font-style:normal;font-family:var(--font);font-size:.8em;letter-spacing:.02em}.pb-est{color:#ffd23c}
+.pb-cartel.n1{background:linear-gradient(#a08a72,#6d5a47)}.pb-cartel.n2{background:linear-gradient(#5fd06a,#24933c)}.pb-cartel.n3{background:linear-gradient(#4aa0ff,#1c5fc0)}.pb-cartel.n4{background:linear-gradient(#ffe06a,#f08a08)}
+.pb-nube{animation:pbNube 16s ease-in-out infinite alternate}@keyframes pbNube{to{transform:translateX(34px)}}
+.pb-fuego{animation:pbFuego 3.2s ease-out infinite}@keyframes pbFuego{0%{transform:scale(.1);opacity:0}12%{opacity:1}55%{transform:scale(1);opacity:1}85%,100%{transform:scale(1.15);opacity:0}}
+.pb-haz{transform-box:fill-box;transform-origin:50% 100%;animation:pbFoco 5s ease-in-out infinite alternate}.pb-haz.f1{animation-delay:-2.5s}
+.n2 .pb-fila{animation-duration:.6s}
