@@ -180,8 +180,9 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .carta.estrella:not(.fichada),.tile.estrella{--tx:#fff;--ln:rgba(255,255,255,.55);--lab:#f3dcff;--soft:rgba(255,255,255,.2);--band:#ffc62e;
  --bgx:repeating-linear-gradient(115deg,rgba(255,255,255,.13) 0 2px,transparent 2px 9px),radial-gradient(120% 60% at 15% 0,rgba(255,190,255,.75),transparent 55%),linear-gradient(160deg,#a43bff,#6a1fd6 48%,#1c6fe8)}
 .carta.estrella:not(.fichada){box-shadow:0 0 0 3px #ffd23c,0 0 0 5.5px var(--tinta),0 0 20px 5px rgba(255,205,70,.55),0 9px 0 rgba(0,20,15,.45);margin:5px 3px 8px;width:auto}
-.carta.estrella:not(.fichada)::after{background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.15) 43%,rgba(255,255,255,.75) 50%,rgba(160,240,255,.35) 54%,transparent 62%) 130% 0/260% 100% no-repeat;animation:brilloEst 4.5s ease-in-out infinite}
-@keyframes brilloEst{0%,45%{background-position:130% 0}85%,100%{background-position:-60% 0}}
+.carta.estrella:not(.fichada)::after{background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.15) 43%,rgba(255,255,255,.75) 50%,rgba(160,240,255,.35) 54%,transparent 62%) 130% 0/260% 100% no-repeat;animation:brilloEst 12s ease-in-out -7s infinite}
+.carta.estrella:nth-child(3n+2)::after{animation-delay:-3.5s}.carta.estrella:nth-child(3n)::after{animation-delay:-9s}
+@keyframes brilloEst{0%,82%{background-position:130% 0}98%,100%{background-position:-60% 0}}   /* 2 s de destello cada 12 s */
 .carta.estrella .val{color:#ffe25a}
 .carta.estrella .prox .no{color:#fff;opacity:.7}
 .tile.estrella{box-shadow:0 0 0 2px #ffd23c,inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,0,0,.2)}.tile.estrella b{color:#ffe25a}
