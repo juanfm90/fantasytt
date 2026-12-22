@@ -1,214 +1,214 @@
 # Balance previo (J0) leído de fftt.com/pro/<div>/statistiques el 21-12-2026
-# NOMBRE|equipo|puesto francés|ganados|perdidos
+# NOMBRE|equipo|puesto francés|ganados|perdidos|forma (G/P en orden de fecha)
 [proam]
-SIDORENKO Vladimir|hennebont|13|9|0
-DE NODREST Leo|bruille|74|7|2
-ALAMIYAN Noshad|thorigne|22|7|2
-GAUZY Simon|hennebont|4|5|0
-PORET Thibault|rouen|8|6|3
-ROBINOT Alexandre|rouen|34|5|2
-BOURRASSAUD Florian|roanne|33|4|1
-CHEN Yuanyu|hennebont|9|3|0
-PICARD Vincent|thorigne|53|7|5
-COTON Flavien|bruille|5|6|4
-RANEFUR Elias|roanne|27|6|4
-FRUCHART Benjamin|romagne|81|6|4
-JEAN Gregoire|nimes|75|5|3
-XU Haidong|roanne|40|4|2
-LEBRUN Felix|nimes|1|2|0
-SEYFRIED Joe|angers|18|6|5
-MLADENOVIC Luka|bruille|38|3|2
-KURMANGALIYEV Alan|hennebont|50|2|1
-DOTI ARADO Felipe Ideki|nimes|280|1|0
-LEBRUN Alexis|nimes|2|1|0
-MAJOROS Bence|chartres|36|6|6
-DESCHAMPS Hugo|stdenis|95|6|6
-HACHARD Antoine|nimes|28|5|5
-DESAI Harmeet|stdenis|60|3|3
-PILARD Nathan|rouen|118|2|2
-WANG Xin|hennebont|201|1|1
-REMBERT Bastien|angers|44|4|5
-KOURAICHI Alexis|thorigne|58|4|5
-DORR Esteban|rouen|29|4|5
-WANG Yang|roanne|35|3|4
-LIU Jialiang|bruille|39|2|3
-LAMBIET Florent|bruille|41|2|3
-LANDREAU Antonin|romagne|244|1|2
-COVA Laurent|nimes|139|0|1
-KULCZYCKI Samuel|angers|60|0|1
-BAHUAUD Jerome|roanne|243|0|1
-ALAMIAN Nima|romagne|40|4|6
-BARDET Lilian|angers|15|4|6
-SZANTOSI David|chartres|110|3|5
-THAKKAR Manav Vikash|nimes|12|1|3
-KATSMAN Lev|hennebont|30|2|5
-BETELU Remi|nimes|69|2|6
-OYEBODE John|chartres|71|1|5
-NOIRAULT Antoine|chartres|132|1|5
-FLORE Tristan|stdenis|59|1|5
-DE SAINTILAN Mathieu|stdenis|103|1|7
-LAINE-CAMPINO Clement|romagne|137|1|7
-BAILLIET Thibault|thorigne|204|0|6
-AKKUZU Can|angers|24|0|0
+SIDORENKO Vladimir|hennebont|13|9|0|GGGGGGGGG
+DE NODREST Leo|bruille|74|7|2|PGGGGGGPG
+ALAMIYAN Noshad|thorigne|22|7|2|GPGGGGGGP
+GAUZY Simon|hennebont|4|5|0|GGGGG
+PORET Thibault|rouen|8|6|3|GGGGGPPGP
+ROBINOT Alexandre|rouen|34|5|2|GGGGGPP
+BOURRASSAUD Florian|roanne|33|4|1|GGGGP
+CHEN Yuanyu|hennebont|9|3|0|GGG
+PICARD Vincent|thorigne|53|7|5|PGGPGPGPPGGG
+COTON Flavien|bruille|5|6|4|GGGPPPGPGG
+RANEFUR Elias|roanne|27|6|4|GGPGPGPGGP
+FRUCHART Benjamin|romagne|81|6|4|GPPGGGPGPG
+JEAN Gregoire|nimes|75|5|3|PGGGPPGG
+XU Haidong|roanne|40|4|2|GPGGGP
+LEBRUN Felix|nimes|1|2|0|GG
+SEYFRIED Joe|angers|18|6|5|PGPPGGGPGPG
+MLADENOVIC Luka|bruille|38|3|2|GGPGP
+KURMANGALIYEV Alan|hennebont|50|2|1|PGG
+DOTI ARADO Felipe Ideki|nimes|280|1|0|G
+LEBRUN Alexis|nimes|2|1|0|G
+MAJOROS Bence|chartres|36|6|6|PPGPGPGPGGPG
+DESCHAMPS Hugo|stdenis|95|6|6|PPGGPPGGGGPP
+HACHARD Antoine|nimes|28|5|5|GPPGPPGGPG
+DESAI Harmeet|stdenis|60|3|3|GGPGPP
+PILARD Nathan|rouen|118|2|2|PGGP
+WANG Xin|hennebont|201|1|1|GP
+REMBERT Bastien|angers|44|4|5|GPPPGGGPP
+KOURAICHI Alexis|thorigne|58|4|5|PGPGGPPPG
+DORR Esteban|rouen|29|4|5|GGPGPGPPP
+WANG Yang|roanne|35|3|4|GGGPPPP
+LIU Jialiang|bruille|39|2|3|PGGPP
+LAMBIET Florent|bruille|41|2|3|GPPGP
+LANDREAU Antonin|romagne|244|1|2|PPG
+COVA Laurent|nimes|139|0|1|P
+KULCZYCKI Samuel|angers|60|0|1|P
+BAHUAUD Jerome|roanne|243|0|1|P
+ALAMIAN Nima|romagne|40|4|6|GPGGPPPPPG
+BARDET Lilian|angers|15|4|6|PGPPPPGPGG
+SZANTOSI David|chartres|110|3|5|PGPPPPGG
+THAKKAR Manav Vikash|nimes|12|1|3|GPPP
+KATSMAN Lev|hennebont|30|2|5|PPGPPPG
+BETELU Remi|nimes|69|2|6|GPPPPGPP
+OYEBODE John|chartres|71|1|5|PPGPPP
+NOIRAULT Antoine|chartres|132|1|5|PPPPPG
+FLORE Tristan|stdenis|59|1|5|PPGPPP
+DE SAINTILAN Mathieu|stdenis|103|1|7|PPPPPGPP
+LAINE-CAMPINO Clement|romagne|137|1|7|PPPPPPPG
+BAILLIET Thibault|thorigne|204|0|6|PPPPPP
+AKKUZU Can|angers|24|0|0|
 [proad]
-KANEYOSHI Yuka|lemans|11|11|1
-PAVADE Prithika|stdenis|5|7|0
-LUTZ Charlotte|metz|18|7|2
-YUAN Jianan|poitiers|3|8|4
-BERGAND Filippa|quevilly|34|6|2
-XU Yi|quevilly|35|4|0
-DE NUTTE Sarah|metz|38|4|0
-SHAO Jieni|etival|12|5|2
-DE STOPPELEIRE Clea|joue|58|5|2
-OJIO Yuna|lille|30|5|2
-GODA Hana|metz|1|4|1
-LIU Yangzi|etival|4|5|3
-WU Jiaduo|poitiers|14|5|3
-ZHANG Mo|stquentin|15|4|2
-LI Jie|stdenis|10|3|1
-AVEZOU Agathe|stdenis|81|3|1
-KOTECHA Taneesha Sanjay|joue|60|3|1
-LIU Hsing Yin|stdenis|30|2|0
-HURSEY Anna|nimes|6|5|4
-KALLBERG Christina|etival|21|5|4
-ZARIF Audrey|quimper|42|5|4
-LI He|joue|20|5|4
-MIKHAILOVA Polina|stquentin|17|3|2
-MORET Rachel|nimes|47|1|0
-GHOSH Swastika|quimper|45|1|0
-COK Isa|quimper|25|4|4
-PICCOLIN Giorgia|nimes|29|2|2
-LUTZ Camille|stquentin|23|2|2
-MIGOT Marie|quimper|41|1|1
-LUPULESKU Izabela|metz|40|1|1
-ZHANG Sophia|quevilly|69|3|4
-HAPONOVA Hanna|lille|40|2|3
-ARAPOVIC Hana|stdenis|24|2|3
-DANILOVA Vasilisa|stquentin|60|1|2
-FETIUKHINA Margarita|stquentin|55|0|1
-ROCHUT Albane|lemans|100|0|1
-GASNIER Laura|stpierre|60|0|1
-KAPLUN Yeva|poitiers|245|0|1
-LE LANNIC Agnes|stquentin|67|0|1
-GUISNEL Oceane|stpierre|33|3|5
-TAKAHASHI Bruna|nimes|2|2|4
-BOCQUET Lou-Anne|joue|117|1|3
-RAKOVAC Lea|metz|35|0|2
-CAREY Charlotte|poitiers|55|0|2
-MOBAREK Lucie|lille|93|0|2
-GOLAB Jeanne|joue|201|0|2
-HACHARD Valeria|lille|80|0|2
-NODIN Alexia|lemans|56|3|6
-PICARD Claire|poitiers|53|1|4
-HOCHART Leana|nimes|32|1|4
-LABOSOVA Ema|quimper|57|1|4
-ZENG Jian|stpierre|6|0|3
-IACOB Camelia|etival|52|0|3
-LOEUILLETTE Stephanie|stpierre|50|0|3
-GUO ZHENG Nina|stpierre|35|2|6
-SAMSON Li|lemans|44|1|5
-MADARASZ Dora|stquentin|50|1|5
-HELLE Tanja|lille|97|0|4
-EKHOLM Matilda|lille|30|0|4
-SALPIN Anais|quevilly|45|1|6
+KANEYOSHI Yuka|lemans|11|11|1|GGGPGGGGGGGG
+PAVADE Prithika|stdenis|5|7|0|GGGGGGG
+LUTZ Charlotte|metz|18|7|2|GGGGPGPGG
+YUAN Jianan|poitiers|3|8|4|PGGGGGGPPGGP
+BERGAND Filippa|quevilly|34|6|2|GGGGPGGP
+XU Yi|quevilly|35|4|0|GGGG
+DE NUTTE Sarah|metz|38|4|0|GGGG
+SHAO Jieni|etival|12|5|2|GGPGGPG
+DE STOPPELEIRE Clea|joue|58|5|2|GPGPGGG
+OJIO Yuna|lille|30|5|2|GPGGGGP
+GODA Hana|metz|1|4|1|GGGPG
+LIU Yangzi|etival|4|5|3|GGGPGPPG
+WU Jiaduo|poitiers|14|5|3|GPGPGPGG
+ZHANG Mo|stquentin|15|4|2|GGPGGP
+LI Jie|stdenis|10|3|1|GPGG
+AVEZOU Agathe|stdenis|81|3|1|GPGG
+KOTECHA Taneesha Sanjay|joue|60|3|1|GGPG
+LIU Hsing Yin|stdenis|30|2|0|GG
+HURSEY Anna|nimes|6|5|4|GGGGPPPPG
+KALLBERG Christina|etival|21|5|4|PGGGPGPPG
+ZARIF Audrey|quimper|42|5|4|PPGGGPGPG
+LI He|joue|20|5|4|GPGPPGGGP
+MIKHAILOVA Polina|stquentin|17|3|2|GGGPP
+MORET Rachel|nimes|47|1|0|G
+GHOSH Swastika|quimper|45|1|0|G
+COK Isa|quimper|25|4|4|PGGPPGPG
+PICCOLIN Giorgia|nimes|29|2|2|PGPG
+LUTZ Camille|stquentin|23|2|2|PGGP
+MIGOT Marie|quimper|41|1|1|PG
+LUPULESKU Izabela|metz|40|1|1|GP
+ZHANG Sophia|quevilly|69|3|4|GPGPGPP
+HAPONOVA Hanna|lille|40|2|3|PGPPG
+ARAPOVIC Hana|stdenis|24|2|3|PPPGG
+DANILOVA Vasilisa|stquentin|60|1|2|PPG
+FETIUKHINA Margarita|stquentin|55|0|1|P
+ROCHUT Albane|lemans|100|0|1|P
+GASNIER Laura|stpierre|60|0|1|P
+KAPLUN Yeva|poitiers|245|0|1|P
+LE LANNIC Agnes|stquentin|67|0|1|P
+GUISNEL Oceane|stpierre|33|3|5|PGPGPPPG
+TAKAHASHI Bruna|nimes|2|2|4|PPGPGP
+BOCQUET Lou-Anne|joue|117|1|3|PGPP
+RAKOVAC Lea|metz|35|0|2|PP
+CAREY Charlotte|poitiers|55|0|2|PP
+MOBAREK Lucie|lille|93|0|2|PP
+GOLAB Jeanne|joue|201|0|2|PP
+HACHARD Valeria|lille|80|0|2|PP
+NODIN Alexia|lemans|56|3|6|GPPPGPPPG
+PICARD Claire|poitiers|53|1|4|PPPGP
+HOCHART Leana|nimes|32|1|4|PPPPG
+LABOSOVA Ema|quimper|57|1|4|GPPPP
+ZENG Jian|stpierre|6|0|3|PPP
+IACOB Camelia|etival|52|0|3|PPP
+LOEUILLETTE Stephanie|stpierre|50|0|3|PPP
+GUO ZHENG Nina|stpierre|35|2|6|PGPGPPPP
+SAMSON Li|lemans|44|1|5|PPGPPP
+MADARASZ Dora|stquentin|50|1|5|PGPPPP
+HELLE Tanja|lille|97|0|4|PPPP
+EKHOLM Matilda|lille|30|0|4|PPPP
+SALPIN Anais|quevilly|45|1|6|PPPPGPP
 [probm]
-PUCAR Tomislav|lehavre|10|8|0
-CHO Seungmin|amiens|40|6|1
-ABDELAZIZ Youssef|nantes|60|5|0
-LUM Nicholas|compiegne|15|6|2
-LANDRIEU Andrea|caen|45|5|1
-ZHOU Kai|pontoise|32|6|3
-OUAICHE Stephane|caen|37|5|2
-TAE HYUN Kim|lehavre|68|4|1
-ARUNA Quadri|amiens|16|4|1
-CAVAILLE Jules|pontoise|100|4|1
-BRODD Viktor|lehavre|86|3|0
-BOBOCICA Mihai Razvan|pontoise|60|5|3
-ZHENG Junge|miramas|123|5|3
-GIONIS Panagiotis|nantes|43|3|1
-SALIFOU Abdel Kader|compiegne|108|3|1
-ANTOINE MICHARD Maxime|frejus|77|6|5
-BOULOUSSA Mehdi|courbevoie|62|6|5
-BRARD Romain|lille|52|5|4
-HODAEI Seyed Amir Hossein|lille|66|4|3
-GACINA Andrej|lille|25|3|2
-RAKOTOARIMANANA Fabio|lille|131|1|0
-LAROCHE Thomas|pontoise|170|1|0
-SGOUROPOULOS Ioannis|boulogne|71|5|5
-PINTO Daniele|compiegne|85|3|3
-ABUSEV Artur|courbevoie|55|3|3
-MONTEIRO Joao Pedro|amiens|47|3|3
-DOYEN Antoine|frejus|105|3|3
-DORCESCU Denis|amiens|106|2|2
-CHOJNOWSKI Patryk|compiegne|120|2|2
-GILLES Sohan|caen|73|2|2
-SIPOS Rares|lille|65|1|1
-NAUMI Alex|lehavre|130|1|1
-PISTEJ Lubomir|pontoise|55|1|1
-LORENZO Santiago|amiens|92|1|1
-MOURIER Flavio|pontoise|121|1|1
-SAREEN Aditya|miramas|110|1|1
-KAYAMA Yu|caen|51|3|4
-VOSTES Yannick|courbevoie|84|3|4
-MATI Taiwo|lehavre|162|1|2
-LE BRETON Thomas|nantes|164|0|1
-BELLA Maheidine|proville|147|3|5
-GAUZY Paul|boulogne|79|3|5
-FRANCO MEDINA Carlos|miramas|148|2|4
-BESNIER Celian|frejus|127|1|3
-SHAMS Navid|boulogne|50|1|3
-STAMATOUROS Georgios|nantes|89|1|3
-ALCAYDE Guillaume|frejus|109|0|2
-SILVA Andre|nantes|128|0|2
-GÜNDÜZ Ibrahim|nantes||0|2
-NARESH Nandan|frejus|125|0|3
-VITEL Noah|courbevoie|179|0|3
-COTON Adrien|proville|212|0|3
-TORIOLA Segun|nantes|156|0|3
-CLOSSET Tom|lehavre|151|0|3
-REUSEAU Louis|boulogne|222|0|3
-MATTENET Adrien|compiegne|87|1|5
-CHAPERON Dylan|miramas|124|2|7
-GOLAB Mathias|proville|136|0|5
-MASSART Alessi|proville|155|0|5
+PUCAR Tomislav|lehavre|10|8|0|GGGGGGGG
+CHO Seungmin|amiens|40|6|1|PGGGGGG
+ABDELAZIZ Youssef|nantes|60|5|0|GGGGG
+LUM Nicholas|compiegne|15|6|2|GPGGGPGG
+LANDRIEU Andrea|caen|45|5|1|GGPGGG
+ZHOU Kai|pontoise|32|6|3|GGPGGGPGP
+OUAICHE Stephane|caen|37|5|2|GGGGGPP
+TAE HYUN Kim|lehavre|68|4|1|GGGGP
+ARUNA Quadri|amiens|16|4|1|GGGGP
+CAVAILLE Jules|pontoise|100|4|1|PGGGG
+BRODD Viktor|lehavre|86|3|0|GGG
+BOBOCICA Mihai Razvan|pontoise|60|5|3|PGPGPGGG
+ZHENG Junge|miramas|123|5|3|PGGGGPGP
+GIONIS Panagiotis|nantes|43|3|1|GGGP
+SALIFOU Abdel Kader|compiegne|108|3|1|PGGG
+ANTOINE MICHARD Maxime|frejus|77|6|5|GPPPGGPGPGG
+BOULOUSSA Mehdi|courbevoie|62|6|5|PGGPGPGGGPP
+BRARD Romain|lille|52|5|4|PGPPPGGGG
+HODAEI Seyed Amir Hossein|lille|66|4|3|PPPGGGG
+GACINA Andrej|lille|25|3|2|GGGPP
+RAKOTOARIMANANA Fabio|lille|131|1|0|G
+LAROCHE Thomas|pontoise|170|1|0|G
+SGOUROPOULOS Ioannis|boulogne|71|5|5|GGGGPPPGPP
+PINTO Daniele|compiegne|85|3|3|PPGPGG
+ABUSEV Artur|courbevoie|55|3|3|PGPPGG
+MONTEIRO Joao Pedro|amiens|47|3|3|GGPGPP
+DOYEN Antoine|frejus|105|3|3|GGPGPP
+DORCESCU Denis|amiens|106|2|2|PPGG
+CHOJNOWSKI Patryk|compiegne|120|2|2|GPPG
+GILLES Sohan|caen|73|2|2|GGPP
+SIPOS Rares|lille|65|1|1|PG
+NAUMI Alex|lehavre|130|1|1|PG
+PISTEJ Lubomir|pontoise|55|1|1|GP
+LORENZO Santiago|amiens|92|1|1|GP
+MOURIER Flavio|pontoise|121|1|1|GP
+SAREEN Aditya|miramas|110|1|1|GP
+KAYAMA Yu|caen|51|3|4|GGPPPPG
+VOSTES Yannick|courbevoie|84|3|4|GPPPPGG
+MATI Taiwo|lehavre|162|1|2|GPP
+LE BRETON Thomas|nantes|164|0|1|P
+BELLA Maheidine|proville|147|3|5|GPGPPGPP
+GAUZY Paul|boulogne|79|3|5|PPGPPGGP
+FRANCO MEDINA Carlos|miramas|148|2|4|PPPGPG
+BESNIER Celian|frejus|127|1|3|GPPP
+SHAMS Navid|boulogne|50|1|3|PPPG
+STAMATOUROS Georgios|nantes|89|1|3|PPPG
+ALCAYDE Guillaume|frejus|109|0|2|PP
+SILVA Andre|nantes|128|0|2|PP
+GÜNDÜZ Ibrahim|nantes||0|2|PP
+NARESH Nandan|frejus|125|0|3|PPP
+VITEL Noah|courbevoie|179|0|3|PPP
+COTON Adrien|proville|212|0|3|PPP
+TORIOLA Segun|nantes|156|0|3|PPP
+CLOSSET Tom|lehavre|151|0|3|PPP
+REUSEAU Louis|boulogne|222|0|3|PPP
+MATTENET Adrien|compiegne|87|1|5|PPPPPG
+CHAPERON Dylan|miramas|124|2|7|PPPGPPPPG
+GOLAB Mathias|proville|136|0|5|PPPPP
+MASSART Alessi|proville|155|0|5|PPPPP
 [probd]
-VIVARELLI Debora|courbevoie|46|7|0
-ISTRATE Roxana|issy|37|5|0
-TOFANT Ana|leers|69|7|3
-VIGNJEVIC Dragana|schiltigheim|61|7|3
-HUYNH Jade|issy|68|5|1
-HARTBRICH Leonie|issy|80|4|1
-PUJOL Elise|issy|78|3|1
-TIMINA Yana|argentan|85|3|1
-BANU Nikhat|argentan|99|2|0
-ZHU Alexandra|paris13|94|4|3
-LAM Eva|leers|126|3|2
-WEGRZYN Anna|issy|37|3|2
-KOLISH Anastasiia|schiltigheim|71|3|2
-RAD Elvira|schiltigheim|64|2|1
-GAUTHIER Lucie|stpierre2|62|6|6
-LI Xue|argentan|49|5|5
-FORT Nolwenn|stpierre2|66|5|5
-LOTH Manon|courbevoie|128|3|3
-TAKAHASHI Giulia|schiltigheim|48|2|2
-GUERIN Jade|lemans2|130|2|2
-WATANABE Laura|leers|112|1|1
-CHEVALLIER Clemence|paris13|75|5|6
-ARLIA Nicole|leers|70|3|4
-ROBBES Jeanne|stpierre2|95|3|4
-MINNI Lea|schiltigheim|108|2|3
-BERZOSA Maria|argentan|70|2|3
-AUBERT Marion|courbevoie|103|1|2
-FRETE Lou|leers|193|0|1
-BURGOS Brianna|courbevoie|71|0|1
-VANDENBULCKE Lilly|leers||0|1
-BAASAN Nomin|paris13|107|0|1
-KWIATEK Natacha|issy|218|0|1
-LARDINOIS Candice|leers|209|0|1
-MOSTAFAVI Leili|courbevoie|76|3|5
-BERRADA Dina|lemans2|125|2|4
-DUCHET Lulie|courbevoie|217|0|2
-NIVELLE Elodie|lemans2|84|3|6
-CRISTOBAL Ainhoa|paris13|111|2|5
-CLAVIER Claire|lemans2|101|2|7
-ZHAO Lisa|argentan|134|0|8
+VIVARELLI Debora|courbevoie|46|7|0|GGGGGGG
+ISTRATE Roxana|issy|37|5|0|GGGGG
+TOFANT Ana|leers|69|7|3|PGGGGGPGPG
+VIGNJEVIC Dragana|schiltigheim|61|7|3|GPGPGGGPGG
+HUYNH Jade|issy|68|5|1|GGGGGP
+HARTBRICH Leonie|issy|80|4|1|GPGGG
+PUJOL Elise|issy|78|3|1|GGGP
+TIMINA Yana|argentan|85|3|1|GGPG
+BANU Nikhat|argentan|99|2|0|GG
+ZHU Alexandra|paris13|94|4|3|GPPPGGG
+LAM Eva|leers|126|3|2|PGGPG
+WEGRZYN Anna|issy|37|3|2|GGPPG
+KOLISH Anastasiia|schiltigheim|71|3|2|PPGGG
+RAD Elvira|schiltigheim|64|2|1|PGG
+GAUTHIER Lucie|stpierre2|62|6|6|GPPGPGPPGGGP
+LI Xue|argentan|49|5|5|PGGPPPGGPG
+FORT Nolwenn|stpierre2|66|5|5|PPPGPGGGPG
+LOTH Manon|courbevoie|128|3|3|GPPPGG
+TAKAHASHI Giulia|schiltigheim|48|2|2|GPPG
+GUERIN Jade|lemans2|130|2|2|GPGP
+WATANABE Laura|leers|112|1|1|PG
+CHEVALLIER Clemence|paris13|75|5|6|GGGPPPGPGPP
+ARLIA Nicole|leers|70|3|4|PGGPPPG
+ROBBES Jeanne|stpierre2|95|3|4|PPGPPGG
+MINNI Lea|schiltigheim|108|2|3|PPPGG
+BERZOSA Maria|argentan|70|2|3|GPGPP
+AUBERT Marion|courbevoie|103|1|2|PGP
+FRETE Lou|leers|193|0|1|P
+BURGOS Brianna|courbevoie|71|0|1|P
+VANDENBULCKE Lilly|leers||0|1|P
+BAASAN Nomin|paris13|107|0|1|P
+KWIATEK Natacha|issy|218|0|1|P
+LARDINOIS Candice|leers|209|0|1|P
+MOSTAFAVI Leili|courbevoie|76|3|5|GPGPGPPP
+BERRADA Dina|lemans2|125|2|4|GGPPPP
+DUCHET Lulie|courbevoie|217|0|2|PP
+NIVELLE Elodie|lemans2|84|3|6|GPPPGPPPG
+CRISTOBAL Ainhoa|paris13|111|2|5|PPPPGGP
+CLAVIER Claire|lemans2|101|2|7|PPPPPGPPG
+ZHAO Lisa|argentan|134|0|8|PPPPPPPP

@@ -1,41 +1,49 @@
 name: Actualizar resultados
-# Se lanza a mano: pestaña Actions > Actualizar resultados > Run workflow.
+# Cada noche y cada mañana lee los partidos franceses recientes. También se puede lanzar a mano: Actions > Actualizar resultados > Run workflow.
 on:
+  schedule:
+    - cron: "17 23 * * *"
+    - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
       jornadas:
-        description: "Jornadas DEL JUEGO (semanas) separadas por espacios (vacío = la semana actual y la anterior)"
-        required: false
+        description: "Jornadas DEL JUEGO separadas por espacios (vacío = las que tengan partidos recientes)"
         default: ""
-      categoria:
-        description: "S = Superdivisión, H = División de Honor (separadas por espacios)"
-        required: false
-        default: "S H"
-      aplicar:
-        description: "Escribir en Supabase (si no, solo genera el SQL y el informe)"
+      probar:
+        description: "Prueba sin escribir: división:jornada de liga, p. ej. proam:8"
+        default: ""
+      fechas:
+        description: "Solo repasar cambios de fecha del calendario"
         type: boolean
         default: false
+      aplicar:
+        description: "Escribir en Supabase (si no, solo informe)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: resultados
 jobs:
   actualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - name: Instalar lector de PDF
-        run: sudo apt-get install -y poppler-utils
-      - name: Ejecutar script
+      - uses: actions/checkout@v5
+      - name: Instalar Playwright
+        run: pip install --quiet --break-system-packages playwright
+      - name: Leer la FFTT y actualizar
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          JORNADAS: ${{ inputs.jornadas }}
+          PROBAR: ${{ inputs.probar }}
+          FECHAS: ${{ inputs.fechas }}
+          APLICAR: ${{ github.event_name == 'schedule' || inputs.aplicar }}
         run: |
-          ARGS="--liga M F --categoria ${{ inputs.categoria }} --guardar-html html"
-          if [ -n "${{ inputs.jornadas }}" ]; then ARGS="$ARGS --jornadas ${{ inputs.jornadas }}"; fi
-          if [ "${{ inputs.aplicar }}" = "true" ]; then ARGS="$ARGS --aplicar"; fi
-          python3 scripts/actualizar_resultados.py $ARGS
-      - name: Guardar informe y HTML
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: resultados
-          path: |
-            salida/
-            html/
+          set -f
+          if [ -n "$PROBAR" ]; then python3 scripts/actualizar_francia.py --probar $PROBAR; exit; fi
+          if [ "$FECHAS" = "true" ]; then python3 scripts/actualizar_francia.py --fechas; exit; fi
+          ARGS=""
+          if [ -n "$JORNADAS" ]; then ARGS="--jornadas $JORNADAS"; fi
+          if [ "$APLICAR" = "true" ]; then ARGS="$ARGS --aplicar"; fi
+          python3 scripts/actualizar_francia.py $ARGS
