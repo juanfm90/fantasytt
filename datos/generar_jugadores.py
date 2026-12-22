@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jugadores franceses: lee balances_fr.txt y puntos_fftt.txt y genera supabase/fr_4_jugadores.sql y datos/jugadores_fr.js (demo).
+"""Jugadores franceses: lee balances_fr.txt y puntos_fftt.txt y genera supabase/fr_4_jugadores.sql, supabase/fr_6_fichados.sql (fichados_fr.txt: quien aún no ha jugado) y datos/jugadores_fr.js (demo).
 
 Quien no tiene puntos oficiales en puntos_fftt.txt recibe un valor PROVISIONAL deducido de su puesto francés
 (interpolando entre los jugadores del mismo sexo con puntos conocidos). Para corregirlo: añade su línea y vuelve a ejecutar."""
@@ -75,6 +75,42 @@ select id, ntile(10) over (order by md5(id || 'fr-2026')) from public.jugadores
 commit;
 """
     open(os.path.join(RAIZ, "supabase", "fr_4_jugadores.sql"), "w", encoding="utf-8").write(sql)
+    fich = []
+    for d, xs in leer("fichados_fr.txt").items():
+        pre, sexo, cat = DIV[d]
+        for n, (e, puesto, edad, mano) in xs.items():
+            assert e in EQUIPOS[d], (n, e)
+            if "fr-" + slug(n) in ids: continue   # ya ha jugado: manda balances_fr.txt
+            fich.append({"id": "fr-" + slug(n), "nombre": bonito(n), "equipo": f"{pre}-{e}", "puntos": interpolar(int(puesto), tablas[sexo]), "provisional": True, "jug": 0, "gan": 0, "forma": "", "edad": int(edad), "mano": mano})
+    sql = f"""-- Fichados que aún no han jugado. GENERADO por datos/generar_jugadores.py desde fichados_fr.txt: no lo edites a mano.
+-- Ejecuta DESPUÉS de fr_5_perfil.sql. Se puede repetir: no toca a nadie que ya exista. {len(fich)} jugadores, todos con puntos provisionales
+-- (estimados por su puesto francés); el lector de resultados pone los oficiales cuando juegan su primer partido.
+begin;
+create temp table fichados_nuevos on commit drop as
+select v.* from (values
+""" + ",\n".join(f"  ({q(j['id'])}, {q(j['nombre'])}, {q(j['equipo'])}, {j['puntos']}, {j['edad']}, {q(j['mano'])})" for j in fich) + """
+) v(id, nombre, equipo_id, puntos, edad, mano) where not exists (select 1 from public.jugadores j where j.id = v.id);
+
+insert into public.jugadores (id, nombre, equipo_id, puntos_fftt, fftt_provisional, edad, mano)
+select id, nombre, equipo_id, puntos, true, edad, mano from fichados_nuevos;
+
+-- Reparto en las 10 tandas. La 1 ya está abierta y sus subastas elegidas: solo entran 4 que no superen al mejor jugador libre de esa tanda.
+with libre as (
+  select coalesce(max(j.valoracion), 0) as tope from public.liberacion l join public.jugadores j on j.id = l.jugador_id
+   where l.tanda = 1 and not exists (select 1 from public.subastas s where s.jugador_id = l.jugador_id)
+), primeros as (
+  select n.id from fichados_nuevos n join public.jugadores j on j.id = n.id, libre
+   where j.valoracion <= libre.tope order by md5(n.id || 'fr-2026') limit 4
+)
+insert into public.liberacion (jugador_id, tanda)
+select id, 1 from primeros
+union all
+select id, 1 + ntile(9) over (order by md5(id || 'fr-2026')) from fichados_nuevos where id not in (select id from primeros)
+on conflict (jugador_id) do nothing;
+commit;
+"""
+    open(os.path.join(RAIZ, "supabase", "fr_6_fichados.sql"), "w", encoding="utf-8").write(sql)
+    print(len(fich), "fichados sin jugar"); js += fich
     open(os.path.join(RAIZ, "datos", "jugadores_fr.js"), "w", encoding="utf-8").write("window.JUGADORES_FR = " + json.dumps(js, ensure_ascii=False) + ";\n")
     print(len(js), "jugadores;", np, "provisionales")
     vacios = [f"{DIV[d][0]}-{k}" for d in EQUIPOS for k in EQUIPOS[d] if sum(j["equipo"] == f"{DIV[d][0]}-{k}" for j in js) < 3]
