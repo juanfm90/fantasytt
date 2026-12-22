@@ -15,6 +15,8 @@
 <meta property="og:url" content="https://juanfm90.github.io/fantasytt/">
 <meta property="og:locale" content="es_ES">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://xkqaycbdpdodjwpohgoi.supabase.co" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" media="print" onload="this.media='all'">
@@ -1333,12 +1335,6 @@ function svgEscudo(codigo, ini) {
 /* Avatar de un presidente: su escudo o, en Modo clásico, sus iniciales como siempre. */
 const inic = n => String(n || "").slice(0, 2).toUpperCase();
 const avaP = (cls, uid, nombre, ...mas) => clasico || !uid ? h("span", { class: cls }, inic(nombre), ...mas) : h("span", { class: cls + " conesc" }, svgEscudo(escudoDe(uid), inic(nombre)), ...mas);
-async function cargarEscudos() {
-  escudos = {}; escOk = false; if (!sesion || !perfil) return;
-  const q = sb.from("perfiles").select("id,escudo"), r = await (perfil.sala_id ? q.eq("sala_id", perfil.sala_id) : q.eq("id", sesion.user.id));
-  if (r.error) return;   // la columna aún no existe
-  escOk = true; for (const x of r.data) if (x.escudo) escudos[x.id] = x.escudo;
-}
 function editarEscudo() {
   if (!escOk || clasico) return;
   const uid = sesion.user.id; let [f, d, a, b, s] = escudoDe(uid).split("."), pest = "forma", cerrar = null; a = +a; b = +b;
@@ -1644,85 +1640,104 @@ async function cargarPublico() {
   D.res = {};
   for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados, r.racha || "", r.jug_ap || 0, r.gan_ap || 0];
   for (const r of e.data) D.aj[r.clave] = r.valor;
+  ordenaPublico();
+}
+function ordenaPublico() {
   pj = new Map(D.jugadores.map(p => [p.id, p]));
   eq = new Map(D.equipos.map(t => [t.id, t]));
   if (jSel == null) jSel = (jActual() || { n: INI() }).n;   // la semana en curso
 }
 async function cargarPrivado() {
   if (!sesion) { porra = null; perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
-  const uid = sesion.user.id;
-  const [p, a, c, pl, fj, en, pa] = await Promise.all([
+  /* Dos tandas en paralelo (antes eran unas doce peticiones en fila). 1ª: lo que depende solo de quién eres, y el mercado, que además cierra subastas y jornadas.
+     2ª: lo que puede cambiar al cerrarlas. No se pinta nada hasta tenerlo todo, para no enseñar datos a medias. */
+  const uid = sesion.user.id, ya = q => q.then(x => x);   // las consultas de Supabase no salen hasta que alguien las espera
+  const pMerc = ya(sb.rpc("mercado_estado")), pDue = ya(sb.rpc("asegurar_duelos"));
+  const [p, a, fj, en, pa] = await Promise.all([
     sb.from("perfiles").select("id,nombre,sala_id,es_admin").eq("id", uid).maybeSingle(),
     sb.from("alineaciones").select("jornada,jugador_id,rol,capitan").eq("user_id", uid),
-    sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
-    sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", uid),
     sb.from("alineaciones_fijadas").select("jornada").eq("user_id", uid),
     selEnt(uid),
     selPat(uid),
-    cargarSaldo()   // en paralelo con lo demás
+    pMerc, pDue, publico
   ]);
-  for (const r of [p, a, c, pl]) if (r.error) throw r.error;
+  for (const r of [p, a]) if (r.error) throw r.error;
+  if (!sesion || sesion.user.id !== uid) return;
+  perfil = p.data;
+  await cargarMercado(pMerc);
+  const pl = cargarPlantilla(true);
+  const [errP, , sr] = await Promise.all([pl, refrescarClasif(), perfil && perfil.sala_id ? sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle() : null,
+    cargarSaldo(), cargarOcupados(pl, true), cargarOfertas(), cargarPorra()]);
+  if (errP) throw errP;
+  if (!sesion || sesion.user.id !== uid) return;
+  sala = sr && !sr.error ? sr.data : null;
   patOk = !pa.error && !!D.aj && D.aj.pat_banco != null; patFilas = pa.error ? [] : pa.data;
   entOk = !en.error; entFilas = en.error ? [] : en.data;   // sin el SQL 27: no se muestra nada de entrenadores
   const fx = fj.error ? null : fj.data;   // sin el SQL 20: cada semana con filas cuenta como fijada (sin herencia en el servidor)
-  plant = pl.data.map(r => r.jugador_id); pagado = Object.fromEntries(pl.data.map(r => [r.jugador_id, r.precio_pagado || 0]));
-  perfil = p.data; perfilCargado = true; sala = null; ocupados = {};
-  const salaP = perfil && perfil.sala_id ? sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle().then(sr => { if (!sr.error) sala = sr.data; }) : Promise.resolve();
   misFij = {}; fij = new Set((fx || a.data).map(r => r.jornada));
   for (const r of a.data) (misFij[r.jornada] = misFij[r.jornada] || []).push({ id: r.jugador_id, rol: r.rol || "titular", cap: !!r.capitan });
-  derivarMis();
-  clasif = c.data;
-  await salaP;
-  if (cargado && vista !== "mer" && vista !== "adm") render();   // Mi equipo ya se puede ver; el mercado sigue cargando
-  // Resto en paralelo: clasificación, y mercado → (subastas cerradas pueden añadir jugadores) → fichados de la sala.
-  await Promise.all([refrescarClasif(), (async () => {
-    await cargarMercado();
-    if (merc.ok) await Promise.all([cargarPlantilla(), cargarSaldo()]);
-    await cargarOcupados();
-  })()]);
-  derivarMis();
+  derivarMis(); perfilCargado = true;
   porraAuto = 0;
   setTimeout(comprobarTutorial, 0);
   setTimeout(comprobarResumen, 0);
   setTimeout(comprobarGanadas, 60);
   setTimeout(comprobarSobres, 700);
-  cargarOfertas().then(() => { if (vista === "mer") render(); else renderHead(); });
+  setTimeout(comprobarPorra, 900);
   cargarAvisos();
-  cargarPorra().then(() => { renderHead(); if (vista === "ali") render(); setTimeout(comprobarPorra, 900); });
 }
-async function cargarPlantilla() {   // las subastas cerradas pueden haber añadido jugadores
+/* ---------- La foto: al salir se guarda en el dispositivo lo que se estaba viendo; al volver se enseña al instante y se pone al día por detrás ---------- */
+const FOTO_K = "fantasyfr-foto", FOTO_V = 1;   // subir FOTO_V si cambia la forma de estos datos
+let publico = Promise.resolve(), fresco = Promise.resolve();   // fresco: mientras se pone al día, las acciones (fichar, pujar…) esperan
+const datosFoto = () => JSON.stringify({ D, perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra },
+  (k, v) => v instanceof Set ? { $s: [...v] } : v instanceof Map ? { $m: [...v] } : v);
+let fotoLista = false;
+function guardaFoto() {
+  if (!fotoLista || !sesion || !perfil || !perfil.sala_id || perfil.es_admin || errCarga) return;
+  const u = sesion.user;
+  try { localStorage.setItem(FOTO_K, JSON.stringify({ v: FOTO_V, t: Date.now(), usuario: { id: u.id, email: u.email, user_metadata: u.user_metadata }, datos: datosFoto() })); } catch (e) { borraFoto(); }
+}
+const borraFoto = () => { fotoLista = false; try { localStorage.removeItem(FOTO_K); } catch (e) {} };
+function ponFoto() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FOTO_K) || "null"); if (!f || f.v !== FOTO_V || Date.now() - f.t > 7 * 864e5 || Date.now() < f.t - 6e4) return false;
+    const x = JSON.parse(f.datos, (k, v) => v && v.$s ? new Set(v.$s) : v && v.$m ? new Map(v.$m) : v);
+    Object.assign(D, x.D); ({ perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra } = x);
+    if (merc.proxima) merc.proxima = new Date(merc.proxima);
+    ordenaPublico(); derivarMis(); sesion = { user: f.usuario }; ultimoUid = f.usuario.id; cargado = perfilCargado = true;
+    return true;
+  } catch (e) { borraFoto(); return false; }
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) guardaFoto(); });
+window.addEventListener("pagehide", guardaFoto);
+async function cargarPlantilla() {   // devuelve el error, si lo hay   // las subastas cerradas pueden haber añadido jugadores
   if (!sesion) return;
   const r = await sb.from("plantilla").select("jugador_id,precio_pagado").eq("user_id", sesion.user.id);
-  if (r.error) return;
+  if (r.error) return r.error;
   plant = r.data.map(x => x.jugador_id); pagado = Object.fromEntries(r.data.map(x => [x.jugador_id, x.precio_pagado || 0]));
 }
-async function cargarMercado() {
-  merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map() };
-  if (!sesion || !perfil || !perfil.sala_id) return;
-  const r = await sb.rpc("mercado_estado");
-  if (r.error || !r.data) return;   // si aún no existe el SQL 16, el mercado funciona como antes
+async function cargarMercado(ya) {   // ya: petición que salió antes
+  const nada = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null, tanda: 0, lib: new Map() };
+  if (!sesion || !perfil || !perfil.sala_id) { merc = nada; return; }
+  const r = await (ya || sb.rpc("mercado_estado"));
+  if (r.error || !r.data) { merc = nada; return; }   // si aún no existe el SQL 16, el mercado funciona como antes
   const d = r.data;
   merc = { ok: true, ocultos: new Set(perfil.es_admin ? [] : (d.ocultos || [])), subastas: perfil.es_admin ? [] : (d.subastas || []), mis: d.mis_pujas || [], proxima: d.proxima ? new Date(d.proxima) : null,
     tanda: d.tanda || 0, lib: new Map((d.liberados || []).map(x => [x.j, x.t])),   // supabase/24_sobres.sql
     rojas: new Set(d.rojas || []), costes: d.costes || [] };   // supabase/25_costes_semanales.sql
 }
-async function cargarOcupados() {
-  ocupados = {}; clausulas = {}; clOk = false; ofC = []; duelos = []; duOk = false;
-  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin) return;   // los fichajes del administrador no cuentan
-  const r = await sb.rpc("fichados_sala");
-  if (r.error || !r.data) return;   // si aún no existe el SQL 15, no hay exclusividad
-  for (const x of r.data) if (!plant.includes(x.jugador_id)) ocupados[x.jugador_id] = x.entrenador;
-  await cargarClausulas();
-  await cargarDuelos();
+async function cargarOcupados(pl, due) {   // pl: plantilla que se está cargando a la vez; due: los duelos ya están asegurados
+  if (!sesion || !perfil || !perfil.sala_id || perfil.es_admin) { ocupados = {}; clausulas = {}; clOk = false; ofC = []; duelos = []; duOk = false; return; }   // los fichajes del administrador no cuentan
+  const pone = r => { if (r.error || !r.data) { ocupados = {}; return; } const o = {}; for (const x of r.data) if (!plant.includes(x.jugador_id)) o[x.jugador_id] = x.entrenador; ocupados = o; };   // si aún no existe el SQL 15, no hay exclusividad
+  const [r, , movidos] = await Promise.all([sb.rpc("fichados_sala"), pl, cargarClausulas(), cargarDuelos(due)]);
+  pone(r); if (movidos) pone(await sb.rpc("fichados_sala"));
 }
 /* Duelo semanal de presidentes (supabase/32_duelos.sql). Sin ese SQL, duOk queda en false y no se muestra nada. */
 let duelos = [], duOk = false;
-async function cargarDuelos() {
-  await sb.rpc("asegurar_duelos");
-  const rs = await sb.rpc("resolver_duelos");
-  if (!rs.error && Number(rs.data) > 0) { await cargarSaldo(); toast("Se han resuelto los duelos de la jornada. Mira tus avisos."); }
-  const r = await sb.rpc("duelos_sala");
-  if (r.error || !Array.isArray(r.data)) return;
+async function cargarDuelos(asegurados) {
+  if (!asegurados) await sb.rpc("asegurar_duelos");
+  let [rs, r] = await Promise.all([sb.rpc("resolver_duelos"), sb.rpc("duelos_sala")]);
+  if (!rs.error && Number(rs.data) > 0) { [r] = await Promise.all([sb.rpc("duelos_sala"), cargarSaldo()]); toast("Se han resuelto los duelos de la jornada. Mira tus avisos."); }
+  if (r.error || !Array.isArray(r.data)) { duOk = false; duelos = []; return; }
   duOk = true; duelos = r.data;
 }
 const pn = n => String(n).replace("-", "−");
@@ -1760,16 +1775,17 @@ function dueloBarra(soyAdmin) {
 }
 /* Cláusulas y ofertas de compra (supabase/31_clausulas.sql). Sin ese SQL, clOk queda en false y no se muestra nada. */
 let clausulas = {}, clOk = false, ofC = [], ventOf = null;   // ventOf: {jornada, resuelve} mientras la alineación del rival está a la vista
-async function cargarClausulas() {
-  const rs = await sb.rpc("resolver_ofertas_compra");   // cierra las ofertas de semanas ya terminadas
-  if (!rs.error && Number(rs.data) > 0) { await Promise.all([cargarPlantilla(), cargarSaldo()]); derivarMis(); toast("Se han resuelto las ofertas de la jornada. Mira tu plantilla y los avisos."); }
-  const r = await sb.rpc("clausulas_sala");
-  if (r.error || !Array.isArray(r.data)) return;
-  clOk = true; for (const x of r.data) clausulas[x.jugador_id] = x;
-  const v = await sb.rpc("ventana_ofertas");
+async function cargarClausulas() {   // devuelve true si al cerrar ofertas han cambiado las plantillas
+  const lee = () => Promise.all([sb.rpc("clausulas_sala"), sb.rpc("ventana_ofertas"), sb.rpc("ofertas_compra_mias")]);
+  let [rs, d] = await Promise.all([sb.rpc("resolver_ofertas_compra"), lee()]);   // cierra las ofertas de semanas ya terminadas
+  const movidos = !rs.error && Number(rs.data) > 0;
+  if (movidos) { [d] = await Promise.all([lee(), cargarPlantilla(), cargarSaldo()]); derivarMis(); toast("Se han resuelto las ofertas de la jornada. Mira tu plantilla y los avisos."); }
+  const [r, v, o] = d;
+  if (r.error || !Array.isArray(r.data)) { clOk = false; clausulas = {}; ofC = []; return movidos; }
+  clOk = true; clausulas = Object.fromEntries(r.data.map(x => [x.jugador_id, x]));
   ventOf = !v.error && Array.isArray(v.data) && v.data[0] ? { jornada: v.data[0].jornada, resuelve: v.data[0].resuelve } : null;
-  const o = await sb.rpc("ofertas_compra_mias");
-  if (!o.error && Array.isArray(o.data)) ofC = o.data;
+  ofC = !o.error && Array.isArray(o.data) ? o.data : [];
+  return movidos;
 }
 const clProtegida = c => !!c && new Date(c.protegido_hasta) > Date.now();
 const clDias = c => Math.max(1, Math.ceil((new Date(c.protegido_hasta) - Date.now()) / 864e5));
@@ -1777,11 +1793,11 @@ const ofRecibidas = () => ofC.filter(o => o.tipo === "recibida");
 const ofEnviadas = () => ofC.filter(o => o.tipo === "mia");
 const txtResuelve = iso => { const f = new Date(iso); return f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Madrid" }) + " a las " + f.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" }); };
 async function tras(fn, ok) {   // ejecuta una acción de cláusulas y refresca todo lo que cambia
-  if (busy) return false; busy = true;
+  if (busy) return false; busy = true; await fresco;
   const { error } = await fn();
   busy = false;
   if (error) { toast(msg(error)); await cargarOcupados(); render(); return false; }
-  await Promise.all([cargarPlantilla(), cargarSaldo(), cargarOcupados()]); derivarMis(); toast(ok); render();
+  { const pl = cargarPlantilla(); await Promise.all([pl, cargarSaldo(), cargarOcupados(pl)]); } derivarMis(); toast(ok); render();
   return true;
 }
 const numEur = t => Math.round(Number(String(t).replace(/\./g, "").replace(",", ".")));
@@ -1862,20 +1878,18 @@ async function cargarSaldo() {
   dinero = !r.error && r.data && r.data[0] ? r.data[0] : null;
 }
 async function refrescarClasif() {
-  const c = await sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros");
+  const sid = perfil && perfil.sala_id, deSala = cols => sb.from("perfiles").select(cols).eq("sala_id", sid);
+  const [c, g, pt] = await Promise.all([sb.from("puntos_usuario").select("user_id,nombre,jornada,puntos,euros"),
+    sid ? deSala("id,nombre,es_admin,escudo").then(async x => x.error ? { ...await deSala("id,nombre,es_admin"), sinEsc: true } : x) : null, sb.rpc("patrimonios_sala")]);
   if (c.error) return;
   // La cuenta de administrador es solo para pruebas: no cuenta en la clasificación de la sala.
   let admins = new Set(), todos = [];
-  if (perfil && perfil.sala_id) {
-    const a = await sb.from("perfiles").select("id,nombre,es_admin").eq("sala_id", perfil.sala_id);
-    if (!a.error) { admins = new Set(a.data.filter(x => x.es_admin).map(x => x.id)); todos = a.data; }
-  }
+  if (g && !g.error) { admins = new Set(g.data.filter(x => x.es_admin).map(x => x.id)); todos = g.data; }
   if (perfil && perfil.es_admin && sesion) admins.add(sesion.user.id);
   clasif = c.data.filter(r => !admins.has(r.user_id));
-  miembros = todos.filter(x => !admins.has(x.id));
-  await cargarEscudos();
-  const pt = await sb.rpc("patrimonios_sala");
-  patri = {}; if (!pt.error) for (const r of pt.data || []) patri[r.user_id] = Number(r.patrimonio);
+  miembros = todos.filter(x => !admins.has(x.id)).map(x => ({ id: x.id, nombre: x.nombre, es_admin: x.es_admin }));
+  escOk = !!g && !g.error && !g.sinEsc; escudos = escOk ? Object.fromEntries(todos.filter(x => x.escudo).map(x => [x.id, x.escudo])) : {};   // sin la columna escudo (fr_7) no se pueden cambiar
+  patri = pt.error ? {} : Object.fromEntries((pt.data || []).map(x => [x.user_id, Number(x.patrimonio)]));
 }
 
 /* ---------- Eventos semanales (supabase/28_porra.sql): la Quiniela y la Apuesta, cada una con su boleto ---------- */
@@ -2328,7 +2342,7 @@ const necesitaLogin = () => !sesion ? panelAuth() : (!perfilCargado ? h("div", {
 /* ---------- Plantilla y alineación ---------- */
 const topeEquipo = pid => { const p = pj.get(pid); return !!p && plant.filter(x => pj.get(x) && pj.get(x).equipo_id === p.equipo_id).length >= MAXEQ(); };
 async function op(fn) {
-  if (busy) return false; busy = true;
+  if (busy) return false; busy = true; await fresco;
   let error = null; try { error = await fn(); } catch (e) { error = e; }
   busy = false;
   op.err = error ? msg(error) : "";
@@ -3230,7 +3244,7 @@ function bannerMercado() {
 let ofertas = [], precioOferta = {};
 async function cargarOfertas() {
   if (!sesion || !perfil || !perfil.sala_id) { ofertas = []; return; }
-  await sb.rpc("caducar_ofertas");   // retira las de más de 7 días y avisa a quien las puso (sin el SQL 22 no hace nada)
+  sb.rpc("caducar_ofertas").then(() => {});   // retira las de más de 7 días y avisa a quien las puso (sin el SQL 22 no hace nada)
   const r = await sb.rpc("ofertas_sala");
   if (!r.error && Array.isArray(r.data)) ofertas = r.data.filter(o => !o.caduca || new Date(o.caduca) > Date.now());   // sin el SQL 18 simplemente no hay módulo
 }
@@ -3255,26 +3269,26 @@ async function ofrecerJugador(pid, valor) {
   const precio = Math.round(Number(String(valor).replace(/\./g, "").replace(",", ".")));
   const { min, max } = limitesOferta(pid);
   if (!isFinite(precio) || precio < min || precio > max) { toast("El precio tiene que estar entre " + eur(min) + " y " + eur(max) + "."); return; }
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; await fresco;
   const { error } = await sb.rpc("ofrecer_jugador", { p_jugador: pid, p_precio: precio });
   busy = false;
   if (error) { toast(msg(error)); return; }
   await cargarOfertas(); toast("Oferta publicada: " + eur(precio)); render();
 }
 async function retirarOferta(pid) {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; await fresco;
   const { error } = await sb.rpc("retirar_oferta", { p_jugador: pid });
   busy = false;
   if (error) { toast(msg(error)); return; }
   await cargarOfertas(); toast("Oferta retirada"); render();
 }
 async function comprarOferta(o) {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; await fresco;
   const de = rectCarta(o.jugador_id), antes = dinero ? dinero.saldo : null;
   const { error } = await sb.rpc("comprar_jugador", { p_oferta: o.id });
   busy = false;
   if (error) { toast(msg(error)); await cargarOfertas(); render(); return; }
-  await Promise.all([cargarOfertas(), cargarPlantilla(), cargarSaldo(), cargarOcupados()]);
+  { const pl = cargarPlantilla(); await Promise.all([cargarOfertas(), pl, cargarSaldo(), cargarOcupados(pl)]); }
   const p = pj.get(o.jugador_id); if (clasico) toast("Has fichado a " + (p ? p.nombre : "el jugador") + " por " + eur(o.precio));
   if (!clasico) marcaDin(); render(); animarFichaje(o.jugador_id, { de, precio: o.precio, antes });
 }
@@ -4255,7 +4269,7 @@ async function cargarAdmin() {
   adminSalas = a.data; adminMiembros = m.data; adminCargado = true;
 }
 async function accionAdmin(fn, args, ok) {
-  if (busy) return; busy = true;
+  if (busy) return; busy = true; await fresco;
   const { error } = await sb.rpc(fn, args);
   busy = false;
   if (error) { toast(msg(error)); return false; }
@@ -4276,7 +4290,7 @@ function vistaAdm() {
   const crear = async () => {
     const n = nom.value.trim();
     if (n.length < 2 || n.length > 40) { toast("El nombre debe tener entre 2 y 40 caracteres."); return; }
-    if (busy) return; busy = true;
+    if (busy) return; busy = true; await fresco;
     const { error } = await sb.rpc("crear_sala", { p_nombre: n });
     busy = false;
     if (error) { toast(msg(error)); return; }
@@ -4348,10 +4362,11 @@ function vistaReg() {
 function render() {
   renderHead();
   const main = $("#main");
-  document.body.classList.toggle("sinnav", !sesion || !cargado);   // sin sesión (o cargando) no hay barra inferior
+  const espera = !errCarga && (!cargado || (!!sesion && !perfilCargado));   // nada a medias: o la pantalla de carga o todo
+  document.body.classList.toggle("sinnav", !sesion || espera);   // sin sesión (o cargando) no hay barra inferior
   const eraPortada = document.body.classList.contains("portada");
-  document.body.classList.toggle("portada", !errCarga && (!cargado || (!sesion && vista !== "reg")));   // sin sesión: pantalla de acceso a pantalla completa
-  if (!cargado) { main.replaceChildren(h("div", { class: "portada-in", role: "status" }, heroPortada("Cargando…"), clasico ? null : h("div", { class: "consejo" }, h("b", {}, "Consejo"), h("span", {}, consejo)))); return; }
+  document.body.classList.toggle("portada", !errCarga && (espera || (!sesion && vista !== "reg")));   // sin sesión: pantalla de acceso a pantalla completa
+  if (espera) { main.replaceChildren(h("div", { class: "portada-in", role: "status" }, heroPortada("Cargando…"), clasico ? null : h("div", { class: "consejo" }, h("b", {}, "Consejo"), h("span", {}, consejo)))); return; }
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
@@ -4376,7 +4391,7 @@ async function irA(v) {
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
   vista = v; render(); window.scrollTo(0, 0); entraVista(dir);
   if (v === "cla" && Object.keys(patri).length) comprobarEscalada();   // con lo ya cargado, para no enseñar antes el resultado
-  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad()]); await cargarOcupados(); if (vista === v) { render(); if (v === "cla") comprobarEscalada(); } }
+  if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await fresco; await cargarMercado(); const pl = cargarPlantilla(); await Promise.all([pl, refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad(), cargarOcupados(pl)]); if (vista === v) { render(); if (v === "cla") comprobarEscalada(); } }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };
 
@@ -4388,9 +4403,17 @@ let ultimoUid = null;
 async function alCambiarSesion(s) {
   sesion = s;
   const uid = s ? s.user.id : null;
-  if (uid === ultimoUid && perfilCargado) return;
+  const conFoto = arrancando && uid && uid === ultimoUid && perfilCargado; arrancando = false;
+  if (uid === ultimoUid && perfilCargado && !conFoto) return;
+  if (conFoto) {   // ya se ve la foto: se pone al día por detrás y solo se repinta si algo ha cambiado
+    const antes = datosFoto(); let fallo = null;
+    fresco = cargarPrivado().catch(e => { fallo = e; }); await fresco; fresco = Promise.resolve();
+    if (fallo) { toast("Sin conexión: ves los últimos datos guardados."); return; }
+    fotoLista = true; guardaFoto(); await unirsePendiente(); if (datosFoto() !== antes) render(); return;
+  }
+  if (!uid) borraFoto();
   ultimoUid = uid; perfilCargado = false; render();
-  try { await cargarPrivado(); errCarga = null; } catch (e) { errCarga = "No se pudieron leer tus datos: " + msg(e); }
+  try { await cargarPrivado(); errCarga = null; fotoLista = true; } catch (e) { errCarga = "No se pudieron leer tus datos: " + msg(e); }
   // Si acaba de registrarse y el nombre quedó pendiente, crea el perfil sin volver a preguntar.
   if (sesion && perfilCargado && !perfil) {
     let n = ""; try { n = (localStorage.getItem("fantasyfr-nombre-pendiente") || "").trim(); } catch (e) {}
@@ -4401,16 +4424,20 @@ async function alCambiarSesion(s) {
     }
   }
   await unirsePendiente();
-  render();
+  render(); guardaFoto();
 }
+let arrancando = true;
 aplicaNavidad();
 (async () => {
+  const foto = !getPend() && ponFoto();
   render();
-  try { await cargarPublico(); }
-  catch (e) { errCarga = msg(e); cargado = true; render(); return; }
-  cargado = true;
+  publico = cargarPublico(); publico.catch(() => {});
+  const { data } = await sb.auth.getSession();   // a la vez que los datos públicos
+  if (!foto || !data.session) {
+    if (!data.session || getPend()) { try { await publico; } catch (e) { errCarga = msg(e); cargado = true; render(); return; } }
+    cargado = true;
+  }
   if (getPend()) { const r = await sb.rpc("info_sala", { p_codigo: getPend() }); salaInvitada = r.error ? null : r.data; if (!salaInvitada) { setPend(""); toast("El enlace de la sala no es válido o ha caducado."); } }
-  const { data } = await sb.auth.getSession();
   await alCambiarSesion(data.session);
   sb.auth.onAuthStateChange((ev, s) => { if (ev === "SIGNED_IN" || ev === "SIGNED_OUT") setTimeout(() => alCambiarSesion(s), 0); });
 })();
