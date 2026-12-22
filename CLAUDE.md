@@ -43,6 +43,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Navegación** (solo aspecto nuevo): `entraVista(dir)` desliza la pantalla al cambiar de pestaña; `CONSEJOS` son las frases de la pantalla de carga (sin cifras, porque los ajustes cambian).
 - **Sobres** (solo aspecto nuevo): `escenaSobre()` rasga el sobre con el dedo y enseña antes las cartas protagonistas; la luz lleva el color de la mejor carta. En Modo clásico o con movimiento reducido, la apertura de siempre.
 - **Partido a partido** (solo aspecto nuevo): `escenaPartidos()` va delante de `abrirFinJornada` y enseña los partidos de cada titular con el orden real (`racha`). El rival no sale porque `resultados` solo guarda ganados y perdidos.
+- **Subastas** (solo aspecto nuevo): `relojSubasta()` es la cuenta atrás (última hora en rojo; al llegar a cero pide los resultados) y `escenaMazo()` enseña el resultado de cada subasta en la que pujaste, ganada o perdida.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
