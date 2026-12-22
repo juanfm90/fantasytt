@@ -4075,7 +4075,7 @@ function vistaCla() {
 const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 const nombreDia = f => { const d = new Date(f + "T12:00:00"); return DIAS[d.getDay()] + " " + d.getDate() + " " + d.toLocaleDateString("es-ES", { month: "short" }).replace(".", ""); };
 const partidosSemana = j => D.partidos.filter(m => conAbre() ? m.semana === j.n : m.fecha >= inicioDe(j) && m.fecha <= j.fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || (catDe(a.local) === catDe(b.local) ? 0 : catDe(a.local) === "S" ? -1 : 1) || (a.local < b.local ? -1 : 1));
-let calSub = clasico ? "par" : "cam", camIr = true;   // camIr: al entrar, baja hasta la jornada actual (solo una vez, no en cada redibujado)
+let calSub = clasico ? "par" : "cam", camIr = true;   // camIr: al entrar, va hasta la jornada actual (solo una vez, no en cada redibujado)
 /* Camino de la temporada (solo con el aspecto nuevo): cada jornada es una parada sobre una mesa. Las jugadas enseñan tu resultado; las siguientes, quién juega. */
 function vistaCamino() {
   const js = jornadasJuego().slice().sort((a, b) => a.n - b.n), uid = sesion && sesion.user.id, soyAdmin = !!(perfil && perfil.es_admin), ahora = Date.now(); if (!js.length) return h("div", { class: "empty" }, "Todavía no hay jornadas.");
@@ -4088,7 +4088,8 @@ function vistaCamino() {
     const txt = eqs.size === total ? "Juegan todos los equipos" : por.size === todas ? "Juegan las " + todas + " ligas" : por.size === 1 ? "Solo " + nom[0] : sx.size === 1 && por.size === todas / 2 ? (sx.has("F") ? "Solo ligas femeninas" : "Solo ligas masculinas") : por.size === todas - 1 ? "Todos menos " + D.equipos.map(e => [catDe(e.id) + ligaDe(e.id), nomComp(catDe(e.id), ligaDe(e.id))]).find(([k]) => !por.has(k))[1] : nom.join(" y ");
     return { eqs, txt, llena: eqs.size === total };
   };
-  const y = i => 88 + i * ALTO, H = y(js.length) + 74, ruta = [...js.map((j, i) => [xs(i), y(i)]), [50, y(js.length)]];
+  const y = i => 90 + (i === js.length ? 0 : 4 + (js.length - i) * ALTO), H = y(0) + 74,   // de abajo arriba: la J1 al pie y la meta en lo más alto
+     ruta = [...js.map((j, i) => [xs(i), y(i)]), [50, y(js.length)]];
   const tramo = i => { const [x1, y1] = ruta[i], [x2, y2] = ruta[i + 1], m = (y1 + y2) / 2; return "M" + x1 + " " + y1 + "C" + x1 + " " + m + " " + x2 + " " + m + " " + x2 + " " + y2; };
   const svg = h("div", { class: "cam-ruta", "aria-hidden": "true" }), todo = js.map((j, i) => tramo(i)).join("");
   svg.innerHTML = '<svg viewBox="0 0 100 ' + H + '" preserveAspectRatio="none"><path class="b" d="' + todo + '"/><path class="c" d="' + todo + '"/>' + js.map((j, i) => hecha(j) ? '<path class="o" d="' + tramo(i) + '"/>' : "").join("") + '<path class="p" d="' + todo + '"/></svg>';
@@ -4105,9 +4106,9 @@ function vistaCamino() {
       nodo, h("span", { class: "cam-tx" }, h("strong", {}, fechas(j)), h("span", {}, sub), extra, !h1 && !soyAdmin && plant.length ? h("small", { class: mios ? "" : "cero" }, mios ? "Juegan " + mios + " de tus " + plant.length : "No juega ninguno de los tuyos") : null));
   };
   const lider = !act ? tablaPos("tot")[0] : null;
-  const meta = h("div", { class: "cam-meta" + (act ? "" : " ya"), style: "top:" + (y(js.length) - 44) + "px" }, icoH("trophy", 40), h("b", {}, lider && lider.tot > 0 ? "¡" + (lider.id === uid ? "Campeón: tú" : "Campeón: " + lider.nombre) + "!" : "Final de temporada"));
-  const mapa = h("div", { class: "cam", style: "height:" + H + "px" }, svg, ...js.map(parada), meta);
-  if (camIr && cargado) { camIr = false; if (act && js.indexOf(act) > 1) setTimeout(() => { const e = mapa.querySelector(".act"); if (e && e.isConnected) e.scrollIntoView({ block: "center" }); }, 60); }
+  const meta = h("div", { class: "cam-meta" + (act ? "" : " ya"), style: "top:" + (y(js.length) - 68) + "px" }, h("b", {}, lider && lider.tot > 0 ? "¡" + (lider.id === uid ? "Campeón: tú" : "Campeón: " + lider.nombre) + "!" : "Final de temporada"), icoH("trophy", 40));
+  const mapa = h("div", { class: "cam", style: "height:" + H + "px" }, svg, meta, ...js.map(parada).reverse());
+  if (camIr && cargado) { camIr = false; if (act && js.indexOf(act) < js.length - 2) setTimeout(() => { const e = mapa.querySelector(".act"); if (e && e.isConnected) e.scrollIntoView({ block: "center" }); }, 60); }
   return h("section", { "aria-label": "Camino de la temporada" }, mapa);
 }
 function vistaCal() {
