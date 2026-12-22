@@ -3197,7 +3197,7 @@ function abrirResumen(n0) {
         pos ? dato(pos.pos + "º" + (dpos ? (dpos > 0 ? " ▲" + dpos : " ▼" + (-dpos)) : ""), "en la sala") : null,
         mejor && de && de.tot > 0 && ptsJug(n, mejor) > 0 ? dato((pj.get(mejor) || { nombre: "" }).nombre.split(" ")[0], "tu mejor · " + ptsJug(n, mejor) + " pts") : null)
         : h("p", { class: "muted" }, "No tenías alineación esta jornada."),
-      jugo ? h("button", { type: "button", class: "btn small", style: "justify-self:start", onclick: () => { cerrar(); abrirFinJornada(n); } }, "Volver a verla") : null);
+      jugo && !clasico ? h("button", { type: "button", class: "btn small", style: "justify-self:start", onclick: () => { cerrar(); abrirFinJornada(n); } }, "Volver a verla") : null);
     // Podio de la semana
     const podio = r.sem.filter(u => u.tot > 0).slice(0, 3);
     const secPodio = podio.length ? sec("Podio de la jornada", h("ol", { class: "rs-lista" }, podio.map(u => h("li", { class: "rs-fila" + (u.id === yo ? " me" : "") },
@@ -3299,10 +3299,10 @@ function comprobarResumen() {
   let visto = 0; try { visto = Number(localStorage.getItem(claveResumen())) || 0; } catch (e) {}
   if (visto >= ult) return;
   const jugo = (mis[ult] || []).length > 0 && !perfil.es_admin;
-  if (jugo && duOk && duelos.some(z => z.jornada === ult && z.estado === "pendiente" && (z.a === sesion.user.id || z.b === sesion.user.id))) return;   // el duelo aún no está resuelto: se enseña cuando lo esté
+  if (jugo && !clasico && duOk && duelos.some(z => z.jornada === ult && z.estado === "pendiente" && (z.a === sesion.user.id || z.b === sesion.user.id))) return;   // el duelo aún no está resuelto: se enseña cuando lo esté
   try { localStorage.setItem(claveResumen(), String(ult)); } catch (e) {}
   if (visto === 0 && !jugo) return;   // quien no jugó esa jornada no necesita el resumen
-  if (!jugo) { abrirResumen(ult); return; }
+  if (!jugo || clasico) { abrirResumen(ult); return; }   // en Modo clásico no hay animación
   const quien = sesion.user.id, cuando = () => { if (!sesion || sesion.user.id !== quien) return; if (document.querySelector(".sob-vel,.tut-vel,.cap-vel,.modal-fondo,.hoja-fondo,.firma-vel")) setTimeout(cuando, 600); else { finPend = true; abrirFinJornada(ult).catch(() => {}).finally(() => { finPend = false; }); } };
   cuando();   // espera a que se cierren los sobres o el tutorial
 }
