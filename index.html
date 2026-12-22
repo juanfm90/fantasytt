@@ -1130,7 +1130,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=6">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=7">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1431,7 +1431,7 @@ let pujaIn = {};       // cantidad escrita en cada subasta (para no perderla al 
 let confVenta = null;  // jugador pendiente de confirmar venta
 let cLiga = "S", gLiga = 1;   // Liga: categoría (S/H) y grupo de Honor
 let dirSemana = 0, jPar = null, parSoloMios = false, jugSoloMios = false;
-let fFav = false, fJuega = false, vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
+let fFav = false, fRacha = false, fJuega = false, vista = "ali", jSel = null, jLiga = null, q = "", fEq = "", fCat = "", verOcupados = false, mostrados = 60, orden = "pts", fSx = "", fPuedo = false, fLibres = false, modoAuth = "entrar", busy = false, cargado = false, errCarga = null, errAuth = "";
 
 const INI = () => D.aj.jornada_inicio, MAXP = () => D.aj.max_plantilla || 10, PV = () => D.aj.puntos_victoria, MAXEQ = () => D.aj.max_por_equipo;
 const jornadasJuego = () => D.jornadas.filter(j => j.n >= INI());
@@ -2994,6 +2994,12 @@ function vistaMer() {
   const bFav = h("button", { type: "button", class: "btn-fav", "aria-label": "Ver solo mis favoritos", title: "Mis favoritos" }, icoH("heart", 16), h("em", { class: "nf" }, ""));
   const pintaFav = () => { const k = nFavs(), e = bFav.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; bFav.setAttribute("aria-pressed", String(fFav)); };
   bFav.onclick = () => { fFav = !fFav; mostrados = 60; fill(); };
+  /* Filtro «en racha» (la llama de las cartas): no existe en Modo clásico. El número cuenta los que están a la venta ahora. */
+  const soloR = () => fRacha && !clasico;
+  const nRacha = () => D.jugadores.filter(p => enRacha(p.id) && !plant.includes(p.id) && !ocupados[p.id] && !merc.ocultos.has(p.id) && !enSubasta(p.id)).length;
+  const bRac = clasico ? null : h("button", { type: "button", class: "btn-fav btn-racha", "aria-label": "Ver solo jugadores en racha", title: "En racha: 3 victorias seguidas" }, llama(), h("em", { class: "nf" }, ""));
+  const pintaRac = () => { if (!bRac) return; const k = nRacha(), e = bRac.querySelector(".nf"); e.textContent = String(k); e.hidden = !k; bRac.setAttribute("aria-pressed", String(fRacha)); };
+  if (bRac) { const l = bRac.querySelector(".c-llama"); l.removeAttribute("role"); l.removeAttribute("title"); l.removeAttribute("aria-label"); l.setAttribute("aria-hidden", "true"); bRac.onclick = () => { fRacha = !fRacha; mostrados = 60; fill(); }; }
   const jProx = proximasJ(1)[0] || null, juegan = jProx ? new Set(D.partidos.filter(m => m.semana === jProx.n).flatMap(m => [m.local, m.visitante])) : null;
   const soloJ = () => fJuega && !!juegan;
   const bJue = jProx ? h("button", { type: "button", class: "btn-jue", "aria-pressed": String(fJuega), onclick: () => { fJuega = !fJuega; bJue.setAttribute("aria-pressed", String(fJuega)); mostrados = 60; fill(); } }, icoH("cal", 16), "Juegan en la " + wDe(jProx.n)) : null;
@@ -3013,17 +3019,17 @@ function vistaMer() {
   };
   const fill = () => {
     const nq = q.trim().toLowerCase();
-    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!fFav || favs.has(p.id)) && (verOcupados || fFav || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
+    const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!fFav || favs.has(p.id)) && (!soloR() || enRacha(p.id)) && (verOcupados || fFav || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
         && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id)) && (!soloJ() || juegan.has(p.equipo_id))
         && (!nq || p.nombre.toLowerCase().includes(nq) || (eq.get(p.equipo_id) && eq.get(p.equipo_id).corto.toLowerCase().includes(nq))))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    const sinFiltro = !nq && !nFiltros() && !fFav && !soloJ(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
+    const sinFiltro = !nq && !nFiltros() && !fFav && !soloR() && !soloJ(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
     const todo = rows.concat(Array(ocultas).fill(null));
-    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() && !soloJ() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : "Ningún jugador coincide.")]));
+    lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() && !soloR() && !soloJ() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : soloR() && !nq && !nFiltros() && !fFav && !soloJ() ? "Ahora mismo no hay jugadores en racha a la venta." : "Ningún jugador coincide.")]));
     if (todo.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (todo.length - mostrados) + " restantes)"));
     cnt.textContent = rows.length;
     nota.textContent = nOc && !sinFiltro ? "Otros " + nOc + " jugadores siguen ocultos y no aparecen en la búsqueda ni en los filtros." : "";
-    pintaBadge(); pintaFav(); fill.n = rows.length;
+    pintaBadge(); pintaFav(); pintaRac(); fill.n = rows.length;
   };
   /* Panel de filtros (hoja inferior): los cambios se aplican al momento. */
   const abrirFiltros = () => {
@@ -3056,7 +3062,7 @@ function vistaMer() {
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
     panelSobres(),
     panelSubastas(lleno), panelNegociaciones(), panelOfertas(lleno),
-    seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
+    seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bRac ? h("span", { style: "display:inline-flex;gap:8px" }, bFav, bRac) : bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
       info, h("div", { class: "mer-busca" }, inp, bFil), bJue, lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), !clasico && k === "oro" ? "Oro (75-89)" : NIVEL_TXT[k])),
