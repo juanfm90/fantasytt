@@ -371,7 +371,7 @@ def completa(sb, sala, meta, di):
     if faltan > 0: di(f"- Faltan {faltan} para llegar a {meta}: no hay más bots definidos.")
 
 
-def comprueba(sb, sala, bots, liga):
+def comprueba(sb, sala, c, liga):
     """Reglas que deben cumplirse siempre, mirando la sala entera después de jugar."""
     mal, a = [], liga.aj; ids = {p["id"]: p["nombre"] for p in presidentes(sb, sala)}
     pl = [r for r in sb.todo("plantilla", "user_id,jugador_id") if r["user_id"] in ids]; dueno = defaultdict(list); de = defaultdict(list)
@@ -390,6 +390,9 @@ def comprueba(sb, sala, bots, liga):
             if t.count("titular") > 2 or t.count("reserva") > 1: mal.append(f"{quien}: demasiados en {sx}")
         if sum(r["capitan"] for r in rs) > 1: mal.append(f"{quien}: dos capitanes")
         if n == liga.abierta: mal += [f"{quien}: {liga.nom(r['jugador_id'])} no es suyo" for r in rs if r["jugador_id"] not in de[u]]
+    futuras = {j["n"] for j in liga.jor if fecha(j["cierre"]) > liga.ahora}
+    cobros = Counter(r["nombre"] for r in c.sel("puntos_usuario", "nombre,jornada,puntos,euros") if r["jornada"] in futuras and (r["euros"] or r["puntos"]))
+    mal += [f"{n} ya ha cobrado {k} jornadas que no se han jugado" for n, k in cobros.items()]
     return mal
 
 
@@ -426,7 +429,7 @@ def _main(sb, ahora, que, semilla, di):
         for t in b.noes: di("- ✋ " + t)
         for t in b.fallos: di("- ❌ " + t)
         malo += len(b.fallos); noes += len(b.noes)
-    mal = comprueba(sb, sala, juegan, liga) if liga else []
+    mal = comprueba(sb, sala, c, liga) if liga else []
     di("\n## Comprobaciones"); di("Todo en orden." if not mal and not malo else "")
     for t in mal: di("- ❌ " + t)
     if malo: di(f"- ❌ {malo} acciones han fallado (están marcadas arriba)")

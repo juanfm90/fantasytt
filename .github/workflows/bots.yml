@@ -1,0 +1,37 @@
+name: Bots de prueba
+# Presidentes automáticos para probar el juego (pruebas/bots.py). No forma parte de la web.
+# Cada día juegan los bots que haya. Para crearlos la primera vez: Actions > Bots de prueba > Run workflow > acción «empezar».
+# «borrar» los quita del todo, y el automático ya no hace nada hasta que se vuelva a lanzar «empezar».
+on:
+  schedule:
+    - cron: "41 10 * * *"   # después de la lectura de resultados de la mañana
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: "Qué hacer"
+        type: choice
+        options: [mirar, empezar, jugar, borrar]
+        default: mirar
+      sala:
+        description: "Nombre de la sala"
+        default: test
+      presidentes:
+        description: "Presidentes en la sala, contando personas y bots (sin el administrador). Máximo 10 bots"
+        default: "10"
+permissions:
+  contents: read
+concurrency: bots
+jobs:
+  bots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Jugar
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          ACCION: ${{ inputs.accion || 'jugar' }}
+          SALA: ${{ inputs.sala || 'test' }}
+          PRESIDENTES: ${{ inputs.presidentes || '10' }}
+        run: python3 pruebas/bots.py "$ACCION"
