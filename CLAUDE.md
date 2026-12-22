@@ -40,6 +40,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Aspecto**: por defecto "arcade" (juego de móvil), en `estilos/arcade.css`, que se carga encima de los estilos de `index.html` (estos son el **Modo clásico**, que no hay que romper). Interruptor «Modo clásico» en el menú de ajustes, por dispositivo (`fantasyfr-estilo`). Para volver atrás para todos: `ESTILO_BASE = "clasico"` en la cabecera de `index.html`. Al cambiar la hoja, subir su `?v=`. Probar cada pantalla nueva en los dos modos. Las mejoras de "juego de móvil" (p. ej. la animación de fin de jornada, `abrirFinJornada`) se apagan también con el Modo clásico: comprobar la variable `clasico`.
 - **Escudo de presidente**: `perfiles.escudo` = "forma.dibujo.color1.color2.simbolo" (`ESC_FORMAS`, `ESC_DIBUJOS`, `ESC_COLORES`, `ESC_SIMBOLOS` en `index.html`; no reordenar los colores). Quien no elige lleva uno sacado de su id. `avaP()` pinta el avatar; en Modo clásico, iniciales.
 - **Pabellón y mascota** (solo aspecto nuevo): `svgPabellon()` dibuja la escena de Equipo según el puesto (`nivelPab`); la mascota está en `estilos/mascota/*.svg`, generada por `scripts/hacer_mascota.py` (hola, celebra, triste, duerme, piensa).
+- **Navegación** (solo aspecto nuevo): `entraVista(dir)` desliza la pantalla al cambiar de pestaña; `CONSEJOS` son las frases de la pantalla de carga (sin cifras, porque los ajustes cambian).
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
