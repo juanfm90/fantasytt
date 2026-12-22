@@ -238,3 +238,5 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .btn-fav .nf,.btn-filtros .nf{text-shadow:none!important;font-family:var(--font);font-weight:800;color:#3a1d00;background:#ffd23c}.btn-fav[aria-pressed=true] .nf{color:#3a1d00;background:#fff}
 @media (max-width:374px){.sec-mer.directa .sm-cab .sm-tit{flex:1 1 0;gap:6px}.sec-mer.directa .sm-cab h3{font-size:1.08rem!important}.sec-mer.directa .btn-fav{padding:0 7px}}
 @media (max-width:374px){.sec-mer.directa .sm-cab .sm-chip{flex:0 0 100%;margin-left:0}}
+/* En la alineación, las cartas estrella ocupan lo mismo que las demás (el marco dorado va por fuera) */
+.pan-sx .carta.estrella:not(.fichada){margin:0 auto;width:100%;box-shadow:0 0 0 2px #ffd23c,0 0 16px 3px rgba(255,205,70,.55),0 6px 0 rgba(0,20,15,.45)}
