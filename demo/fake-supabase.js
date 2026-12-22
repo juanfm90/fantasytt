@@ -482,7 +482,7 @@ const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeA
 /* Solo para probar la demo: ?semanas=1 inventa resultados y movimientos de mercado de las semanas ya terminadas (J8 en adelante). */
 if (/semanas=1/.test(location.search + location.hash)) {
   for (const j of jornadas) if (j.n >= AJ.jornada_inicio && Date.parse(j.fin + "T23:59:59") < Date.now()) {
-    for (const p of jugadores) { const hv = h32(p.id + j.n); if (hv % 3 === 0) continue; const jug = 1 + hv % 2; resultados.push({ jornada: j.n, jugador_id: p.id, jugados: jug, ganados: Math.min(jug, (hv >> 4) % 3), racha: "", jug_ap: 0, gan_ap: 0 }); }
+    for (const p of jugadores) { const hv = h32(p.id + j.n); if (hv % 3 === 0) continue; const jug = 1 + hv % 2; resultados.push({ jornada: j.n, jugador_id: p.id, jugados: jug, ganados: Math.min(jug, (hv >>> 4) % 3), racha: "", jug_ap: 0, gan_ap: 0 }); }
     if (!(db.actividad || []).some(a => a.demoSem === j.n)) { const mio = db.plant.find(r => r.user_id === "u-lucia"), otro = db.plant.find(r => r.user_id === "u-pedro");
       if (mio && otro) { evento("clausula", "u-lucia", otro.jugador_id, 95000 + 1000 * j.n, "u-pedro"); evento("traspaso", "u-pedro", mio.jugador_id, 41000, "u-lucia"); const l = db.actividad.slice(-2); l.forEach((a, k) => { a.demoSem = j.n; a.creado = new Date(j.cierre).getTime() + (k + 1) * 3600e3; }); } }
   }

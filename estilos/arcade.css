@@ -164,3 +164,15 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .hoja-quien .tile small,.tile small{color:var(--lab)}
 .sob-pie{background:linear-gradient(transparent,#04281f 55%)}
 .ba-in input{background:#fff!important;color:#1a1d1b;box-shadow:inset 0 3px 0 rgba(0,0,0,.12)}
+/* Fin de jornada */
+.fj-vel{background:linear-gradient(97deg,#1f8fe0 0 49.3%,var(--tinta) 49.3% 50.7%,#d9432f 50.7%)}
+.fj-vel:not(:has(.rv)){background:radial-gradient(circle at 50% 22%,#2fc497,#0b5c4b 60%,#06392f)}
+.fj-cab{font:400 1.5rem var(--gorda);color:#fff;text-shadow:var(--contorno)}
+.fj-lado{border:3px solid var(--tinta);border-radius:20px;background:linear-gradient(#2f9bea,#145a9c);box-shadow:var(--relieve)}.fj-lado.rv{background:linear-gradient(#ef6a52,#a32a1c)}
+.fj-vs.solo .fj-lado{background:linear-gradient(#17755f,#0e4b3e)}
+.fj-lado.rv .fr-av{background:linear-gradient(#ffb09f,#c93a28)}
+.fj-nm,.fj-num,.fj-x,.fj-fin strong,.fj-j em{font-family:var(--gorda);font-weight:400;text-shadow:var(--contorno)}
+.fj-nm{font-size:1.05rem}.fj-num{font-size:3.4rem;color:#fff}.fj-x{font-size:2.1rem;color:#ffd23c}
+.fj-fin strong{font-size:2.7rem;color:#ffd23c}.fj-fin span{padding:3px 12px;border:2.5px solid var(--tinta);border-radius:999px;background:#0a3a2f}
+.fj-fin{min-height:88px}.fj-vel.p .fj-fin strong{color:#ffc4bc}
+.fj-j{border:2.5px solid var(--tinta);background:linear-gradient(#1f8a71,#125c4b);box-shadow:var(--relieve)}.fj-j em{font-size:1.3rem;color:#cfe6dd}
