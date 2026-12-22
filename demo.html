@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=12">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=13">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2224,6 +2224,17 @@ document.addEventListener("toggle", e => {
 /* Cabecera de la portada: la misma en la carga y en el acceso, para que al terminar de cargar solo cambie el texto de debajo. */
 /* Mascota: la pelota del juego (dibujos en estilos/mascota, generados por scripts/hacer_mascota.py). Solo con el aspecto nuevo. Los huecos vacíos la llevan por CSS (estilos/arcade.css). */
 const mascota = (animo, cls = "") => h("img", { class: "mascota " + cls, src: "estilos/mascota/" + animo + ".svg", alt: "", "aria-hidden": "true", draggable: "false" });
+/* Consejo al azar mientras carga (aspecto nuevo). Sin cifras: pueden cambiar en los ajustes. */
+const CONSEJOS = ["Tu capitán puntúa el doble. Elígelo mirando a quién se enfrenta.",
+  "Mira la tira de próximas jornadas: si su equipo no juega, tu titular no suma.",
+  "Las cartas con llama están en racha: puedes filtrarlas en Venta directa.",
+  "Tu reserva solo puntúa si falla un titular de su mismo sexo. No la dejes vacía.",
+  "Puedes vender jugadores del banquillo aunque la alineación esté bloqueada.",
+  "Cuanto más arriba estés en la sala, mejor es tu pabellón.",
+  "En las subastas, tu puja solo la ves tú.",
+  "El entrenador es gratis y da un bonus. Elige uno en cada jornada.",
+  "Toca tu escudo en Equipo para cambiarle la forma y los colores."];
+const consejo = CONSEJOS[Math.floor(Math.random() * CONSEJOS.length)];
 const heroPortada = texto => h("div", { class: "hero-login" },
   h("div", { class: "mini-mesa", "aria-hidden": "true" }, clasico ? null : mascota("hola", "ms-portada"), h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))),
   h("h2", {}, "Table Tennis Fantasy"),
@@ -4083,20 +4094,32 @@ function render() {
   renderHead();
   const main = $("#main");
   document.body.classList.toggle("sinnav", !sesion || !cargado);   // sin sesión (o cargando) no hay barra inferior
+  const eraPortada = document.body.classList.contains("portada");
   document.body.classList.toggle("portada", !errCarga && (!cargado || (!sesion && vista !== "reg")));   // sin sesión: pantalla de acceso a pantalla completa
-  if (!cargado) { main.replaceChildren(h("div", { class: "portada-in", role: "status" }, heroPortada("Cargando…"))); return; }
+  if (!cargado) { main.replaceChildren(h("div", { class: "portada-in", role: "status" }, heroPortada("Cargando…"), clasico ? null : h("div", { class: "consejo" }, h("b", {}, "Consejo"), h("span", {}, consejo)))); return; }
   if (errCarga) { main.replaceChildren(h("div", { class: "panel" }, h("h2", {}, "No se pudo conectar"), h("p", {}, errCarga),
     h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Reintentar"))); return; }
   if (vista === "adm" && !(perfil && perfil.es_admin)) vista = "ali";
   main.replaceChildren({ ali: vistaAli, mer: vistaMer, cal: vistaCal, par: vistaCal, lig: vistaCal, cla: vistaCla, jug: vistaJug, reg: vistaReg, adm: vistaAdm }[vista]());
+  if (eraPortada && !document.body.classList.contains("portada")) entraVista("sube");
   animarDinero();
   dirSemana = 0;   // la animación de cambio de semana solo se usa una vez
 }
+/* Aspecto nuevo: la pantalla entra desde el lado de su pestaña (der, izq) o desde abajo (sube). La clase se quita al acabar para no afectar a lo que va fijo. */
+const ORDEN_TAB = { ali: 0, mer: 1, cla: 2, cal: 3 };
+function entraVista(dir) {
+  const m = $("#main"); m.classList.remove("v-der", "v-izq", "v-sube");
+  if (clasico || !dir) return;
+  void m.offsetWidth; m.classList.add("v-" + dir);
+  m.onanimationend = e => { if (e.target === m) m.classList.remove("v-der", "v-izq", "v-sube"); };
+}
+const tabDe = v => ORDEN_TAB[v === "jug" ? "mer" : v === "par" || v === "lig" ? "cal" : v];
 async function irA(v) {
+  const deT = tabDe(vista), aT = tabDe(v), dir = v === vista ? null : deT == null || aT == null || deT === aT ? "sube" : aT > deT ? "der" : "izq";
   if (v === "par" || v === "lig") { calSub = v; v = "cal"; }
   if (v === "cal") camIr = true;
   document.querySelectorAll("details.dd[open]").forEach(d => { d.open = false; });
-  vista = v; render(); window.scrollTo(0, 0);
+  vista = v; render(); window.scrollTo(0, 0); entraVista(dir);
   if ((vista === "cla" || vista === "ali" || vista === "mer") && sesion && perfil && perfil.sala_id) { const v = vista; await cargarMercado(); await Promise.all([cargarPlantilla(), refrescarClasif(), cargarSaldo(), cargarOfertas(), cargarActividad()]); await cargarOcupados(); if (vista === v) render(); }
   if (vista === "adm" && perfil && perfil.es_admin) { try { await cargarAdmin(); } catch (x) { toast(msg(x)); } if (vista === "adm") render(); }
 };

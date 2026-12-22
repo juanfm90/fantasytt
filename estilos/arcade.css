@@ -339,3 +339,19 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .hoja-vacio,.act-vacio,.avisos .vacio{text-align:center}
 .toast{padding-left:64px;min-height:48px;display:grid;align-items:center}.toast[hidden]{display:none}
 .toast::before{content:"";position:absolute;left:-12px;bottom:-4px;width:78px;height:66px;background:url(mascota/hola.svg) center/contain no-repeat}
+
+/* ---------- Vida al navegar: pantallas que entran, pestañas y paneles con rebote, consejo al cargar ---------- */
+nav+.wrap{overflow-x:clip}
+#main.v-der{animation:vDer .42s cubic-bezier(.25,1.2,.45,1)}#main.v-izq{animation:vIzq .42s cubic-bezier(.25,1.2,.45,1)}#main.v-sube{animation:vSube .32s cubic-bezier(.2,1.2,.4,1)}
+@keyframes vDer{from{transform:translateX(60%);opacity:.25}40%{opacity:1}}
+@keyframes vIzq{from{transform:translateX(-60%);opacity:.25}40%{opacity:1}}
+@keyframes vSube{from{transform:translateY(44px) scale(.97);opacity:0}60%{opacity:1}}
+.tab[aria-selected=true]{animation:tabSube .32s cubic-bezier(.2,1.7,.4,1)}@keyframes tabSube{from{transform:translateY(16px)}}
+.tab[aria-selected=true] svg{animation:tabIco .5s ease-out}@keyframes tabIco{0%{transform:scale(.7)}35%{transform:scale(1.28) rotate(-9deg)}65%{transform:scale(.94) rotate(5deg)}}
+.modal-fondo,.hoja-fondo{animation:fondoIn .18s ease-out}@keyframes fondoIn{from{background-color:rgba(2,24,19,0)}}
+.modal-fondo>.modal{animation:modalPum .34s cubic-bezier(.2,1.5,.4,1)}@keyframes modalPum{from{transform:scale(.82) translateY(26px);opacity:0}50%{opacity:1}}
+.hoja{transform-origin:50% 100%;animation:hojaPum .38s ease-out}@keyframes hojaPum{0%{transform:translateY(70%)}58%{transform:scaleY(1.025)}80%{transform:scaleY(.994)}100%{transform:none}}
+.consejo{display:grid;gap:4px;justify-items:center;text-align:center;margin:8px auto 0;max-width:330px;padding:16px 16px 14px;position:relative;border:3px solid var(--tinta);border-radius:18px;background:linear-gradient(#17755f,#0e4b3e);box-shadow:inset 0 2px 0 rgba(255,255,255,.25),0 5px 0 rgba(0,30,20,.35);animation:modalPum .34s cubic-bezier(.2,1.5,.4,1)}
+.consejo b{position:absolute;top:-15px;padding:2px 14px;border:2.5px solid var(--tinta);border-radius:999px;background:linear-gradient(#ffd23c,#f58a07);color:#3a1d00;font:400 .95rem/1.4 var(--gorda)}
+.consejo span{font:700 .95rem/1.4 var(--font);color:#fff}
+@media (prefers-reduced-motion:reduce){#main.v-der,#main.v-izq,#main.v-sube,.tab[aria-selected=true],.tab[aria-selected=true] svg,.modal-fondo,.hoja-fondo,.modal-fondo>.modal,.hoja,.consejo{animation:none}}
