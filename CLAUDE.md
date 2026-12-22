@@ -46,6 +46,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Subastas** (solo aspecto nuevo): `relojSubasta()` es la cuenta atrás (última hora en rojo; al llegar a cero pide los resultados) y `escenaMazo()` enseña el resultado de cada subasta en la que pujaste, ganada o perdida.
 - **Escalada del Ranking** (solo aspecto nuevo): `escenaEscalada(n)` sale una vez por jornada terminada al entrar en Ranking; las filas pasan de la clasificación anterior a la nueva.
 - **Arranque**: `cargarPrivado` pide todo en dos tandas en paralelo y no pinta hasta tenerlo. La «foto» (`guardaFoto`/`ponFoto`, `fantasyfr-foto` en el dispositivo) enseña al instante lo último visto; por detrás se pone al día y solo repinta si algo cambia. Las acciones esperan a `fresco`. Si se añade un dato privado nuevo que se pinte al entrar, meterlo en `datosFoto`/`ponFoto` y subir `FOTO_V`.
+- **Bots de prueba** (`pruebas/bots.py` + workflow `bots.yml`; no es parte de la web): presidentes automáticos de nivel medio, marcados «(bot)», que juegan una vez al día como un usuario normal (mismos permisos y reglas). Acciones: `mirar`, `empezar` (los crea hasta 10 presidentes), `jugar`, `borrar`. Al terminar comprueban las reglas del juego; si algo falla, el workflow sale en rojo. Si se añade una acción nueva al juego, enseñársela también a los bots.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
