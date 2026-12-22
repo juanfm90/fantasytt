@@ -1130,7 +1130,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=2">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=3">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2410,10 +2410,10 @@ function carta(id, o = {}) {
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, String(val)), h("span", {}, lab));
   const r3 = rachaDe(id).slice(-3);
   const forma = h("div", { class: "pts3", role: "img", title: r3 ? "Forma: sus últimos " + r3.length + " partidos (verde ganado, rojo perdido)" : "Aún sin partidos", "aria-label": r3 ? "Forma: " + [...r3].map(c => c === "G" ? "ganado" : "perdido").join(", ") : "Aún sin partidos" }, [...r3].map(c => h("i", { class: c === "G" ? "g" : "p" })));
-  return h("div", { class: "carta " + niv + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : ""), "data-nivel": niv, "data-pid": String(id) },
+  return h("div", { class: "carta " + niv + (esEstrella(id) ? " estrella" : "") + (enRacha(id) ? " enracha" : "") + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : ""), "data-nivel": niv, "data-pid": String(id) },
     h("div", { class: "c-top" }, h("span", { class: "c-liga", title: nomCat(p ? catDe(p.equipo_id) : "S") }, etqCat(p ? catDe(p.equipo_id) : "S")), h("span", { class: "cat" }, sx === "F" ? "FEM" : "MASC")),
     o.menu || null,
-    h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v)), forma), p ? escudo(p.equipo_id, true) : null),
+    h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v), enRacha(id) ? llama() : null), forma), p ? escudo(p.equipo_id, true) : null),
     h("div", o.sinFicha ? { class: "nom" } : { class: "nom ficha", role: "button", tabindex: "0", title: "Ver ficha", onclick: () => abrirFicha(id), onkeydown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirFicha(id); } } }, h("span", { class: "n" }, p ? p.nombre : id), h("span", { class: "club" }, p ? eq.get(p.equipo_id).corto : "")),
     h("div", { class: "ests" },
       est(s.jug, "PJ", "Partidos individuales jugados en la liga"), est(s.gan, "V", "Victorias en la liga"),
@@ -2457,7 +2457,11 @@ function abrirHoja(titulo, cab, items) {
   document.body.appendChild(fondo); document.addEventListener("keydown", tecla); x.focus();
   return cerrar;
 }
-const tileJ = id => { const v = valDe(id); return h("span", { class: "tile " + nivelDe(v) }, h("b", {}, String(v)), h("small", {}, sexoDe(id) === "F" ? "FEM" : "MASC")); };
+/* Cartas especiales (solo con el aspecto nuevo; en Modo clásico no hay): «estrella» = valoración de 90 o más; «en racha» = ha ganado sus 3 últimos partidos. */
+const esEstrella = id => !clasico && valDe(id) >= 90;
+const enRacha = id => !clasico && rachaDe(id).slice(-3) === "GGG";
+const llama = () => { const e = h("span", { class: "c-llama", role: "img", title: "En racha: ha ganado sus 3 últimos partidos", "aria-label": "En racha" }); e.innerHTML = '<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M13 1c1 5 8 8 8 16a9 9 0 0 1-18 0c0-4 2-6 3-9 1 2 2 3 3 3 1-3 1-7 4-10z" fill="#ff5a1f" stroke="#04231c" stroke-width="2" stroke-linejoin="round"/><path d="M12.500 13c.5 3 4 4 4 7.500a4.500 4.500 0 0 1-9 0c0-2 1-3 1.500-4 .7.900 1.300 1.200 2 1 .6-1.500.6-3 1.500-4.500z" fill="#ffd23c"/></svg>'; return e; };
+const tileJ = id => { const v = valDe(id); return h("span", { class: "tile " + nivelDe(v) + (esEstrella(id) ? " estrella" : "") }, h("b", {}, String(v)), h("small", {}, sexoDe(id) === "F" ? "FEM" : "MASC")); };
 const chipLiga = id => { const p = pj.get(id); return h("span", { class: "chip-liga" }, etqCat(p ? catDe(p.equipo_id) : "S")); };
 async function recargarAli() {
   if (!sesion) return;
@@ -2863,7 +2867,8 @@ function vistaMer() {
     seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
       info, h("div", { class: "mer-busca" }, inp, bFil), bJue, lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
-        [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), NIVEL_TXT[k]))),
+        [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), !clasico && k === "oro" ? "Oro (75-89)" : NIVEL_TXT[k])),
+        clasico ? null : h("span", {}, h("i", { style: "background:#8a2be2" }), "Estrella (90-100)"), clasico ? null : h("span", { class: "ley-ll" }, llama(), "En racha: 3 victorias seguidas")),
       h("button", { class: "btn small", type: "button", style: "margin-top:12px", onclick: () => irA("jug") }, "Ver todos los jugadores y sus estadísticas")));
 }
 
