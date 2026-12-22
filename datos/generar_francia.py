@@ -112,6 +112,7 @@ probd 14
 # La FFTT aún no ha puesto fecha (sale "1 de enero" y sin hora): no se cargan hasta que la publique.
 SIN_FECHA = [("proad", 10, "nimes", "quimper")]
 PREVIA = (F("2026-09-22"), F("2026-12-29"))   # jornada 0: lo jugado antes de empezar. Solo para estadísticas y valoración, no puntúa.
+ABRE_J1 = datetime.date(2026, 12, 22)   # apertura de la J1, adelantada
 
 
 def partidos():
@@ -138,11 +139,11 @@ def comprobar(ps):
 
 def jornadas(ps):
     """Jornada del juego = semana de miércoles a martes con partidos. Se bloquea a las 00:00 del día del primer partido y
-    la siguiente se abre el miércoles, al día siguiente de terminar la anterior."""
+    la siguiente se abre el miércoles, al día siguiente de terminar la anterior. La J1 se abre antes (ABRE_J1): no hay nada que esperar."""
     sem = collections.defaultdict(set)
     for p in ps:
         d = F(p["fecha"]); sem[d + datetime.timedelta(days=(1 - d.weekday()) % 7)].add(d)   # martes en que termina
-    out, abre = [], PREVIA[1] + datetime.timedelta(days=1)
+    out, abre = [], ABRE_J1
     for n, (fin, dias) in enumerate(sorted(sem.items()), 1):
         out.append({"n": n, "abre": abre, "fecha": min(dias), "fin": fin}); abre = fin + datetime.timedelta(days=1)
     return out
