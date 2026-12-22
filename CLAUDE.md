@@ -24,7 +24,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - Tests SQL: PostgreSQL 16 local con el esquema real, auth simulada con `set_config('request.jwt.claim.sub', ...)`.
 
 ## Liga francesa en este repo (manda sobre lo que se dice de la española)
-- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`, `fr_6_fichados.sql`.
+- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`, `fr_6_fichados.sql`, `fr_7_escudos.sql`.
 - **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior (la J1, adelantada al 22 dic 2026: `ABRE_J1`) y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
 - **Divisiones**: `equipos.categoria` 'S' = Pro A, 'H' = Pro B (mitad de precio y dinero); `liga` = sexo; `competicion` = 'FR'. Todavía nada filtra por competición.
 - **Calendario**: se edita en `datos/generar_francia.py`, que genera `francia.json`, `francia.js` (demo) y `fr_2_calendario.sql`. Fuente: `fftt.com/pro/<proam|proad|probm|probd>/calendrier`.
@@ -38,6 +38,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - Un cambio de fecha NO se aplica solo: da error, y hay que editar `datos/generar_francia.py`, regenerar y aplicar `fr_2_calendario.sql`.
 - `scripts/actualizar_resultados.py` es el lector español; aquí no se usa.
 - **Aspecto**: por defecto "arcade" (juego de móvil), en `estilos/arcade.css`, que se carga encima de los estilos de `index.html` (estos son el **Modo clásico**, que no hay que romper). Interruptor «Modo clásico» en el menú de ajustes, por dispositivo (`fantasyfr-estilo`). Para volver atrás para todos: `ESTILO_BASE = "clasico"` en la cabecera de `index.html`. Al cambiar la hoja, subir su `?v=`. Probar cada pantalla nueva en los dos modos. Las mejoras de "juego de móvil" (p. ej. la animación de fin de jornada, `abrirFinJornada`) se apagan también con el Modo clásico: comprobar la variable `clasico`.
+- **Escudo de presidente**: `perfiles.escudo` = "forma.dibujo.color1.color2.simbolo" (`ESC_FORMAS`, `ESC_DIBUJOS`, `ESC_COLORES`, `ESC_SIMBOLOS` en `index.html`; no reordenar los colores). Quien no elige lleva uno sacado de su id. `avaP()` pinta el avatar; en Modo clásico, iniciales.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
