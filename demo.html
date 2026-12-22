@@ -1133,7 +1133,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=14">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=15">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -3608,6 +3608,79 @@ async function filasRival(uid, n) {   // [{id, pts, falta}] del rival, o null si
   const ef = efectivoDeFilas(n, aliAjenas[clave], entDeFilas(entAjenos[uid], n), tacDeFilas(entAjenos[uid], n));
   return [...ef.tit, ...Object.keys(ef.sustituye)].map(id => ({ id, pts: ef.pts(id), falta: ef.ausentes.includes(id), cap: ef.cap === id }));
 }
+/* Partido a partido (solo aspecto nuevo): antes del duelo, cada jugador de tu alineación sale a la mesa y se ven sus partidos reales de la jornada,
+   en orden. El peloteo es un dibujo: de cada partido solo se guarda si se ganó o se perdió. Un toque adelanta y «Saltar» lleva al final. */
+const ganPerDe = (n, id) => {   // ["G", "P"…]: si el orden no cuadra con el resultado, primero los perdidos
+  const r = (D.res[n] || {})[id]; if (!r || !r[0]) return [];
+  const o = String(r[2] || ""), g = [...o].filter(c => c === "G").length;
+  return o.length === r[0] && g === r[1] ? [...o] : [..."P".repeat(Math.max(0, r[0] - r[1])), ..."G".repeat(r[1])];
+};
+const svgMesaPP = () => '<svg viewBox="0 0 340 190" aria-hidden="true"><ellipse cx="170" cy="176" rx="132" ry="9" fill="#04231c" opacity=".35"/>' +
+  '<path d="M78 128l-10 48M262 128l10 48M120 128v44M220 128v44" stroke="#04231c" stroke-width="9" stroke-linecap="round"/><path d="M78 128l-10 48M262 128l10 48M120 128v44M220 128v44" stroke="#8fa9b8" stroke-width="4" stroke-linecap="round"/>' +
+  '<path d="M62 104h216l24 26H38z" fill="#2f7fe0" stroke="#04231c" stroke-width="4" stroke-linejoin="round"/><path d="M52 117h236" stroke="#fff" stroke-width="2.500" opacity=".85"/><path d="M38 130h264v9H38z" fill="#1c4f9a" stroke="#04231c" stroke-width="4" stroke-linejoin="round"/>' +
+  '<path d="M165 78h10v52h-10z" fill="#fff" opacity=".85" stroke="#04231c" stroke-width="3" stroke-linejoin="round"/><path d="M165 86h10M165 95h10M165 104h10M165 113h10M165 121h10" stroke="#04231c" stroke-width="1.200" opacity=".5"/></svg>';
+const svgPalaPP = c => '<svg viewBox="0 0 44 66" aria-hidden="true"><path d="M17 38h10v22a5 5 0 0 1-10 0z" fill="#e0a55c" stroke="#04231c" stroke-width="3.500"/><ellipse cx="22" cy="22" rx="18" ry="20" fill="' + c + '" stroke="#04231c" stroke-width="3.500"/><ellipse cx="16" cy="15" rx="6" ry="7" fill="#fff" opacity=".3"/></svg>';
+function escenaPartidos(n, filas) {   // filas: las de abrirFinJornada, de menos a más puntos
+  return new Promise(listo => {
+    const num = h("b", {}, "0"), sitio = h("div", { class: "pm-carta" }), info = h("div", { class: "pm-info", role: "status" }), bola = h("i", { class: "pm-bola" });
+    const dib = (cls, svg) => { const e = h("span", { class: cls, "aria-hidden": "true" }); e.innerHTML = svg; return e; };
+    const pA = dib("pm-pala a", svgPalaPP("#e23b3b")), pB = dib("pm-pala b", svgPalaPP("#3a4a55")), mesa = h("div", { class: "pm-mesa" }, dib("pm-tab", svgMesaPP()), pA, pB, bola);
+    const tira = h("div", { class: "pm-tira" }, ...filas.map(f => h("div", { class: "pm-j" }, tileJ(f.id), h("em", {}, "")))), saltar = h("button", { type: "button", class: "btn small" }, "Saltar");
+    const vel = h("div", { class: "fj-vel pm", role: "dialog", "aria-modal": "true", "aria-label": "Tus partidos de la " + wDe(n) },
+      h("div", { class: "pm-cab" }, h("span", {}, "Partido a partido"), saltar), h("div", { class: "pm-tot" }, h("small", {}, "Tus puntos"), num), sitio, mesa, info, tira);
+    let hecho = false, sigue = null, total = 0;
+    const previo = document.activeElement, tecla = e => { if (e.key === "Escape") fin(); };
+    const fin = () => { if (hecho) return; hecho = true; document.removeEventListener("keydown", tecla); if (sigue) sigue(); listo(); vel.remove(); if (previo && previo.focus && previo.isConnected) previo.focus({ preventScroll: true }); };
+    const espera = ms => new Promise(ok => { const t = setTimeout(() => { sigue = null; ok(); }, ms); sigue = () => { clearTimeout(t); sigue = null; ok(); }; });
+    const suma = v => { total = Math.round((total + v) * 10) / 10; num.textContent = pn(fP(total)); num.animate([{ transform: "scale(1.45)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.3,1.6,.5,1)" }); };
+    const vuela = (txt, cls) => { mesa.querySelectorAll(".pm-mas").forEach(x => x.remove()); const e = h("i", { class: "pm-mas " + cls }, txt); mesa.append(e); setTimeout(() => e.remove(), 900); };
+    const punto = async (gana, sem) => {   // peloteo de 3 a 5 golpes: el último pasa de largo (ganado) o se queda (perdido)
+      const K = mesa.offsetWidth / 340, izq = -122, der = 122, golpes = gana ? 3 + sem % 2 * 2 : 4 - sem % 2, red = !gana && sem % 2 === 1, T = 210, N = 9, fr = [];   // red: tu último golpe se queda en la red
+      for (let g = 0; g < golpes; g++) {
+        const mio = g % 2 === 0, x0 = mio ? izq : der, ult = g === golpes - 1, x1 = ult ? (red ? -8 : mio ? der + 90 : izq - 90) : -x0;
+        for (let i = g ? 1 : 0; i <= N; i++) {
+          const t = i / N, x = x0 + (x1 - x0) * t, y = ult && red ? 44 - 26 * t : t < .7 ? 44 + 80 * t * (.7 - t) * 1.35 - 44 * t / .7 : (ult ? 70 : 44) * Math.sin((t - .7) / .3 * Math.PI / 2);
+          fr.push({ transform: "translate(" + (x * K).toFixed(1) + "px," + (-y * K).toFixed(1) + "px)", offset: (g + t) / golpes });
+        }
+      }
+      mesa.classList.add("juega"); const D0 = T * golpes * (gana ? .95 : 1); bola.getAnimations().forEach(a => a.cancel()); bola.animate(fr, { duration: D0, fill: "both" });
+      const golpe = (p, s, cuando) => p.animate([{ transform: "none" }, { transform: "translateX(" + 10 * s + "px) rotate(" + 34 * s + "deg)", offset: .3 }, { transform: "none" }], { duration: 230, delay: Math.max(0, cuando), easing: "ease-out" });
+      for (let g = 0; g < golpes; g++) golpe(g % 2 ? pB : pA, g % 2 ? -1 : 1, D0 * g / golpes - 60);
+      await espera(D0); [bola, pA, pB].forEach(e => e.getAnimations().forEach(a => a.finish()));
+      if (red && !hecho) bola.animate([{ transform: "translate(" + -8 * K + "px," + -18 * K + "px)" }, { transform: "translate(" + -22 * K + "px,0)" }], { duration: 160, easing: "ease-in", fill: "both" });
+    };
+    const corre = async () => {
+      await espera(350);
+      for (let i = 0; i < filas.length && !hecho; i++) {
+        const f = filas[i], p = pj.get(f.id) || { nombre: "Jugador" }, ps = ganPerDe(n, f.id), chip = tira.children[i], base = ps.filter(c => c === "G").length * PV();
+        [...tira.children].forEach((c, q) => c.classList.toggle("on", q === i));
+        const pips = h("div", { class: "pm-pips" }, ...ps.map(() => h("i", {}))), lin = h("strong", {}, p.nombre), sub = h("span", {}, "");
+        const c = h("div", { class: "pm-c" + (ps.length ? "" : " gris") }, carta(f.id, { mini: true, sinest: true, sinFicha: true }), f.cap ? h("b", { class: "pm-cap" }, "Capitán") : null);
+        sitio.replaceChildren(c); info.replaceChildren(lin, pips, sub); bola.getAnimations().forEach(a => a.cancel()); mesa.classList.remove("juega"); mesa.classList.toggle("quieta", !ps.length);
+        c.animate([{ transform: "translateX(-105vw) rotate(-14deg)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.2,1.25,.4,1)" });
+        if (!ps.length) { sub.textContent = "No ha jugado esta jornada"; suena("pop"); chip.classList.add("no"); chip.lastChild.textContent = "–"; await espera(1100); continue; }
+        await espera(430);
+        for (let k = 0; k < ps.length && !hecho; k++) {
+          const g = ps[k] === "G"; sub.textContent = ps.length > 1 ? "Partido " + (k + 1) + " de " + ps.length : "Un partido"; pips.children[k].className = "va";
+          await punto(g, k + i); if (hecho) return;
+          pips.children[k].className = g ? "g" : "p"; sub.textContent = g ? "¡Partido ganado!" : "Partido perdido"; vuela(g ? "+" + pn(fP(PV())) : "✕", g ? "g" : "p");
+          c.animate(g ? [{ transform: "none" }, { transform: "translateY(-14px) scale(1.06)" }, { transform: "none" }] : [{ transform: "none" }, { transform: "translateX(-7px) rotate(-2deg)" }, { transform: "translateX(6px) rotate(2deg)" }, { transform: "none" }], { duration: 340, easing: "ease-out" });
+          if (g) suma(PV()); suena(g ? "punto" : "pop"); if (g && navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+          await espera(560);
+        }
+        if (hecho) return;
+        const extra = Math.round((f.pts - base) * 10) / 10;   // capitán, entrenador o táctica
+        if (extra) { suma(extra); sub.textContent = (f.cap && extra > 0 ? "Capitán" : extra > 0 ? "Bonus" : "Táctica") + ": " + (extra > 0 ? "+" : "") + pn(fP(extra)); vuela((extra > 0 ? "+" : "") + pn(fP(extra)), extra > 0 ? "o" : "p"); suena(extra > 0 ? "moneda" : "pop"); await espera(850); }
+        chip.classList.add(f.pts > 0 ? "si" : "ko"); chip.lastChild.textContent = (f.pts > 0 ? "+" : "") + pn(fP(f.pts));
+        if (!hecho && i < filas.length - 1) { c.animate([{ transform: "none" }, { transform: "translateX(105vw) rotate(14deg)" }], { duration: 230, easing: "ease-in", fill: "both" }); await espera(210); }
+      }
+      if (hecho) return; mesa.classList.add("quieta"); await espera(500); fin();
+    };
+    saltar.onclick = e => { e.stopPropagation(); fin(); }; vel.onclick = () => { if (sigue) sigue(); };
+    document.body.append(vel); document.addEventListener("keydown", tecla); saltar.focus({ preventScroll: true });
+    corre().catch(fin);
+  });
+}
 let finPend = false;   // el fin de jornada está a punto de abrirse: los sobres esperan
 async function abrirFinJornada(n) {
   document.querySelectorAll(".fj-vel").forEach(e => e.remove());
@@ -3618,6 +3691,7 @@ async function abrirFinJornada(n) {
   const mias = orden([...ef.tit, ...Object.keys(ef.sustituye)].map(id => ({ id, pts: ptsJug(n, id), falta: ef.ausentes.includes(id), cap: capitanDe(n) === id })));
   const suyas = rv && !bye ? orden(((await filasRival(rv.id, n).catch(() => null)) || [])) : [];
   const totYo = x ? rv.mios : de.tot, totRv = x ? rv.pts : 0;
+  if (!clasico && !reducido && document.body.animate && !enRojo(n) && mias.some(f => ganPerDe(n, f.id).length)) { await escenaPartidos(n, mias); if (!sesion || sesion.user.id !== yo) return; }
   const gano = x ? x.ganador === yo : r.ganadores.some(u => u.id === yo), tablas = x && !x.ganador && !bye;
   const lado = (nombre, uid, cls, nomAv) => { const num = h("b", { class: "fj-num" }, "0"); return { num, v: 0, el: h("div", { class: "fj-lado " + cls }, uid ? avaP("fr-av", uid, nomAv) : h("span", { class: "fr-av", "aria-hidden": "true" }, "ME"), h("span", { class: "fj-nm" }, nombre), num) }; };
   const A = lado("Tú", yo, "yo", perfil.nombre), B = rv ? lado(bye ? "Media de la sala" : rv.nombre, bye ? null : rv.id, "rv", rv.nombre) : null;
