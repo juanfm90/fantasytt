@@ -25,7 +25,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 
 ## Liga francesa en este repo (manda sobre lo que se dice de la española)
 - **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`, `fr_6_fichados.sql`.
-- **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
+- **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior (la J1, adelantada al 22 dic 2026: `ABRE_J1`) y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
 - **Divisiones**: `equipos.categoria` 'S' = Pro A, 'H' = Pro B (mitad de precio y dinero); `liga` = sexo; `competicion` = 'FR'. Todavía nada filtra por competición.
 - **Calendario**: se edita en `datos/generar_francia.py`, que genera `francia.json`, `francia.js` (demo) y `fr_2_calendario.sql`. Fuente: `fftt.com/pro/<proam|proad|probm|probd>/calendrier`.
 - **Valoración y precio: SIEMPRE según los puntos FFTT** (decisión del usuario), nunca por % de victorias. Escala fija por sexo, común a Pro A y Pro B (ajustes `fftt_min_m/max_m` 2400-4500, `fftt_min_f/max_f` 1900-2950). Un disparador recalcula `jugadores.valoracion` al cambiar `puntos_fftt`.

@@ -51,7 +51,7 @@ on conflict (id) do update set corto = excluded.corto, nombre = excluded.nombre,
 
 insert into public.jornadas (n, fecha, cierre, fin, abre) values
   (0, '2026-09-22', timestamp '2026-09-22 00:00' at time zone 'Europe/Madrid', '2026-12-29', timestamp '2026-09-22 00:00' at time zone 'Europe/Madrid'),
-  (1, '2027-01-05', timestamp '2027-01-05 00:00' at time zone 'Europe/Madrid', '2027-01-05', timestamp '2026-12-30 00:00' at time zone 'Europe/Madrid'),
+  (1, '2027-01-05', timestamp '2027-01-05 00:00' at time zone 'Europe/Madrid', '2027-01-05', timestamp '2026-12-22 00:00' at time zone 'Europe/Madrid'),
   (2, '2027-01-07', timestamp '2027-01-07 00:00' at time zone 'Europe/Madrid', '2027-01-12', timestamp '2027-01-06 00:00' at time zone 'Europe/Madrid'),
   (3, '2027-01-15', timestamp '2027-01-15 00:00' at time zone 'Europe/Madrid', '2027-01-19', timestamp '2027-01-13 00:00' at time zone 'Europe/Madrid'),
   (4, '2027-01-22', timestamp '2027-01-22 00:00' at time zone 'Europe/Madrid', '2027-01-26', timestamp '2027-01-20 00:00' at time zone 'Europe/Madrid'),
