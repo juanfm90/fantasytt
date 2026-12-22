@@ -2591,7 +2591,7 @@ function vistaAli() {
     } else if (modo === "silla") {
       its.push({ ic: "up", t: "Pasar a titular", d: llenoT(sx) ? "Ya tienes 2 titulares " + (sx === "F" ? "femeninas" : "masculinos") + ": envía antes uno al banquillo." : "Entra en la alineación titular.", disabled: llenoT(sx), onclick: () => moverRol(n, id, "titular") });
       its.push({ ic: "bench", t: "Enviar al banquillo", d: "Deja de ser suplente. Sigue en tu plantilla.", onclick: () => sacar(n, id) });
-    } else {
+    } else if (!cierr) {
       its.push({ ic: "up", t: "Poner de titular", d: llenoT(sx) ? "Cupo lleno: ya tienes 2 titulares " + (sx === "F" ? "femeninas" : "masculinos") + "." : "Entra en la alineación titular.", disabled: llenoT(sx), onclick: () => poner(n, id, "titular") });
       its.push({ ic: "swap", t: "Poner de suplente", d: res ? "Cupo lleno: ya tienes suplente " + (sx === "F" ? "femenino" : "masculino") + "." : "Puntúa solo si un titular de su sexo no juega.", disabled: !!res, onclick: () => poner(n, id, "reserva") });
     }
@@ -2674,7 +2674,8 @@ function vistaAli() {
       h("div", { class: "fb-info" }, h("strong", { role: "button", tabindex: "0", onclick: () => abrirFicha(id) }, p ? p.nombre : id),
         h("span", { class: "fb-eq" }, p ? eq.get(p.equipo_id).corto : "", " ", chipLiga(id)),
         h("span", { class: "fb-st" }, "PJ " + s.jug + " · V " + s.gan + " · PTS " + s.pts, " ", h("span", { class: "pts3" }, [...r3].map(c => h("i", { class: c === "G" ? "g" : "p" }))))),
-      acc, cierr ? null : h("button", { type: "button", class: "fb-menu", "aria-label": "Acciones de " + nom(id), onclick: () => abrirAcciones(id, "banco") }, "⋯"));
+      /* Con la jornada bloqueada el banquillo se puede seguir vendiendo: no puntúa, así que no cambia nada de esa jornada. */
+      acc, cierr && !actual ? null : h("button", { type: "button", class: "fb-menu", "aria-label": "Acciones de " + nom(id), onclick: () => abrirAcciones(id, "banco") }, "⋯"));
   };
   const valorPl = DINERO() ? plant.reduce((t, id) => t + precioJ(id), 0) : null;
   const infoBanq = "Tu plantilla tiene " + plant.length + " de " + MAXP() + " jugadores" + (valorPl != null ? " (valor " + eur(valorPl) + ")" : "") + ". Los jugadores del banquillo son tuyos pero no puntúan. Asígnalos al equipo titular para conseguir puntos en la próxima jornada.";
@@ -2684,7 +2685,7 @@ function vistaAli() {
 
   const head = h("div", { class: "panel head-ali" },
     entrenador(),
-    !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada: puntúan los partidos de esta jornada, " + rangoJ(j) + ". Al día siguiente de terminar podrás cambiarla para la próxima." : "Historial de la " + wDe(n) + ": solo consulta."),
+    !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada: puntúan los partidos de esta jornada, " + rangoJ(j) + ". Al día siguiente de terminar podrás cambiarla para la próxima." + (banquillo.length && DINERO() ? " Mientras tanto puedes vender a los jugadores del banquillo." : "") : "Historial de la " + wDe(n) + ": solo consulta."),
     cierr ? null : avisoAlineacion(j, tit, banquillo),
     !cierr && hayCoste(n) && tit.length ? h("p", { class: "coste-ali" }, icoH("tag", 15), h("span", {}, "Coste de esta jornada: ", h("b", {}, eur(tit.reduce((t, id) => t + costeJug(id, n), 0))), " · se cobra al cerrarse la alineación. El suplente solo cuesta si sustituye.")) : null,
     cierr && enRojo(n) ? h("p", { class: "alerta-ali urg rojo-sem", role: "status" }, icoH("info", 18), h("span", {}, "En esta jornada tu dinero estaba en números rojos al cerrarse la alineación: no puntuó ni dio dinero.")) : null,
@@ -3556,7 +3557,7 @@ function vistaReg() {
         h("li", {}, "Cada partido individual ganado de un titular da " + PV() + " puntos. Perderlo o no jugar da 0." + (tacOk() ? " Junto al entrenador eliges una táctica gratis (un único cambio por jornada, hasta que se bloquee): Ofensiva (victoria " + fP(D.aj.tactica_of_vic / 10) + ", derrota −" + fP(D.aj.tactica_of_der / 10) + ") o Defensiva (victoria " + fP(D.aj.tactica_de_vic / 10) + ", derrota +" + fP(D.aj.tactica_de_jug / 10) + "). Los multiplicadores del capitán y del Estratega solo afectan a las victorias. Con Ofensiva una mala jornada puede dar puntos y dinero negativos." : "")),
         h("li", {}, "El reserva puntúa solo si un titular de su mismo sexo no juega ningún individual en esa jornada. Sustituye a uno solo."),
         h("li", {}, "Puedes nombrar capitán a uno de tus 4 titulares: los puntos que consiga esa jornada valen el doble."),
-        h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular."),
+        h("li", {}, "El banquillo no puntúa nunca, ni aunque falte un titular. A esos jugadores puedes venderlos en cualquier momento, también con la alineación bloqueada."),
         h("li", {}, "El icono de racha resume los últimos 4 partidos de un jugador: flecha verde si los ganó todos, roja si los perdió todos y gris en cualquier otro caso."),
         D.equipos.some(e => e.categoria === "H") ? h("li", {}, "Puedes fichar jugadores de " + nomCat("S") + " y de " + nomCat("H") + ", mezclados como quieras. Cada partido cuenta en la jornada en que se juega. Si un jugador termina su liga, ya no puntúa.") : null,
         h("li", {}, "El juego empieza en la " + wDe(INI()) + ": sus resultados reales son tu punto de partida y desde ahí se acumula."),
