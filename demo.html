@@ -878,6 +878,12 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 
 .sem-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
 .sem-tit{display:grid;text-align:center;line-height:1.25}.sem-tit strong{font-size:1.05rem}.sem-tit span{color:var(--muted);font-size:.82rem}
+.sem-lin{display:flex;align-items:center;justify-content:center;gap:2px}
+.aviso-ali{display:grid;place-items:center;flex:none;width:44px;height:44px;margin:-10px -8px -10px 0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.aviso-ali svg{width:27px;height:25px;overflow:visible}.aviso-ali path{fill:#FFC62E;stroke:#04231c}.aviso-ali path.s{fill:none}.aviso-ali:focus-visible{outline:2px solid var(--focus);border-radius:10px}
+.aviso-ali.urg path{fill:#FF4B55;stroke:#3d0410}.aviso-ali.urg path.s{fill:none;stroke:#fff}.aviso-ali.urg svg{animation:avisoLate 1.1s ease-in-out infinite}@keyframes avisoLate{50%{transform:scale(1.17)}}
+@media (prefers-reduced-motion:reduce){.aviso-ali.urg svg{animation:none}}
+.aviso-det p{margin:0 0 10px}.aviso-det ul{margin:0;padding-left:20px;display:grid;gap:7px;line-height:1.4}
 .sem-nav .btn{min-width:44px;min-height:40px;font-size:1.3rem;line-height:1}
 .sem-nav .btn:disabled,.par-nav .btn:disabled{visibility:hidden}   /* sin semana anterior o siguiente, la flecha desaparece (el hueco se mantiene para que el título siga centrado) */
 .zona-sem{touch-action:pan-y}
@@ -2968,7 +2974,7 @@ function abrirModal(titulo, parrafos) {
   document.body.appendChild(fondo); document.addEventListener("keydown", tecla); ok.focus();
 }
 
-/* Aviso de plazo en Equipo: mientras la semana está abierta, avisa de huecos de titular y de titulares cuyo equipo no juega. Pasa a rojo en las últimas 24 h. */
+/* Aviso de plazo en Equipo (icono junto a la jornada; al pulsarlo se abre con el detalle): mientras la semana está abierta, avisa de huecos de titular y de titulares cuyo equipo no juega. Pasa a rojo en las últimas 24 h. */
 function avisoAlineacion(j, tit, banquillo) {
   if (!plant.length) return null;
   const faltas = [], sinPartido = [], coste = hayCoste(j.n) ? tit.reduce((t, id) => t + costeJug(id, j.n), 0) : 0;
@@ -2985,10 +2991,11 @@ function avisoAlineacion(j, tit, banquillo) {
   if (!motivos.length) return null;
   const ms = new Date(j.cierre).getTime() - Date.now(), hs = ms / 36e5, urg = hs <= 24 || rojo != null;
   const cuando = hs <= 10 ? "esta noche a las 00:00" : hs <= 24 ? "mañana a las 00:00" : "el " + diaCierre(j);
-  return h("div", { class: "alerta-ali" + (urg ? " urg" : ""), role: "status" }, icoH(urg ? "clock" : "info", 20),
-    h("div", {}, h("strong", {}, hs <= 24 ? "Tu alineación se cierra " + cuando : rojo != null ? "Vas a quedarte en números rojos" : "Revisa tu alineación"),
-      h("small", {}, hs <= 24 ? "Aún puedes cambiarla durante " + quedan(j.cierre) + "." : "Se cierra " + cuando + "."),
-      h("ul", {}, motivos.map(t => h("li", {}, t)))));
+  const titulo = hs <= 24 ? "Tu alineación se cierra " + cuando : rojo != null ? "Vas a quedarte en números rojos" : "Revisa tu alineación";
+  const bt = h("button", { type: "button", class: "aviso-ali" + (urg ? " urg" : ""), title: titulo, "aria-label": "Aviso: " + titulo + ". Ver detalle", "aria-haspopup": "dialog",
+    onclick: () => abrirPanel(titulo, h("div", { class: "aviso-det" }, h("p", {}, hs <= 24 ? "Aún puedes cambiarla durante " + quedan(j.cierre) + "." : "Se cierra " + cuando + "."), h("ul", {}, motivos.map(t => h("li", {}, t)))), { ancho: false }) });
+  bt.innerHTML = '<svg viewBox="0 0 28 26" aria-hidden="true"><path d="M14 2.500L26 23.500H2z" stroke-width="3" stroke-linejoin="round"/><path class="s" d="M14 10v6M14 19.800v.2" stroke-width="3" stroke-linecap="round" fill="none"/></svg>';
+  return bt;
 }
 function vistaAli() {
   const gate = necesitaLogin(); if (gate) return gate;
@@ -3003,7 +3010,7 @@ function vistaAli() {
   const estado = !cierr ? "Se cierra en " + quedan(j.cierre) : actual ? "Bloqueada" : done ? "Jugada" : "Cerrada";
   const chips = h("div", { class: "sem-nav" },
     h("button", { class: "btn small", type: "button", disabled: pos <= 0, "aria-label": "Jornada anterior", onclick: () => irSem(-1) }, "‹"),
-    h("div", { class: "sem-tit", "aria-live": "polite" }, h("strong", {}, wDe(n), h("span", { class: "rg" }, " · " + rangoJ(j))), h("em", { class: "pill-est " + (!cierr ? "abierta" : "cerrada") }, !cierr ? icoH("clock", 13) : null, estado)),
+    h("div", { class: "sem-tit", "aria-live": "polite" }, h("div", { class: "sem-lin" }, h("strong", {}, wDe(n), h("span", { class: "rg" }, " · " + rangoJ(j))), cierr ? null : avisoAlineacion(j, tit, banquillo)), h("em", { class: "pill-est " + (!cierr ? "abierta" : "cerrada") }, !cierr ? icoH("clock", 13) : null, estado)),
     h("button", { class: "btn small", type: "button", disabled: pos >= hastaHoy.length - 1, "aria-label": "Jornada siguiente", onclick: () => irSem(1) }, "›"));
   /* Deslizar hacia la derecha = semana anterior; hacia la izquierda = la siguiente. Solo si el gesto es claramente horizontal y no empieza en el borde (gesto «atrás» de Android). */
   const gesto = el => { let x0 = null, y0 = 0;
@@ -3125,7 +3132,6 @@ function vistaAli() {
   const head = h("div", { class: "panel head-ali" },
     entrenador(),
     !cierr ? null : h("p", { class: "muted", style: "margin:10px 0 0" }, actual ? "Alineación bloqueada: puntúan los partidos de esta jornada, " + rangoJ(j) + ". Al día siguiente de terminar podrás cambiarla para la próxima." + (banquillo.length && DINERO() ? " Mientras tanto puedes vender a los jugadores del banquillo." : "") : "Historial de la " + wDe(n) + ": solo consulta."),
-    cierr ? null : avisoAlineacion(j, tit, banquillo),
     !cierr && hayCoste(n) && tit.length ? h("p", { class: "coste-ali" }, icoH("tag", 15), h("span", {}, "Coste de esta jornada: ", h("b", {}, eur(tit.reduce((t, id) => t + costeJug(id, n), 0))), " · se cobra al cerrarse la alineación. El suplente solo cuesta si sustituye.")) : null,
     cierr && enRojo(n) ? h("p", { class: "alerta-ali urg rojo-sem", role: "status" }, icoH("info", 18), h("span", {}, "En esta jornada tu dinero estaba en números rojos al cerrarse la alineación: no puntuó ni dio dinero.")) : null,
     gesto(h("div", { class: "zona-sem " + (dirSemana > 0 ? "entra-der" : dirSemana < 0 ? "entra-izq" : ""), style: "margin:0" }, chips, cancha)),
