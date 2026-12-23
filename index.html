@@ -3911,8 +3911,8 @@ function evolucionPrecio(pid) {
   if (!DINERO()) return null;
   const cs = cambiosPrecio(pid); if (!cs.length) return null;
   const hoy = new Date(Date.now()).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }), act = precioJ(pid), ini = cs[0], pag = plant.includes(pid) ? pagado[pid] : 0;
-  const cab = h("div", { class: "ev-cab" }), pinta = c => cab.replaceChildren(h("div", {}, h("small", {}, c ? "Desde el " + diaTxt(c.dia) : "Precio de hoy"), h("b", {}, eur(c ? c.precio : act))),
-    cs.length > 1 ? h("div", {}, h("small", {}, c && c !== ini ? "Ese día" : c ? "Primer dato" : "Desde el " + diaTxt(ini.dia)), c === ini ? h("em", { class: "pr-dif" }, "–") : difPrecio(c ? c.dif : act - ini.precio)) : null);
+  const cab = h("div", { class: "ev-cab" }), pinta = c => cab.replaceChildren(...[h("div", {}, h("small", {}, c ? "Desde el " + diaTxt(c.dia) : "Precio de hoy"), h("b", {}, eur(c ? c.precio : act))),
+    cs.length > 1 ? h("div", {}, h("small", {}, c && c !== ini ? "Ese día" : c ? "Primer dato" : "Desde el " + diaTxt(ini.dia)), c === ini ? h("em", { class: "pr-dif" }, "–") : difPrecio(c ? c.dif : act - ini.precio)) : null].filter(Boolean));
   pinta(null);
   const caja = h("section", { class: "ev-pr", "aria-label": "Evolución del precio" }, h("h3", {}, "Evolución del precio"), cab);
   if (cs.length > 1) {
