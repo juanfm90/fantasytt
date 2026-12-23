@@ -724,7 +724,7 @@ button.libre:disabled{opacity:.5;cursor:default}
 .fgan.yo{background:linear-gradient(135deg,rgba(255,200,60,.22),rgba(255,140,30,.14));border-color:rgba(255,200,60,.55)}
 .fgan.yo .ic-s{color:#ffd24a}
 .ali-total{margin:12px 0;font-size:1.05rem}.ali-total strong{font:900 1.6rem var(--font)}
-.abre{cursor:pointer;-webkit-tap-highlight-color:transparent}.carta.abre:active:not(:has(button:active)){filter:brightness(1.08)}.nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.abre{cursor:pointer;-webkit-tap-highlight-color:transparent}.carta.abre:active:not(:has(button:active)){filter:brightness(1.08)}.carta .nom .n{overflow-wrap:normal;hyphens:manual}.carta .nom .club{flex:none}.nom.ficha{cursor:pointer}.nom.ficha:hover .n{text-decoration:underline}.nom.ficha:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
 table{width:100%;border-collapse:collapse}
 th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:.8rem;color:var(--muted);font-weight:600}
@@ -1143,7 +1143,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=18">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=19">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2694,12 +2694,25 @@ function proxFicha(pid) {
 /* Carta de jugador (sin foto): liga, valoración y forma, escudo, nombre (2 líneas fijas), estadísticas y pie de acciones. */
 /* Toda la tarjeta abre la ficha del jugador, menos sus botones (capitán, menú, corazón, fichar…), que hacen lo suyo. */
 const abreAlPulsar = id => e => { const b = e.target.closest("button, a, input, select, label, [role=button]"); if (b && !b.classList.contains("ficha") && e.currentTarget.contains(b)) return; abrirFicha(id); };
+/* Nombre y club siempre enteros sin cambiar el tamaño de la tarjeta: si no caben en su franja (o habría que partir una palabra), baja la letra lo justo.
+   El observador avisa al aparecer la tarjeta y al cambiar de ancho, antes de pintar; se mide y se cambia por tandas para no frenar las listas largas. */
+function ajustaNombres(noms) {
+  let xs = [...noms].filter(n => n.clientWidth).flatMap(n => [...n.children]);
+  for (const x of xs) x.style.removeProperty("font-size");
+  xs = xs.map(x => ({ x, t: parseFloat(getComputedStyle(x).fontSize) }));
+  while (xs.length) {
+    xs = xs.filter(({ x, t }) => t > 8.5 && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1));
+    for (const o of xs) { o.t -= .5; o.x.style.setProperty("font-size", o.t + "px", "important"); }
+  }
+}
+const obsNombres = window.ResizeObserver ? new ResizeObserver(es => ajustaNombres(es.map(e => e.target))) : null;
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => ajustaNombres(document.querySelectorAll(".carta .nom")));
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, String(val)), h("span", {}, lab));
   const r3 = rachaDe(id).slice(-3);
   const forma = h("div", { class: "pts3", role: "img", title: r3 ? "Forma: sus últimos " + r3.length + " partidos (verde ganado, rojo perdido)" : "Aún sin partidos", "aria-label": r3 ? "Forma: " + [...r3].map(c => c === "G" ? "ganado" : "perdido").join(", ") : "Aún sin partidos" }, [...r3].map(c => h("i", { class: c === "G" ? "g" : "p" })));
-  return h("div", { class: "carta " + niv + (esEstrella(id) ? " estrella" : "") + (enRacha(id) ? " enracha" : "") + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : "") + (o.sinFicha ? "" : " abre"), "data-nivel": niv, "data-pid": String(id), ...(o.sinFicha ? {} : { onclick: abreAlPulsar(id) }) },
+  const el = h("div", { class: "carta " + niv + (esEstrella(id) ? " estrella" : "") + (enRacha(id) ? " enracha" : "") + " " + sx + (o.esCap ? " capi" : "") + (o.mini ? " mini" : "") + (o.sinest ? " sinest" : "") + (o.fichada ? " fichada" : o.apagada ? " apagada" : "") + (o.sinFicha ? "" : " abre"), "data-nivel": niv, "data-pid": String(id), ...(o.sinFicha ? {} : { onclick: abreAlPulsar(id) }) },
     h("div", { class: "c-top" }, h("span", { class: "c-liga", title: nomCat(p ? catDe(p.equipo_id) : "S") }, etqCat(p ? catDe(p.equipo_id) : "S")), h("span", { class: "cat" }, sx === "F" ? "FEM" : "MASC")),
     o.menu || null,
     h("div", { class: "c-val" }, h("div", {}, h("div", { class: "val", title: "Valoración " + v + " de 100 · " + NIVEL_TXT[niv] + " · " + fftt(id) + " puntos FFTT" }, String(v), enRacha(id) ? llama() : enMala(id) ? calavera() : null), forma), p ? escudo(p.equipo_id, true) : null),
@@ -2713,6 +2726,8 @@ function carta(id, o = {}) {
     o.cap || null,
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null,
     o.fichada ? h("span", { class: "sello", "aria-hidden": "true" }, "FICHADO") : null);
+  if (obsNombres) obsNombres.observe(el.querySelector(".nom"));
+  return el;
 }
 /* Hoja inferior de acciones (menú ⋯ de un jugador). items: {sep} o {ic, t, d, peligro, disabled, sinCerrar, onclick}. */
 const ICO_H = {
