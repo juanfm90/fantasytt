@@ -1167,7 +1167,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=24">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=25">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1798,7 +1798,48 @@ function abrirDuelo() {
     !res && ultimo ? h("p", { class: "du-hist" }, "Tu último duelo (" + wDe(ultimo.jornada) + "): ", h("b", {}, !ultimo.b ? (ultimo.ganador === yo ? "superaste a la media" : "no superaste a la media") : ultimo.ganador === yo ? "ganaste " : !ultimo.ganador ? "tablas " : "perdiste ", ultimo.b ? pn(rivalDe(ultimo, yo).mios) + " a " + pn(rivalDe(ultimo, yo).pts) + " contra " + rivalDe(ultimo, yo).nombre : "", rivalDe(ultimo, yo).premio ? " (+" + eur(rivalDe(ultimo, yo).premio) + ")" : "")) : null,
     !bye && previos.length ? h("p", { class: "du-hist" }, "Balance directo contra " + rv.nombre + ": ", h("b", {}, g + " ganados · " + t + " tablas · " + p + " perdidos")) : null,
     !bye && visible ? h("button", { class: "btn primary", type: "button", style: "width:100%", onclick: () => { cerrar(); verAli(rv.id, rv.nombre); } }, "Ver la alineación de " + rv.nombre) : !bye ? h("p", { class: "ent-nota" }, "Su alineación se podrá ver cuando se bloquee la jornada.") : null);
-  const cerrar = abrirPanel("Duelo de la " + wDe(x.jornada), cuerpo, { ancho: false });
+  const arena = clasico ? null : dueloArena(x, yo, rv, { bye, res, gano, tablas, prem, emp, previos, g, p, t, visible, ver: () => { cerrar(); verAli(rv.id, rv.nombre); } });
+  const cerrar = abrirPanel("Duelo de la " + wDe(x.jornada), arena || cuerpo, { ancho: false });
+  if (arena) { arena.closest(".modal").classList.add("rvd"); suena("golpe"); }
+}
+/* Cara a cara del duelo (solo aspecto nuevo): los dos escudos chocan, el titular cuenta la historia entre los dos y debajo se comparan. Todo lo que sale ya es público en la sala. */
+const RAYO_VS = '<svg viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M41 0L18 78l15 5L16 200l31-108-16-5L52 0z" fill="#ffd23c" stroke="#04231c" stroke-width="4" stroke-linejoin="round"/></svg>';
+function dueloArena(x, yo, rv, o) {
+  const { bye, res, gano, tablas, prem, emp, previos, g, p, t } = o, pierdo = res && !gano && !tablas, ult = previos.slice().sort((m, n) => n.jornada - m.jornada).filter(z => z.jornada < x.jornada)[0];
+  const lema = res ? (bye ? (gano ? "¡Por encima de la media!" : "Esta vez pudo la media") : tablas ? "Nadie cede" : gano ? "¡Victoria!" : "Derrota")
+    : bye ? "Tú contra todos" : !ult ? "Primer cara a cara" : g - p >= 2 ? "Le tienes la medida tomada" : p - g >= 2 ? "Tu bestia negra" : !ult.ganador ? "Cuenta pendiente" : ult.ganador === yo ? "Busca venganza" : "Toca revancha";
+  const sub = res ? (rv.premio ? "+" + eur(rv.premio) + " para ti" : bye ? "Esta vez no hay premio" : "El premio se lo lleva " + rv.nombre)
+    : bye ? "Descansas: supera la media de la sala y cobras el premio" : !ult ? "Nunca os habíais enfrentado" : !ult.ganador ? "Quedasteis en tablas en la " + wDe(ult.jornada)
+    : (ult.ganador === yo ? "Ganaste " : "Perdiste ") + pn(rivalDe(ult, yo).mios) + " a " + pn(rivalDe(ult, yo).pts) + " en la " + wDe(ult.jornada);
+  const lado = (cls, av, nom, pts, gana, pie) => h("div", { class: "rvd-l " + cls + (res && !tablas ? (gana ? " gana" : " cae") : "") },
+    gana && res && !tablas ? h("i", { class: "rvd-cor", "aria-hidden": "true" }) : null, h("span", { class: "rvd-esc" }, av), h("b", { class: "rvd-nm" + (nom.length > 14 ? " lar" : "") }, nom), res ? h("strong", { class: "rvd-pts" }, pn(pts)) : h("small", {}, pie));
+  const rayo = h("i", { class: "rvd-rayo", "aria-hidden": "true" }); rayo.innerHTML = RAYO_VS;
+  const arena = h("div", { class: "rvd-arena" }, h("i", { class: "rvd-f a", "aria-hidden": "true" }), h("i", { class: "rvd-f b" + (bye ? " bye" : ""), "aria-hidden": "true" }), rayo,
+    lado("a", avaP("fr-av", yo, perfil.nombre), perfil.nombre, rv.mios, gano, "Tú"), h("span", { class: "rvd-vs", "aria-label": "contra" }, "VS"),
+    lado("b", bye ? h("span", { class: "fr-av" }, "ME") : avaP("fr-av", rv.id, rv.nombre), bye ? "Media de la sala" : rv.nombre, rv.pts, res && !gano, bye ? "El listón" : "Tu rival"));
+  arena.querySelectorAll(".rvd-cor").forEach(c => { c.innerHTML = CORONA; });
+  /* La cuerda: historial entre los dos */
+  const cuerda = !bye && previos.length ? h("div", { class: "rvd-cu", role: "img", "aria-label": "Entre vosotros: ganas " + g + ", tablas " + t + ", pierdes " + p },
+    h("b", {}, String(g)), h("span", { class: "rvd-ba" }, ...[["a", g], ["t", t], ["b", p]].filter(([, n]) => n).map(([c, n]) => h("i", { class: c, style: "flex:" + n }))), h("b", {}, String(p)),
+    h("small", {}, "Duelos entre vosotros" + (t ? " · " + t + " en tablas" : ""))) : null;
+  /* Comparación, fila a fila; gana el lado que se ilumina */
+  const tabla = tablaPos("tot"), u1 = tabla.find(u => u.id === yo), u2 = tabla.find(u => u.id === rv.id), filas = [];
+  const fila = (nom, a, b, m) => filas.push(h("div", { class: "rvd-fi" }, h("b", { class: m > 0 ? "si" : "" }, a), h("span", {}, nom), h("b", { class: m < 0 ? "si" : "" }, b)));
+  if (!bye && u1 && u2) {
+    if (jugadasCla().length) { fila("Puesto", u1.pos + ".º", u2.pos + ".º", u2.pos - u1.pos); fila("Puntos", pn(fP(u1.tot)), pn(fP(u2.tot)), u1.tot - u2.tot); }
+    const hechos = duelos.filter(z => z.estado === "resuelto"), gd = id => hechos.filter(z => z.ganador === id).length;
+    if (hechos.length) fila("Duelos ganados", String(gd(yo)), String(gd(rv.id)), gd(yo) - gd(rv.id));
+    const forma = id => h("span", { class: "rvd-fo" }, ...hechos.filter(z => z.a === id || z.b === id).sort((m, n) => m.jornada - n.jornada).slice(-4).map(z => { const r = z.ganador === id ? "g" : !z.ganador && z.b ? "t" : "p"; return h("i", { class: r, title: wDe(z.jornada) }, r === "g" ? "G" : r === "t" ? "T" : "P"); }));
+    if (hechos.length) fila("Últimos duelos", forma(yo), forma(rv.id), 0);
+    if (DINERO() && patri[yo] && patri[rv.id]) fila("Patrimonio", eur(patri[yo]), eur(patri[rv.id]), patri[yo] - patri[rv.id]);
+    const mejor = ids => ids.slice().sort((m, n) => valDe(n) - valDe(m))[0], e1 = mejor(plant.filter(id => pj.get(id))), e2 = miembros.filter(m => m.nombre === rv.nombre).length === 1 ? mejor(Object.keys(ocupados).filter(id => ocupados[id] === rv.nombre && pj.get(id))) : null;
+    if (e1 && e2) { const es = id => h("span", { class: "rvd-es" }, pj.get(id).nombre, h("em", {}, String(valDe(id)))); fila("Estrella", es(e1), es(e2), valDe(e1) - valDe(e2)); }
+  }
+  return h("div", { class: "rvd-c" + (gano ? " g" : pierdo ? " p" : "") }, arena,
+    h("div", { class: "rvd-lema" }, h("strong", {}, lema), h("span", {}, sub)),
+    !res ? h("div", { class: "rvd-bote" }, h("small", {}, "En juego"), h("b", {}, eur(prem)), h("span", {}, bye ? "Si superas la media" : "Para quien sume más puntos" + (emp ? ". En tablas, " + eur(emp).replace(" ", "\u00a0") + " para cada uno" : ""))) : null,
+    cuerda, filas.length ? h("div", { class: "rvd-tb" }, ...filas) : null,
+    !bye && o.visible ? h("button", { class: "btn primary", type: "button", style: "width:100%", onclick: o.ver }, "Ver la alineación de " + rv.nombre) : !bye ? h("p", { class: "ent-nota" }, "Su alineación se podrá ver cuando se bloquee la jornada.") : null);
 }
 function dueloBarra(soyAdmin) {
   if (!duOk || soyAdmin) return null;
