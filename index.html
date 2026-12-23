@@ -559,7 +559,7 @@ button.ent-fila{cursor:pointer}button.ent-fila:hover{border-color:var(--accent)}
 .act-lista{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
 .act-fila{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
 .act-ico{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--accent)}
-.act-fila.subasta .act-ico{color:#f4b400}.act-fila.traspaso .act-ico{color:#6fc6ff}.act-fila.venta .act-ico{color:var(--muted)}
+.act-fila.subasta .act-ico{color:#f4b400}.act-fila.traspaso .act-ico{color:#6fc6ff}.act-fila.venta .act-ico{color:var(--muted)}.act-fila.reto .act-ico,.act-fila.reto_si .act-ico,.act-fila.reto_no .act-ico{color:var(--accent)}
 .act-txt{min-width:0;font:500 .86rem/1.4 var(--font);overflow-wrap:anywhere}
 .act-txt b{font-weight:700}.act-txt b.yo{color:var(--accent)}
 .act-jug{all:unset;cursor:pointer;font-weight:700;text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:2px}
@@ -1080,6 +1080,11 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .du-res{margin:0;padding:10px;border-radius:12px;text-align:center;font:800 1rem var(--font)}
 .du-res.g{background:rgba(95,211,154,.16);color:var(--good)}.du-res.p{background:rgba(255,143,133,.14);color:var(--bad)}.du-res.t{background:rgba(255,200,60,.14);color:#ffd24a}
 .du-hist{margin:0;font:500 .88rem var(--font);color:var(--muted)}.du-hist b{color:inherit}
+.du-reto{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;text-align:center}.du-reto.r-libre:not(:has(p)){padding:0;border:0}
+.du-reto strong{font:800 1.05rem/1.2 var(--font)}.du-reto p,.reto-nota{margin:0;font:500 .88rem/1.4 var(--font);color:var(--muted);text-align:center}
+.du-reto .reto-ojo{color:#ffd24a;font-weight:700}.reto-bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.du-reto .btn{width:100%;min-height:46px}
+.du-reto.r-pedido,.du-reto.r-aceptado{border-color:var(--accent)}
+.du-barra.reta em,.du-barra.reta b{color:var(--accent)}
 /* Resumen semanal */
 .rs{display:grid;gap:14px}
 .rs-hero{position:relative;display:grid;justify-items:center;gap:4px;text-align:center;padding:18px 14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:radial-gradient(circle at 50% 0%,rgba(255,210,74,.2),rgba(255,210,74,0) 62%),var(--surface)}
@@ -1167,7 +1172,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=25">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=26">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1781,6 +1786,40 @@ async function cargarDuelos(asegurados) {
 const pn = n => String(n).replace("-", "−");
 const miDuelo = () => { const yo = sesion && sesion.user.id; return duelos.filter(x => x.a === yo || x.b === yo).sort((x, y) => y.jornada - x.jornada)[0] || null; };
 const rivalDe = (x, yo) => x.a === yo ? { id: x.b, nombre: x.b_nombre, pts: x.pts_b, mios: x.pts_a, premio: x.premio_a } : { id: x.a, nombre: x.a_nombre, pts: x.pts_a, mios: x.pts_b, premio: x.premio_b };
+/* Doble o nada (supabase/fr_12_doble.sql). Sin ese SQL, los duelos llegan sin "reto" y no se enseña nada. */
+const retoDe = x => {
+  const yo = sesion.user.id, j = D.jornadas.find(z => z.n === x.jornada), abierta = !!j && editable(j) && x.estado === "pendiente", imp = x.reto_importe || (D.aj || {}).duelo_reto || 0;
+  return { hay: x.reto !== undefined && !!x.b && imp > 0, abierta, imp, est: x.reto || null, mio: x.reto_por === yo, bote: (D.aj.duelo_premio || 0) + imp };
+};
+function bloqueReto(x, rv, cierra) {
+  const r = retoDe(x); if (!r.hay) return null;
+  const E = eur(r.imp).replace(" ", "\u00a0"), B = eur(r.bote).replace(" ", "\u00a0"), caja = h("div", { class: "du-reto r-" + (r.est || "libre"), "aria-live": "polite" }), falta = dinero ? r.imp - dinero.saldo : 0;
+  const hazlo = async (fn, args, bien) => {
+    caja.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    const ok = await op(async () => (await sb.rpc(fn, args)).error);
+    if (ok) suena(bien.son); await Promise.all([cargarDuelos(true), cargarSaldo(), cargarActividad()]);
+    cierra(); render(); if (ok) toast(bien.txt); abrirDuelo();
+  };
+  const regla = "Cada uno pone " + E + ". Quien gane se lleva " + B + "; quien pierda se queda sin los suyos. En tablas, cada uno recupera lo que puso.";
+  const coste = hayCoste(x.jornada) ? (mis[x.jornada] || []).filter(z => z.rol === "titular").reduce((t, z) => t + costeJug(z.id, x.jornada), 0) : 0;
+  const ojo = () => dinero && falta <= 0 && dinero.saldo - r.imp - coste < 0 ? h("p", { class: "reto-ojo" }, "Ojo: no te quedaría dinero para pagar la alineación (" + eur(coste) + ") y esa jornada no puntuarías.") : null;
+  const boton = (cls, txt, fn, off) => h("button", { type: "button", class: "btn " + cls, disabled: !!off, onclick: fn }, txt);
+  if (x.estado === "resuelto") return r.est === "aceptado" ? h("p", { class: "reto-nota" }, "Se jugó a doble o nada: " + E + " cada uno.") : null;
+  if (!r.est) {
+    if (!r.abierta) return null;
+    const inicio = () => caja.replaceChildren(boton("reto-b", "Retar a doble o nada", segura));
+    const segura = () => { caja.replaceChildren(h("strong", {}, "¿Doble o nada?"), h("p", {}, regla), h("p", {}, "Tus " + E + " quedan reservados hasta que " + rv.nombre + " conteste o se bloquee la jornada. No podrás echarte atrás."), ...[ojo()].filter(Boolean),
+      h("div", { class: "reto-bs" }, boton("", "Mejor no", inicio), boton("primary", falta > 0 ? "Te faltan " + eur(falta) : "Lanzar el reto", () => hazlo("retar_duelo", { p_duelo: x.id }, { son: "golpe", txt: "Reto lanzado. Ahora le toca a " + rv.nombre + "." }), falta > 0))); caja.lastChild.lastChild.focus(); };
+    inicio();
+  } else if (r.est === "pedido" && !r.abierta) caja.append(h("p", {}, r.mio ? rv.nombre + " no contestó a tu doble o nada. Tus " + E + " vuelven a estar libres." : "No contestaste al doble o nada de " + rv.nombre + "."));
+  else if (r.est === "pedido" && r.mio) caja.append(h("strong", {}, "Reto lanzado"), h("p", {}, "Falta que " + rv.nombre + " se atreva. Tus " + E + " están reservados hasta que conteste o se bloquee la jornada."));
+  else if (r.est === "pedido") caja.append(h("strong", {}, "¡" + rv.nombre + " te reta a doble o nada!"), h("p", {}, regla), ...[ojo()].filter(Boolean),
+    h("div", { class: "reto-bs" }, boton("", "Paso", () => hazlo("responder_reto", { p_duelo: x.id, p_acepta: false }, { son: "pop", txt: "No has aceptado el doble o nada." })),
+      boton("primary", falta > 0 ? "Te faltan " + eur(falta) : "Acepto", () => hazlo("responder_reto", { p_duelo: x.id, p_acepta: true }, { son: "golpe", txt: "¡Doble o nada! Que gane el mejor." }), falta > 0)));
+  else if (r.est === "rechazado") caja.append(h("p", {}, r.mio ? rv.nombre + " se ha achantado: no quiere el doble o nada." : "No aceptaste el doble o nada de " + rv.nombre + "."));
+  else caja.append(...[clasico ? h("strong", {}, "Doble o nada: " + B + " en juego") : null, h("p", {}, regla)].filter(Boolean));
+  return caja;
+}
 function abrirDuelo() {
   const yo = sesion.user.id, x = miDuelo(); if (!x) return;
   const rv = rivalDe(x, yo), bye = !rv.id, res = x.estado === "resuelto", j = D.jornadas.find(z => z.n === x.jornada);
@@ -1790,25 +1829,27 @@ function abrirDuelo() {
   const previos = bye ? [] : duelos.filter(z => z.estado === "resuelto" && ((z.a === yo && z.b === rv.id) || (z.b === yo && z.a === rv.id)));
   const ultimo = duelos.filter(z => (z.a === yo || z.b === yo) && z.estado === "resuelto").sort((p, q) => q.jornada - p.jornada)[0] || null;
   const g = previos.filter(z => z.ganador === yo).length, p = previos.filter(z => z.ganador === rv.id).length, t = previos.length - g - p;
+  const reto = bloqueReto(x, rv, () => cerrar()), ret = retoDe(x), doble = ret.hay && ret.est === "aceptado";
   const cuerpo = h("div", { class: "du" },
     h("div", { class: "du-vs" }, h("div", { class: "du-lado yo" }, avaP("fr-av", yo, perfil.nombre), h("b", {}, "Tú"), res ? h("strong", { class: "du-pts" }, pn(rv.mios)) : null),
       h("span", { class: "du-x", "aria-hidden": "true" }, "VS"),
       h("div", { class: "du-lado" }, bye ? h("span", { class: "fr-av" }, "ME") : avaP("fr-av", rv.id, rv.nombre), h("b", {}, bye ? "Media de la sala" : rv.nombre), res ? h("strong", { class: "du-pts" }, pn(rv.pts)) : null)),
-    res ? h("p", { class: "du-res " + (gano ? "g" : tablas ? "t" : "p") }, bye ? (gano ? "Has superado a la media: +" + eur(x.premio_a || x.premio_b) : "No has superado a la media") : gano ? "¡Duelo ganado! +" + eur(rv.premio) : tablas ? "Tablas: +" + eur(rv.premio) + " para cada uno" : "Duelo perdido") : h("p", { class: "ent-nota" }, bye ? "Descansas esta jornada: si tus puntos superan la media de la sala, cobras " + eur(prem) + "." : "Quien sume más puntos esta jornada cobra " + eur(prem) + ". En tablas, " + eur(emp) + " cada uno. Se decide al cargar los resultados."),
+    res ? h("p", { class: "du-res " + (gano ? "g" : tablas ? "t" : "p") }, bye ? (gano ? "Has superado a la media: +" + eur(x.premio_a || x.premio_b) : "No has superado a la media") : gano ? "¡Duelo ganado! +" + eur(rv.premio) : tablas ? "Tablas: +" + eur(rv.premio) + " para cada uno" : "Duelo perdido" + (doble ? ": −" + eur(ret.imp) : "")) : h("p", { class: "ent-nota" }, bye ? "Descansas esta jornada: si tus puntos superan la media de la sala, cobras " + eur(prem) + "." : "Quien sume más puntos esta jornada cobra " + eur(prem) + ". En tablas, " + eur(emp) + " cada uno. Se decide al cargar los resultados."),
+    clasico ? reto : null,
     !res && ultimo ? h("p", { class: "du-hist" }, "Tu último duelo (" + wDe(ultimo.jornada) + "): ", h("b", {}, !ultimo.b ? (ultimo.ganador === yo ? "superaste a la media" : "no superaste a la media") : ultimo.ganador === yo ? "ganaste " : !ultimo.ganador ? "tablas " : "perdiste ", ultimo.b ? pn(rivalDe(ultimo, yo).mios) + " a " + pn(rivalDe(ultimo, yo).pts) + " contra " + rivalDe(ultimo, yo).nombre : "", rivalDe(ultimo, yo).premio ? " (+" + eur(rivalDe(ultimo, yo).premio) + ")" : "")) : null,
     !bye && previos.length ? h("p", { class: "du-hist" }, "Balance directo contra " + rv.nombre + ": ", h("b", {}, g + " ganados · " + t + " tablas · " + p + " perdidos")) : null,
     !bye && visible ? h("button", { class: "btn primary", type: "button", style: "width:100%", onclick: () => { cerrar(); verAli(rv.id, rv.nombre); } }, "Ver la alineación de " + rv.nombre) : !bye ? h("p", { class: "ent-nota" }, "Su alineación se podrá ver cuando se bloquee la jornada.") : null);
-  const arena = clasico ? null : dueloArena(x, yo, rv, { bye, res, gano, tablas, prem, emp, previos, g, p, t, visible, ver: () => { cerrar(); verAli(rv.id, rv.nombre); } });
+  const arena = clasico ? null : dueloArena(x, yo, rv, { bye, res, gano, tablas, prem, emp, previos, g, p, t, visible, reto, ret, doble, ver: () => { cerrar(); verAli(rv.id, rv.nombre); } });
   const cerrar = abrirPanel("Duelo de la " + wDe(x.jornada), arena || cuerpo, { ancho: false });
   if (arena) { arena.closest(".modal").classList.add("rvd"); suena("golpe"); }
 }
 /* Cara a cara del duelo (solo aspecto nuevo): los dos escudos chocan, el titular cuenta la historia entre los dos y debajo se comparan. Todo lo que sale ya es público en la sala. */
 const RAYO_VS = '<svg viewBox="0 0 60 200" preserveAspectRatio="none" aria-hidden="true"><path d="M41 0L18 78l15 5L16 200l31-108-16-5L52 0z" fill="#ffd23c" stroke="#04231c" stroke-width="4" stroke-linejoin="round"/></svg>';
 function dueloArena(x, yo, rv, o) {
-  const { bye, res, gano, tablas, prem, emp, previos, g, p, t } = o, pierdo = res && !gano && !tablas, ult = previos.slice().sort((m, n) => n.jornada - m.jornada).filter(z => z.jornada < x.jornada)[0];
+  const { bye, res, gano, tablas, prem, emp, previos, g, p, t, reto, ret, doble } = o, pierdo = res && !gano && !tablas, ult = previos.slice().sort((m, n) => n.jornada - m.jornada).filter(z => z.jornada < x.jornada)[0];
   const lema = res ? (bye ? (gano ? "¡Por encima de la media!" : "Esta vez pudo la media") : tablas ? "Nadie cede" : gano ? "¡Victoria!" : "Derrota")
-    : bye ? "Tú contra todos" : !ult ? "Primer cara a cara" : g - p >= 2 ? "Le tienes la medida tomada" : p - g >= 2 ? "Tu bestia negra" : !ult.ganador ? "Cuenta pendiente" : ult.ganador === yo ? "Busca venganza" : "Toca revancha";
-  const sub = res ? (rv.premio ? "+" + eur(rv.premio) + " para ti" : bye ? "Esta vez no hay premio" : "El premio se lo lleva " + rv.nombre)
+    : bye ? "Tú contra todos" : doble ? "¡Doble o nada!" : !ult ? "Primer cara a cara" : g - p >= 2 ? "Le tienes la medida tomada" : p - g >= 2 ? "Tu bestia negra" : !ult.ganador ? "Cuenta pendiente" : ult.ganador === yo ? "Busca venganza" : "Toca revancha";
+  const sub = res ? (rv.premio ? "+" + eur(rv.premio) + " para ti" : bye ? "Esta vez no hay premio" : doble ? "Pierdes los " + eur(ret.imp) + " que pusiste" : "El premio se lo lleva " + rv.nombre)
     : bye ? "Descansas: supera la media de la sala y cobras el premio" : !ult ? "Nunca os habíais enfrentado" : !ult.ganador ? "Quedasteis en tablas en la " + wDe(ult.jornada)
     : (ult.ganador === yo ? "Ganaste " : "Perdiste ") + pn(rivalDe(ult, yo).mios) + " a " + pn(rivalDe(ult, yo).pts) + " en la " + wDe(ult.jornada);
   const lado = (cls, av, nom, pts, gana, pie) => h("div", { class: "rvd-l " + cls + (res && !tablas ? (gana ? " gana" : " cae") : "") },
@@ -1835,19 +1876,20 @@ function dueloArena(x, yo, rv, o) {
     const mejor = ids => ids.slice().sort((m, n) => valDe(n) - valDe(m))[0], e1 = mejor(plant.filter(id => pj.get(id))), e2 = miembros.filter(m => m.nombre === rv.nombre).length === 1 ? mejor(Object.keys(ocupados).filter(id => ocupados[id] === rv.nombre && pj.get(id))) : null;
     if (e1 && e2) { const es = id => h("span", { class: "rvd-es" }, pj.get(id).nombre, h("em", {}, String(valDe(id)))); fila("Estrella", es(e1), es(e2), valDe(e1) - valDe(e2)); }
   }
-  return h("div", { class: "rvd-c" + (gano ? " g" : pierdo ? " p" : "") }, arena,
+  return h("div", { class: "rvd-c" + (doble ? " doble" : "") + (gano ? " g" : pierdo ? " p" : "") }, arena,
     h("div", { class: "rvd-lema" }, h("strong", {}, lema), h("span", {}, sub)),
-    !res ? h("div", { class: "rvd-bote" }, h("small", {}, "En juego"), h("b", {}, eur(prem)), h("span", {}, bye ? "Si superas la media" : "Para quien sume más puntos" + (emp ? ". En tablas, " + eur(emp).replace(" ", "\u00a0") + " para cada uno" : ""))) : null,
-    cuerda, filas.length ? h("div", { class: "rvd-tb" }, ...filas) : null,
+    !res ? h("div", { class: "rvd-bote" }, h("small", {}, "En juego"), h("b", {}, eur(doble ? ret.bote : prem)), doble ? null : h("span", {}, bye ? "Si superas la media" : "Para quien sume más puntos" + (emp ? ". En tablas, " + eur(emp).replace(" ", "\u00a0") + " para cada uno" : ""))) : null,
+    reto, cuerda, filas.length ? h("div", { class: "rvd-tb" }, ...filas) : null,
     !bye && o.visible ? h("button", { class: "btn primary", type: "button", style: "width:100%", onclick: o.ver }, "Ver la alineación de " + rv.nombre) : !bye ? h("p", { class: "ent-nota" }, "Su alineación se podrá ver cuando se bloquee la jornada.") : null);
 }
 function dueloBarra(soyAdmin) {
   if (!duOk || soyAdmin) return null;
   const yo = sesion.user.id, x = miDuelo(); if (!x) return null;
   const rv = rivalDe(x, yo), bye = !rv.id, res = x.estado === "resuelto", gano = res && x.ganador === yo, tablas = res && !x.ganador && !bye;
+  const ret = retoDe(x), meReta = ret.hay && ret.est === "pedido" && ret.abierta && !ret.mio;
   const tit = bye ? "Descansas: te mides con la media" : "Tú contra " + rv.nombre;
-  const sub = res ? (bye ? (gano ? "Has superado a la media" : "No has superado a la media") : gano ? "Ganaste " + pn(rv.mios) + " a " + pn(rv.pts) : tablas ? "Tablas " + pn(rv.mios) + " a " + pn(rv.pts) : "Perdiste " + pn(rv.mios) + " a " + pn(rv.pts)) + (rv.premio ? " · +" + eur(rv.premio) : "") : "Gana quien sume más puntos esta jornada";
-  return h("button", { type: "button", class: "du-barra " + (res ? (gano ? "g" : tablas ? "t" : "p") : ""), onclick: abrirDuelo },
+  const sub = res ? (bye ? (gano ? "Has superado a la media" : "No has superado a la media") : gano ? "Ganaste " + pn(rv.mios) + " a " + pn(rv.pts) : tablas ? "Tablas " + pn(rv.mios) + " a " + pn(rv.pts) : "Perdiste " + pn(rv.mios) + " a " + pn(rv.pts)) + (rv.premio ? " · +" + eur(rv.premio) : "") : ret.hay && ret.est === "aceptado" ? "Doble o nada: " + eur(ret.bote) + " en juego" : meReta ? "¡Te reta a doble o nada! Contesta" : ret.hay && ret.est === "pedido" && ret.abierta ? "Doble o nada: esperando su respuesta" : "Gana quien sume más puntos esta jornada";
+  return h("button", { type: "button", class: "du-barra " + (meReta ? "reta " : "") + (res ? (gano ? "g" : tablas ? "t" : "p") : ""), onclick: abrirDuelo },
     h("span", { class: "du-ic", "aria-hidden": "true" }, icoH("swap", 22)),
     h("span", { class: "pat-tx" }, h("small", {}, res ? "Duelo de la " + wDe(x.jornada) : "Duelo de la jornada"), h("b", {}, tit), h("em", {}, sub)),
     h("span", { class: "du-fl", "aria-hidden": "true" }, "›"));
@@ -4019,7 +4061,7 @@ async function abrirFinJornada(n) {
     vel.classList.add("fin", gano ? "g" : tablas ? "t" : x ? "p" : "n");
     const tit = x ? (gano ? "¡Victoria!" : tablas ? "Tablas" : "Derrota") : gano ? (r.ganadores.length > 1 ? "Empate en cabeza" : "¡Ganas la jornada!") : de.tot > 0 ? "¡Jornada hecha!" : "Otra vez será";
     const premio = x ? (rv.premio || 0) : 0;
-    fin.replaceChildren(...[h("strong", {}, tit), h("span", {}, x ? (premio ? "+" + eur(premio) + " por el duelo" : bye ? "No has superado a la media de la sala" : rv.nombre + " se lleva el duelo") : de.pos ? de.pos + "º de la sala esta jornada" : "")].filter(Boolean));
+    fin.replaceChildren(...[h("strong", {}, tit), h("span", {}, x ? (premio ? "+" + eur(premio) + " por el duelo" : bye ? "No has superado a la media de la sala" : rv.nombre + (x.reto === "aceptado" ? " se lleva el doble o nada: −" + eur(x.reto_importe) : " se lleva el duelo")) : de.pos ? de.pos + "º de la sala esta jornada" : "")].filter(Boolean));
     pie.replaceChildren(h("button", { type: "button", class: "btn", onclick: cerrar }, "Cerrar"), h("button", { type: "button", class: "btn primary", onclick: () => { cerrar(); abrirResumen(n); } }, "Ver el resumen"));
     pie.lastChild.focus({ preventScroll: true }); vel.firstChild.scrollTo({ top: 0, behavior: reducido ? "auto" : "smooth" });
     if (gano && !reducido) { const c = confeti(); vel.append(c); setTimeout(() => c.remove(), 4200); }
@@ -4276,7 +4318,7 @@ function escenaEscalada(n) {
   document.body.append(vel); vel.tabIndex = -1; vel.focus({ preventScroll: true }); document.addEventListener("keydown", tecla); requestAnimationFrame(paso);
 }
 const chipCambio = d => d == null ? null : h("span", { class: "cambio " + (d > 0 ? "sube" : d < 0 ? "baja" : "igual"), title: d > 0 ? "Sube " + d + (d === 1 ? " puesto" : " puestos") + " desde la jornada anterior" : d < 0 ? "Baja " + (-d) + (d === -1 ? " puesto" : " puestos") + " desde la jornada anterior" : "Mantiene su puesto" }, d > 0 ? "▲" + d : d < 0 ? "▼" + (-d) : "=");
-const ACT_ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield" };
+const ACT_ICO = { fichaje: "card", subasta: "crown", traspaso: "swap", venta: "bank", clausula: "shield", reto: "swap", reto_si: "swap", reto_no: "swap" };
 /* Frase de un movimiento de la sala (la usan la actividad del Ranking y el resumen semanal). */
 function actTexto(a, yo) {
   const jug = pid => { const p = pj.get(pid); return p ? h("button", { class: "act-jug", type: "button", onclick: () => abrirFicha(pid) }, p.nombre) : h("span", {}, "un jugador"); };
@@ -4286,6 +4328,10 @@ function actTexto(a, yo) {
   if (a.tipo === "subasta") return [quien(a.user_id, a.nombre), tu ? " ganaste la subasta de " : " ganó la subasta de ", jug(a.jugador_id), " por ", imp];
   if (a.tipo === "traspaso") return [quien(a.user_id, a.nombre), tu ? " compraste a " : " compró a ", jug(a.jugador_id), " a ", quien(a.otro_id, a.otro), " por ", imp];
   if (a.tipo === "clausula") return [quien(a.user_id, a.nombre), tu ? " pagaste la cláusula de " : " pagó la cláusula de ", jug(a.jugador_id), " (", imp, ") a ", quien(a.otro_id, a.otro)];
+  const suyo = a.otro_id === yo ? null : quien(a.otro_id, a.otro);
+  if (a.tipo === "reto") return suyo ? [quien(a.user_id, a.nombre), tu ? " has retado a " : " ha retado a ", suyo, " a doble o nada: ", imp, " cada uno"] : [quien(a.user_id, a.nombre), " te ha retado a doble o nada: ", imp, " cada uno"];
+  if (a.tipo === "reto_si") return [quien(a.user_id, a.nombre), tu ? " has aceptado " : " ha aceptado ", ...(suyo ? ["el doble o nada de ", suyo] : ["tu doble o nada"]), ". ¡Hay ", imp, " de cada uno en juego!"];
+  if (a.tipo === "reto_no") return [quien(a.user_id, a.nombre), tu ? " no has aceptado " : " se ha achantado y no acepta ", ...(suyo ? ["el doble o nada de ", suyo] : ["tu doble o nada"])];
   return [quien(a.user_id, a.nombre), tu ? " vendiste a " : " vendió a ", jug(a.jugador_id), tu ? " y cobraste " : " y cobró ", imp];
 }
 function seccionActividad() {
@@ -4633,6 +4679,7 @@ function vistaReg() {
         DINERO() ? h("li", {}, "Empiezas con " + eur(D.aj.dinero_inicial) + ". Fichar cuesta dinero y el precio de cada jugador depende de sus puntos FFTT: a más puntos, más valoración y más precio (de " + eur(precioDe(0)) + " a " + eur(precioDe(100)) + ")." + (D.aj.honor_precio_pct != null ? " Los jugadores de " + nomCat("H") + " cuestan " + (D.aj.honor_precio_pct === 50 ? "la mitad" : D.aj.honor_precio_pct + " %") + "." : "") + " No puedes gastar más de lo que tienes.") : null,
         DINERO() && clOk ? h("li", {}, "Cada jugador fichado tiene una cláusula, visible para toda tu sala (" + D.aj.clausula_pct + " % de su valor, más lo que pagues por blindarlo; máximo " + D.aj.clausula_max_pct + " %). Con la alineación del rival a la vista (desde que se bloquea la jornada hasta que termina) puedes ofrecer por cualquiera de sus jugadores, titular o no, desde su valor hasta su cláusula, o pagar la cláusula entera. Todo se resuelve al terminar los partidos: gana la oferta más alta, quien no gana no paga nada y mientras tanto el dinero queda bloqueado. Para defender a un jugador, blíndalo: sube su cláusula y el mínimo que hay que ofrecer. Un jugador recién fichado está protegido " + D.aj.clausula_proteccion_dias + " días y solo se puede pagar " + D.aj.clausula_max_semana + " cláusula por jornada.") : null,
         DINERO() && patOk ? h("li", {}, "Cada jornada puedes firmar con un patrocinador, gratis, desde la tarjeta de arriba del Equipo: Banco Ibérico (" + eur(D.aj.pat_banco) + " fijos), Sportline (" + eur(D.aj.pat_sportline) + " por victoria), Mutua Aegis (" + eur(D.aj.pat_aegis) + " por derrota), Supermercados Alcor (" + eur(D.aj.pat_alcor) + " por jugador de " + nomCat("H", true) + " que juegue) o Inmobiliaria Valdés (" + fP(D.aj.pat_valdes / 10) + " % del precio de tus titulares). Un único cambio por jornada, hasta que se bloquee la alineación. Solo cobras con alineación puesta." ) : null,
+        duOk && D.aj.duelo_premio ? h("li", {}, "En cada jornada te toca un duelo contra otro presidente de tu sala: quien sume más puntos cobra " + eur(D.aj.duelo_premio) + "." + (D.aj.duelo_reto && duelos.some(z => z.reto !== undefined) ? " Con la jornada abierta, cualquiera de los dos puede retar al otro a doble o nada: si acepta, cada uno pone " + eur(D.aj.duelo_reto) + " y quien gane se lleva también los del rival. En tablas, cada uno recupera los suyos." : "")) : null,
         DINERO() ? h("li", {}, "Cada punto que consigue un jugador de tu alineación te da " + eur(D.aj.euros_por_punto) + " para el mercado de fichajes. El capitán cuenta doble." + (D.aj.honor_puntos_pct != null ? " En " + nomCat("H") + " cada punto da " + eur(D.aj.euros_por_punto * D.aj.honor_puntos_pct / 100) + "." : "")) : null,
         DINERO() ? h("li", {}, "Si vendes a un jugador, recibes la mitad de lo que pagaste por él (el 60 % con El Ojeador).") : null,
         hayEv("quiniela") || hayEv("apuesta") ? h("li", {}, "Quiniela y apuesta de la jornada. Quiniela: gratis, una vez por jornada, el mismo grupo de partidos para todos; marcas quién gana y cobras " + eur(porra.premio_acierto) + " por acierto. Apuesta: un partido para toda tu sala, apuestas desde " + eur(porra.minimo) + " a quién gana; el dinero sale al momento, los que aciertan recuperan lo suyo y se reparten lo que pierden los demás en proporción a lo apostado. Si hay empate o nadie apuesta al otro equipo, se devuelve. Ambas se cierran el viernes a las 00:00 y no se pueden cambiar.") : null,

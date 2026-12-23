@@ -549,3 +549,12 @@ nav+.wrap{overflow-x:clip}
 .rvd-vs{align-self:start;margin-top:30px}
 .rvd-fi>b{white-space:nowrap}.rvd-fi .rvd-es{white-space:normal}
 @media (max-width:350px){.rvd-arena{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);padding-inline:5px}.rvd-nm.lar{font-size:.76rem}.rvd-fi>b{font-size:.84rem;padding-inline:2px}.rvd-fo{gap:2px}.rvd-fo i{width:16px;height:18px;font-size:.64rem;border-width:1.5px}.rvd-fi{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr)}}
+/* Doble o nada */
+.du-reto{border:2.5px solid var(--tinta)!important;border-radius:15px;background:rgba(0,0,0,.2)}.du-reto.r-libre:not(:has(p)){border:0!important;background:none}
+.du-reto strong{font:400 1.25rem/1.15 var(--gorda);color:#fff;text-shadow:var(--contorno)}.du-reto p{color:#d5ebe3}
+.du-reto.r-pedido{background:linear-gradient(#c4462c,#7d1a10);box-shadow:var(--relieve)}.du-reto.r-pedido p{color:#ffe3da}
+.btn.reto-b{--a:#ff7d5c!important;--b:#c9301c!important;color:#fff;font-size:1.1rem}
+.rvd-c.doble .rvd-arena{border-color:#ffcb2e;box-shadow:0 0 0 3px var(--tinta),0 0 22px rgba(255,150,30,.6)}
+.rvd-c.doble .rvd-bote b{font-size:2.5rem}
+.du-barra.reta em,.du-barra.reta b{color:#ffd23c}
+@media (prefers-reduced-motion:no-preference){.btn.reto-b{animation:retoB 3.5s 1.4s infinite}@keyframes retoB{0%,12%,100%{transform:none}3%{transform:rotate(-1.6deg) scale(1.03)}6%{transform:rotate(1.6deg) scale(1.03)}9%{transform:rotate(-1deg)}}}
