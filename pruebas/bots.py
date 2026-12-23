@@ -140,6 +140,7 @@ class Liga:
             s.ritmo[i] = min(2.0, (ju + .7) / (jugados[j["equipo_id"]] + 1))         # partidos individuales por encuentro de su equipo
         s.INI = s.aj["jornada_inicio"]
         s.abierta = next((j["n"] for j in s.jor if j["n"] >= s.INI and fecha(j["abre"]) <= ahora < fecha(j["cierre"])), None)
+        s.quedan = next(((fecha(j["cierre"]) - ahora).total_seconds() / 3600 for j in s.jor if j["n"] == s.abierta), 0)      # horas hasta que se bloquee
         s.proximas = [j["n"] for j in s.jor if j["n"] >= s.INI and ahora < fecha(j["cierre"])]
 
     def sexo(s, i): return s.eq[s.jug[i]["equipo_id"]]["liga"]
@@ -328,14 +329,14 @@ class Bot:
             if s.saldo != antes - pr: s.fallos.append(f"informe: tenía {miles(antes)} y se queda con {miles(s.saldo)}")
 
     def reto(s):
-        """Doble o nada: contesta si le han retado y, de vez en cuando, reta él."""
-        d = next((x for x in s.c.rpc("duelos_sala") if x["jornada"] == s.L.abierta and x["b"] and s.c.uid in (x["a"], x["b"])), None); imp = s.L.aj.get("duelo_reto")
+        """Doble o nada: contesta si le han retado y, si no, se anima a retar. Los más lanzados (los que más pujan) lo hacen antes; el último día, casi todos."""
+        d = next((x for x in s.c.rpc("duelos_sala") if x["jornada"] == s.L.abierta and x["b"] and s.c.uid in (x["a"], x["b"])), None); imp = s.L.aj.get("duelo_reto"); osado = s.f["puja"]
         if not d or imp is None or "reto" not in d: return
         s.refresca(); antes = s.saldo; rv = d["b_nombre"] if d["a"] == s.c.uid else d["a_nombre"]
         if d["reto"] == "pedido" and d["reto_por"] != s.c.uid:
-            si = s.saldo > d["reto_importe"] + 2000 and s.d.random() < .7; gasto = d["reto_importe"] if si else 0
+            si = s.saldo > d["reto_importe"] + 2000 and s.d.random() < .5 + osado; gasto = d["reto_importe"] if si else 0
             ok = s.haz(f"{'acepta' if si else 'no acepta'} el doble o nada de {rv}", lambda: s.c.rpc("responder_reto", p_duelo=d["id"], p_acepta=si))
-        elif d["reto"] is None and s.saldo > imp * 2 and s.d.random() < .15: gasto = imp; ok = s.haz(f"reta a doble o nada a {rv}", lambda: s.c.rpc("retar_duelo", p_duelo=d["id"]))
+        elif d["reto"] is None and s.saldo > imp + 2000 and s.d.random() < (.8 if s.L.quedan < 30 else .15 + osado): gasto = imp; ok = s.haz(f"reta a doble o nada a {rv}", lambda: s.c.rpc("retar_duelo", p_duelo=d["id"]))
         else: return
         if ok:
             s.refresca()
@@ -355,7 +356,8 @@ class Bot:
         if s.d.random() > .35: return
         ya = {r["actividad_id"] for r in s.c.rpc("reacciones_sala") if r["user_id"] == s.c.uid}
         cosas = [a for a in s.c.rpc("actividad_sala", p_limite=20) if a["user_id"] != s.c.uid and a["id"] not in ya and s.L.ahora - fecha(a["creado"]) < timedelta(days=2)]
-        if cosas: a = s.d.choice(cosas); em = s.d.choice("👏🔥😂😱💸"); s.haz(f"reacciona {em} a un movimiento de {a['nombre']}", lambda: s.c.rpc("reaccionar", p_actividad=a["id"], p_emoji=em))
+        pique = [a for a in cosas if a["tipo"].startswith("reto")]      # los retos son lo que más comentan
+        if cosas: a = s.d.choice(pique or cosas); em = s.d.choice("😂🔥😱" if a["tipo"] == "reto_no" else "🔥👏😱" if pique else "👏🔥😂😱💸"); s.haz(f"reacciona {em} a un movimiento de {a['nombre']}", lambda: s.c.rpc("reaccionar", p_actividad=a["id"], p_emoji=em))
 
     def dia(s):
         """Un día: entra, mira y hace lo que puede y le conviene."""
