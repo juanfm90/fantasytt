@@ -2294,13 +2294,14 @@ const heroPortada = texto => h("div", { class: "hero-login" },
   h("p", {}, texto));
 /* Contraseña olvidada. Primero se pide el correo con el enlace (panelOlvido); al volver por él se escribe la nueva (panelClave).
    No se dice si el correo tiene cuenta o no, para que nadie pueda averiguar quién juega. */
+const ESPERA_CORREO = 3 * 60000;   // el correo de Gmail puede tardar: que no pidan otro antes de tiempo, porque el nuevo anula el anterior
 let claveNueva = null, olvidoEn = 0, olvidoMail = "";   // claveNueva: función que sigue con el arranque cuando la contraseña ya está cambiada
 function panelOlvido() {
   const email = h("input", { id: "em", type: "email", autocomplete: "email", required: true, placeholder: "tu@correo.com", value: olvidoMail });
   const err = h("p", { class: "err", role: "alert" }, errAuth), enviado = olvidoEn > 0;
   const btn = h("button", { class: "btn primary", type: "submit" }, "Enviarme el enlace");
-  const cuenta = () => { if (!btn.isConnected && enviado && btn.dataset.ya) return; btn.dataset.ya = "1"; const s = Math.ceil((olvidoEn + 60000 - Date.now()) / 1000);
-    btn.disabled = s > 0; btn.textContent = s > 0 ? "Enviar otra vez en " + s + " s" : enviado ? "Enviar otra vez" : "Enviarme el enlace"; if (s > 0) setTimeout(cuenta, 1000); };
+  const cuenta = () => { if (!btn.isConnected && enviado && btn.dataset.ya) return; btn.dataset.ya = "1"; const s = Math.ceil((olvidoEn + ESPERA_CORREO - Date.now()) / 1000);
+    btn.disabled = s > 0; btn.textContent = s > 0 ? "Enviar otra vez en " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") : enviado ? "Enviar otra vez" : "Enviarme el enlace"; if (s > 0) setTimeout(cuenta, 1000); };
   const form = h("form", { novalidate: true }, h("label", { for: "em" }, "Correo de tu cuenta", email), err, btn);
   form.onsubmit = async ev => {
     ev.preventDefault(); errAuth = ""; err.textContent = ""; olvidoMail = email.value.trim();
@@ -2314,9 +2315,9 @@ function panelOlvido() {
   if (enviado) setTimeout(cuenta, 0);
   return h("div", { class: "portada-in" }, heroPortada("Te ayudamos a volver a tu equipo."),
     h("div", { class: "panel auth" }, h("h2", { class: "auth-tit" }, "Recupera tu contraseña"),
-      enviado ? h("p", { class: "banner", role: "status" }, "Si " + olvidoMail + " tiene cuenta, en unos minutos recibirás un correo con un enlace para poner una contraseña nueva. Mira también en correo no deseado.")
+      enviado ? h("p", { class: "banner", role: "status" }, "Si " + olvidoMail + " tiene cuenta, recibirás un correo con un enlace para poner una contraseña nueva. Puede tardar unos minutos; mira también en correo no deseado. Si pides otro, solo valdrá el último.")
         : h("p", { class: "muted", style: "margin:0" }, "Escribe tu correo y te enviamos un enlace para poner una nueva."), form),
-    h("button", { class: "link-reglas", type: "button", onclick: () => { modoAuth = "entrar"; errAuth = ""; olvidoEn = 0; render(); } }, "Volver a entrar"));
+    h("button", { class: "link-reglas", type: "button", onclick: () => { modoAuth = "entrar"; errAuth = ""; render(); } }, "Volver a entrar"));
 }
 function panelClave() {
   const pass = h("input", { id: "pw", type: "password", autocomplete: "new-password", required: true, minlength: "6", placeholder: "Mínimo 6 caracteres" }), err = h("p", { class: "err", role: "alert" });
@@ -2374,7 +2375,7 @@ function panelAuth() {
     heroPortada("Ficha a los jugadores reales del tenis de mesa francés y compite con tu sala."),
     h("div", { class: "panel auth" },
       salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form,
-      modoAuth === "entrar" ? h("button", { class: "olvido", type: "button", onclick: () => { olvidoMail = email.value.trim(); olvidoEn = 0; errAuth = ""; modoAuth = "olvido"; render(); } }, "He olvidado mi contraseña") : null),
+      modoAuth === "entrar" ? h("button", { class: "olvido", type: "button", onclick: () => { if (Date.now() - olvidoEn > ESPERA_CORREO) { olvidoEn = 0; olvidoMail = email.value.trim(); } errAuth = ""; modoAuth = "olvido"; render(); } }, "He olvidado mi contraseña") : null),
     h("button", { class: "link-reglas", type: "button", onclick: () => irA("reg") }, "Ver las reglas del juego"));
 }
 function panelPerfil() {
