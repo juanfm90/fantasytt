@@ -48,6 +48,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Arranque**: `cargarPrivado` pide todo en dos tandas en paralelo y no pinta hasta tenerlo. La «foto» (`guardaFoto`/`ponFoto`, `fantasyfr-foto` en el dispositivo) enseña al instante lo último visto; por detrás se pone al día y solo repinta si algo cambia. Las acciones esperan a `fresco`. Si se añade un dato privado nuevo que se pinte al entrar, meterlo en `datosFoto`/`ponFoto` y subir `FOTO_V`.
 - **Bots de prueba** (`pruebas/bots.py` + workflow `bots.yml`; no es parte de la web): presidentes automáticos de nivel medio, con nombres normales (la lista está en `BOTS`; se reconocen por su correo `bot-NN@example.com`), que juegan una vez al día como un usuario normal (mismos permisos y reglas). Acciones: `mirar`, `empezar` (los crea hasta 10 presidentes), `jugar`, `borrar`. Al terminar comprueban las reglas del juego; si algo falla, el workflow sale en rojo. Si se añade una acción nueva al juego, enseñársela también a los bots.
 - **Rachas** (solo aspecto nuevo): llama (`enRacha`, 3 victorias seguidas) y calavera (`enMala`, 3 derrotas seguidas) junto a la valoración.
+- **Capitán** (solo aspecto nuevo): `marcoCap()` pone marco dorado y corona (`.capi-marco`, `.capi-cor`) por fuera de la tarjeta, que no cambia de tamaño, y el nombre va sobre cinta roja. Sale en Equipo y en las alineaciones de los rivales.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego

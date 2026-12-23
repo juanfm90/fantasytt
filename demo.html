@@ -1143,7 +1143,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=19">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=20">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -2543,7 +2543,7 @@ function animarCapitan(pid) {
   const flip = h("div", { class: "cap-flip" }, frente, dorso);
   const halo = h("i", { class: "cap-halo" });
   const pos = h("div", { class: "cap-pos", style: "left:" + (cx - w / 2) + "px;top:" + (cy - hh / 2) + "px;width:" + w + "px;height:" + hh + "px" }, halo, flip);
-  const txt = h("div", { class: "cap-txt", style: "top:" + Math.min(vh - 90, cy + (hh * k) / 2 + 22) + "px" }, h("b", {}, "¡Capitán!"), h("span", {}, "Sus puntos valen " + (entDe(jSel) === "capitan" ? "×2,5" : "el doble")));
+  const txt = h("div", { class: "cap-txt", style: "top:" + Math.min(vh - 90, cy + (hh * k) / 2 + (clasico ? 22 : 22 + 9 * k)) + "px" }, h("b", {}, "¡Capitán!"), h("span", {}, "Sus puntos valen " + (entDe(jSel) === "capitan" ? "×2,5" : "el doble")));
   const vel = h("div", { class: "cap-vel", "aria-hidden": "true" }, pos, txt);
   document.body.append(vel);
   real.style.visibility = "hidden";
@@ -2707,6 +2707,9 @@ function ajustaNombres(noms) {
 }
 const obsNombres = window.ResizeObserver ? new ResizeObserver(es => ajustaNombres(es.map(e => e.target))) : null;
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => ajustaNombres(document.querySelectorAll(".carta .nom")));
+/* Capitán (solo aspecto nuevo): marco dorado por fuera de la tarjeta, que no cambia de tamaño, y corona rematada con una pelota. */
+const CORONA_CAP = '<svg viewBox="0 0 60 44" aria-hidden="true"><defs><linearGradient id="corOro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".45" stop-color="#ffcb2e"/><stop offset="1" stop-color="#e88a05"/></linearGradient></defs><path d="M9 38 4.500 15.500 17.500 24 30 10l12.500 14 13-8.500L51 38q-21 5-42 0z" fill="url(#corOro)" stroke="#06241c" stroke-width="3" stroke-linejoin="round"/><path d="M10.500 32.500q19.500 4.500 39 0" fill="none" stroke="#b96a00" stroke-width="2"/><path d="M12 27l-2.500-7 6.500 4.500" fill="none" stroke="#fff8cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><g stroke="#06241c" stroke-width="2.200"><circle cx="4.800" cy="14.500" r="3.300" fill="#ffe27a"/><circle cx="55.200" cy="14.500" r="3.300" fill="#ffe27a"/><circle cx="30" cy="8" r="6.300" fill="#ff8a2b"/><path d="M30 21.500l5 5.500-5 5.500-5-5.500z" fill="#e8263f" stroke-width="1.800"/></g><circle cx="28" cy="5.800" r="1.800" fill="#fff" opacity=".9"/></svg>';
+const marcoCap = () => { const m = h("span", { class: "capi-marco", "aria-hidden": "true" }), c = h("span", { class: "capi-cor", "aria-hidden": "true" }); c.innerHTML = CORONA_CAP; return [m, c]; };
 function carta(id, o = {}) {
   const p = pj.get(id), sx = sexoDe(id), v = valDe(id), niv = nivelDe(v), s = ptsTemporada(id);
   const est = (val, lab, tit) => h("div", { class: "est", title: tit }, h("b", {}, String(val)), h("span", {}, lab));
@@ -2725,7 +2728,8 @@ function carta(id, o = {}) {
     o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, " ") : null,
     o.cap || null,
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null,
-    o.fichada ? h("span", { class: "sello", "aria-hidden": "true" }, "FICHADO") : null);
+    o.fichada ? h("span", { class: "sello", "aria-hidden": "true" }, "FICHADO") : null,
+    ...(o.esCap && !clasico ? marcoCap() : []));
   if (obsNombres) obsNombres.observe(el.querySelector(".nom"));
   return el;
 }

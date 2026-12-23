@@ -447,3 +447,16 @@ nav+.wrap{overflow-x:clip}
 .es-cor{position:absolute;left:58px;top:5px;width:31px;z-index:4;pointer-events:none}.es-cor svg{display:block;width:100%}
 .es-voz{flex:none;min-height:76px;display:grid;justify-items:center;align-content:center;gap:6px;text-align:center}.es-voz strong{font:400 2.1rem/1.05 var(--gorda);color:#ffd23c;text-shadow:var(--contorno);animation:seTxt .34s cubic-bezier(.3,1.6,.5,1)}.es-voz strong.baja{color:#fff}
 .es-voz span{padding:4px 14px;border:2.5px solid var(--tinta);border-radius:16px;background:#0a3a2f;font-weight:700}.es-pie{flex:none;min-height:50px}.es-vel{justify-content:center}
+
+/* Capitán: marco dorado por fuera (la tarjeta mide lo mismo), corona y nombre sobre cinta roja */
+.carta.capi{z-index:2;box-shadow:inset 0 3px 0 rgba(255,255,255,.6),inset 0 -5px 0 rgba(0,0,0,.2),0 0 0 5px #ffc62e,0 0 0 7px var(--tinta),0 0 22px 9px rgba(255,190,50,.6),0 11px 0 rgba(0,20,15,.45)!important}
+.carta.capi::before{border:0!important}
+.capi-marco{position:absolute;inset:-8px;border-radius:22px;padding:5px;pointer-events:none;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) 150% 0/300% 100% no-repeat,linear-gradient(160deg,#fff3ad,#ffcb2e 28%,#f39a0b 55%,#ffe27a 78%,#d87c00);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:capiBrillo 6s ease-in-out infinite}
+@keyframes capiBrillo{0%,60%{background-position:150% 0,0 0}90%,100%{background-position:-60% 0,0 0}}
+.capi-cor{position:absolute;left:50%;top:-25px;width:46px;height:34px;margin-left:-23px;pointer-events:none;z-index:3;filter:drop-shadow(0 2px 0 rgba(0,20,15,.45));transform-origin:50% 90%;animation:capiCor 6s ease-in-out infinite}
+.capi-cor svg{display:block;width:100%;height:100%}
+@keyframes capiCor{0%,62%,100%{transform:none}68%{transform:translateY(-3px) rotate(-7deg)}75%{transform:translateY(-1px) rotate(6deg)}82%{transform:rotate(-3deg)}}
+.carta.capi .nom{background:linear-gradient(#ff5a4d,#c9182f)!important;border-color:#ffd23c!important;box-shadow:0 -2px 0 var(--tinta),0 2px 0 var(--tinta)}
+@media (prefers-reduced-motion:reduce){.capi-marco,.capi-cor{animation:none}}
+.pan-sx{gap:21px}.pan-sx .cards{gap:18px 14px}.pan-sx .sup-box{margin-top:-6px}
+.cap-cara.fr{overflow:visible}.cap-brillo{border-radius:17px}
