@@ -327,6 +327,20 @@ class Bot:
             s.refresca()
             if s.saldo != antes - pr: s.fallos.append(f"informe: tenía {miles(antes)} y se queda con {miles(s.saldo)}")
 
+    def reto(s):
+        """Doble o nada: contesta si le han retado y, de vez en cuando, reta él."""
+        d = next((x for x in s.c.rpc("duelos_sala") if x["jornada"] == s.L.abierta and x["b"] and s.c.uid in (x["a"], x["b"])), None); imp = s.L.aj.get("duelo_reto")
+        if not d or imp is None or "reto" not in d: return
+        s.refresca(); antes = s.saldo; rv = d["b_nombre"] if d["a"] == s.c.uid else d["a_nombre"]
+        if d["reto"] == "pedido" and d["reto_por"] != s.c.uid:
+            si = s.saldo > d["reto_importe"] + 2000 and s.d.random() < .7; gasto = d["reto_importe"] if si else 0
+            ok = s.haz(f"{'acepta' if si else 'no acepta'} el doble o nada de {rv}", lambda: s.c.rpc("responder_reto", p_duelo=d["id"], p_acepta=si))
+        elif d["reto"] is None and s.saldo > imp * 2 and s.d.random() < .15: gasto = imp; ok = s.haz(f"reta a doble o nada a {rv}", lambda: s.c.rpc("retar_duelo", p_duelo=d["id"]))
+        else: return
+        if ok:
+            s.refresca()
+            if s.saldo != antes - gasto: s.fallos.append(f"doble o nada: tenía {miles(antes)} y se queda con {miles(s.saldo)}")
+
     # -- lo demás
     def porra(s):
         e = (s.c.rpc("porra_estado") or {}).get("actual")
@@ -347,7 +361,7 @@ class Bot:
         """Un día: entra, mira y hace lo que puede y le conviene."""
         s.nuevos = 0
         pasos = [("entrar", lambda: (s.c.rpc("resolver_ofertas_compra"), s.c.rpc("asegurar_duelos"), s.c.rpc("resolver_duelos"), s.mira())), ("ventas", s.ventas), ("traspasos", s.traspasos), ("fichajes", s.fichajes), ("subastas", s.subasta),
-                 ("ofertas", s.ofertas), ("alineación", s.alinea), ("despacho", s.despacho), ("informe", s.informe), ("quiniela", s.porra), ("reacciones", s.reacciona), ("avisos", lambda: s.c.rpc("sincronizar_avisos"))]
+                 ("ofertas", s.ofertas), ("alineación", s.alinea), ("despacho", s.despacho), ("informe", s.informe), ("doble o nada", s.reto), ("quiniela", s.porra), ("reacciones", s.reacciona), ("avisos", lambda: s.c.rpc("sincronizar_avisos"))]
         for nombre, f in pasos:
             try: f()
             except (Regla, Fallo) as e:
