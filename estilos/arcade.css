@@ -479,3 +479,9 @@ nav+.wrap{overflow-x:clip}
 @media (max-width:359px){.mesa-tab{column-gap:14px;padding-left:9px;padding-right:9px}.mesa-red{margin-left:-17px;margin-right:-17px}.mesa-cel .capfoot{font-size:.74rem!important}.mesa-ban{gap:8px;padding:0}.mesa-ban .sup-box{padding-left:5px;padding-right:5px}}
 @media (prefers-reduced-motion:reduce){.mesa-bola{animation:none}}
 .mesa-ban .sup-box:last-child .sup-leg{left:auto;right:10px}
+/* Informe del analista */
+.inf-ban{border:3px solid var(--tinta);background:linear-gradient(#7a4be0,#4a23a8);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -5px 0 rgba(0,0,0,.22),0 5px 0 rgba(0,40,30,.45)}.inf-ban:active{transform:translateY(3px)}.inf-ban small{color:#e6dcff}
+.inf-ban .inf-tx b,.inf-pre,.chollo{font-family:var(--gorda);font-weight:400;color:#fff;text-shadow:0 1.5px 0 var(--tinta),1px 1px 0 var(--tinta),-1px 1px 0 var(--tinta),1px -1px 0 var(--tinta),-1px -1px 0 var(--tinta)}.inf-ban .inf-tx b{font-size:1.1rem}
+.inf-pre{padding:8px 12px;border:2.5px solid var(--tinta);border-radius:12px;background:linear-gradient(#ffd23c,#f58a07);font-size:1rem;box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
+.inf-inc li,.inf-con li,.inf-fila{border:2.5px solid var(--tinta);background:#0c4438}.inf-ic{border:2.5px solid var(--tinta);background:linear-gradient(#ffd23c,#f58a07);color:#2b1400}.inf-pr b{font-family:var(--gorda);font-weight:400;font-size:1.05rem;color:#ffe04a}
+.chollo{left:8px;top:-15px;border:2.5px solid var(--tinta);background:linear-gradient(#ff5a4d,#c9182f);font-size:.78rem;transform:rotate(-4deg)}

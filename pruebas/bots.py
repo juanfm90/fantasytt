@@ -317,6 +317,16 @@ class Bot:
             p = max(gan, key=lambda k: gan[k] * max(.5, s.d.gauss(1, .2)))
             if not pat or pat[-1]["patrocinador"] != p: s.haz(f"patrocinador: {p}", lambda: s.c.rpc("poner_patrocinador", p_jornada=n, p_patrocinador=p))
 
+    def informe(s):
+        """Informe del analista: a veces lo compra, si va sobrado. No le cambia el juego: es para probar el cobro."""
+        n, pr = s.L.abierta, s.L.aj.get("informe_precio")
+        if n is None or pr is None or s.saldo < 12000 or s.d.random() > .25: return
+        if s.c.sel("informes", "jornada", user_id=s.c.uid, jornada=n): return
+        s.refresca(); antes = s.saldo
+        if s.haz(f"compra el informe del analista por {miles(pr)}", lambda: s.c.rpc("comprar_informe", p_jornada=n)):
+            s.refresca()
+            if s.saldo != antes - pr: s.fallos.append(f"informe: tenía {miles(antes)} y se queda con {miles(s.saldo)}")
+
     # -- lo demás
     def porra(s):
         e = (s.c.rpc("porra_estado") or {}).get("actual")
@@ -337,7 +347,7 @@ class Bot:
         """Un día: entra, mira y hace lo que puede y le conviene."""
         s.nuevos = 0
         pasos = [("entrar", lambda: (s.c.rpc("resolver_ofertas_compra"), s.c.rpc("asegurar_duelos"), s.c.rpc("resolver_duelos"), s.mira())), ("ventas", s.ventas), ("traspasos", s.traspasos), ("fichajes", s.fichajes), ("subastas", s.subasta),
-                 ("ofertas", s.ofertas), ("alineación", s.alinea), ("despacho", s.despacho), ("quiniela", s.porra), ("reacciones", s.reacciona), ("avisos", lambda: s.c.rpc("sincronizar_avisos"))]
+                 ("ofertas", s.ofertas), ("alineación", s.alinea), ("despacho", s.despacho), ("informe", s.informe), ("quiniela", s.porra), ("reacciones", s.reacciona), ("avisos", lambda: s.c.rpc("sincronizar_avisos"))]
         for nombre, f in pasos:
             try: f()
             except (Regla, Fallo) as e:

@@ -461,6 +461,17 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .prox .si{background:#07633f;color:#fff}
 .carta .prox .no{color:var(--tx);opacity:.6;text-decoration:line-through;box-shadow:inset 0 0 0 1px var(--ln)}
 .carta .prox sup{font-size:.54rem;line-height:0;vertical-align:3px;margin-left:1px}
+.fil-rap{display:flex;flex-wrap:wrap;gap:0 8px}
+.inf-ban{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.inf-ban:focus-visible,.inf-fila:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.inf-bm{width:50px;height:50px;flex:none;object-fit:contain}
+.inf-tx{flex:1;min-width:0;display:grid;gap:2px}.inf-tx b{font:800 .95rem/1.2 var(--font)}.inf-tx small{font:500 .78rem/1.3 var(--font);color:var(--muted)}.inf-pre{flex:none;font:800 .9rem var(--font);color:var(--accent);white-space:nowrap}
+.inf-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#2b1400;font:900 1.2rem/1 var(--font);font-style:normal}
+.inf{display:grid;gap:12px}.inf h3{margin:4px 0 0;font:800 1rem var(--font)}.inf p{margin:0}.inf .muted{font-size:.8rem}.inf-top{display:flex;align-items:center;gap:12px}.inf-m{width:84px;height:84px;flex:none;object-fit:contain}
+.inf-inc,.inf-con{list-style:none;margin:0;padding:0;display:grid;gap:8px}.inf-inc li,.inf-con li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.inf-inc svg{flex:none;color:var(--accent)}.inf-inc b,.inf-con strong{display:block;font:700 .92rem/1.3 var(--font)}.inf-inc span{font-size:.82rem;color:var(--muted)}.inf-inc b{color:var(--fg)}.inf-con strong b{font-weight:900}.inf-con small{display:block;margin-top:2px;font:500 .8rem/1.35 var(--font);color:var(--muted)}
+.inf-ch{display:grid;gap:8px}.inf-fila{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font:inherit;text-align:left;cursor:pointer}.inf-fila .tile{width:46px;height:54px;flex:none}.inf .grande{min-height:52px;background:var(--accent);border-color:var(--accent);color:#2b1400}
+.inf-pr{flex:none;display:grid;justify-items:end}.inf-pr b{font:800 .92rem var(--font);white-space:nowrap}.inf-pr small{font:600 .7rem var(--font);color:#ff9c90}
+.chollo{position:absolute;left:56px;top:38px;z-index:4;padding:3px 9px;border-radius:8px;background:#ff8a2b;color:#2b1400;font:900 .7rem/1.2 var(--font);pointer-events:none}
 .btn-jue{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;margin:0 0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .85rem var(--font);cursor:pointer}
 .btn-jue[aria-pressed=true]{background:#fff;border-color:#fff;color:#07633f}
 .pr-fl{font-style:normal;font-size:.72rem;margin-left:4px;text-shadow:0 0 2px rgba(0,0,0,.75),0 1px 1px rgba(0,0,0,.6)}.pr-fl.sube{color:#4be38f}.pr-fl.baja{color:#ff8d80}
@@ -1154,7 +1165,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=22">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=23">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1672,7 +1683,7 @@ function ordenaPublico() {
   if (jSel == null) jSel = (jActual() || { n: INI() }).n;   // la semana en curso
 }
 async function cargarPrivado() {
-  if (!sesion) { porra = null; perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
+  if (!sesion) { informes = new Set(); porra = null; perfil = null; sala = null; perfilCargado = true; miembros = []; mis = {}; misFij = {}; fij = new Set(); entFilas = []; entOk = false; plant = []; pagado = {}; ocupados = {}; merc = { ok: false, ocultos: new Set(), subastas: [], mis: [], proxima: null }; dinero = null; clasif = []; avisos = []; adminCargado = false; return; }
   /* Dos tandas en paralelo (antes eran unas doce peticiones en fila). 1ª: lo que depende solo de quién eres, y el mercado, que además cierra subastas y jornadas.
      2ª: lo que puede cambiar al cerrarlas. No se pinta nada hasta tenerlo todo, para no enseñar datos a medias. */
   const uid = sesion.user.id, ya = q => q.then(x => x);   // las consultas de Supabase no salen hasta que alguien las espera
@@ -1691,7 +1702,7 @@ async function cargarPrivado() {
   await cargarMercado(pMerc);
   const pl = cargarPlantilla(true);
   const [errP, , sr] = await Promise.all([pl, refrescarClasif(), perfil && perfil.sala_id ? sb.from("salas").select("id,nombre").eq("id", perfil.sala_id).maybeSingle() : null,
-    cargarSaldo(), cargarOcupados(pl, true), cargarOfertas(), cargarPorra()]);
+    cargarSaldo(), cargarOcupados(pl, true), cargarOfertas(), cargarPorra(), cargarInformes()]);
   if (errP) throw errP;
   if (!sesion || sesion.user.id !== uid) return;
   sala = sr && !sr.error ? sr.data : null;
@@ -1710,9 +1721,9 @@ async function cargarPrivado() {
   cargarAvisos();
 }
 /* ---------- La foto: al salir se guarda en el dispositivo lo que se estaba viendo; al volver se enseña al instante y se pone al día por detrás ---------- */
-const FOTO_K = "fantasyfr-foto", FOTO_V = 1;   // subir FOTO_V si cambia la forma de estos datos
+const FOTO_K = "fantasyfr-foto", FOTO_V = 2;   // subir FOTO_V si cambia la forma de estos datos
 let publico = Promise.resolve(), fresco = Promise.resolve();   // fresco: mientras se pone al día, las acciones (fichar, pujar…) esperan
-const datosFoto = () => JSON.stringify({ D, perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra },
+const datosFoto = () => JSON.stringify({ D, perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra, informes },
   (k, v) => v instanceof Set ? { $s: [...v] } : v instanceof Map ? { $m: [...v] } : v);
 let fotoLista = false;
 function guardaFoto() {
@@ -1725,7 +1736,7 @@ function ponFoto() {
   try {
     const f = JSON.parse(localStorage.getItem(FOTO_K) || "null"); if (!f || f.v !== FOTO_V || Date.now() - f.t > 7 * 864e5 || Date.now() < f.t - 6e4) return false;
     const x = JSON.parse(f.datos, (k, v) => v && v.$s ? new Set(v.$s) : v && v.$m ? new Map(v.$m) : v);
-    Object.assign(D, x.D); ({ perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra } = x);
+    Object.assign(D, x.D); ({ perfil, sala, clasif, miembros, escudos, escOk, patri, plant, pagado, misFij, fij, entFilas, entOk, patFilas, patOk, dinero, merc, ocupados, clausulas, clOk, ofC, ventOf, duelos, duOk, ofertas, porra, informes } = x);
     if (merc.proxima) merc.proxima = new Date(merc.proxima);
     ordenaPublico(); derivarMis(); sesion = { user: f.usuario }; ultimoUid = f.usuario.id; cargado = perfilCargado = true;
     return true;
@@ -2742,6 +2753,7 @@ function carta(id, o = {}) {
     o.nota ? h("div", { class: "strip" }, o.nota) : o.reservaNota ? h("div", { class: "strip hueco", "aria-hidden": "true" }, " ") : null,
     o.cap || null,
     o.acc && o.acc.length ? h("div", { class: "pie" }, h("div", { class: "acc" }, o.acc)) : null,
+    o.chollo ? h("span", { class: "chollo" }, "Chollo") : null,
     o.fichada ? h("span", { class: "sello", "aria-hidden": "true" }, "FICHADO") : null,
     ...(o.esCap && !clasico ? marcoCap() : []));
   if (obsNombres) obsNombres.observe(el.querySelector(".nom"));
@@ -3207,6 +3219,80 @@ const seccionMer = (cls, ic, tit, desc, chip, ...cuerpo) => h("section", { class
 const datoMer = (ic, lab, val) => h("div", { class: "dm" }, icoH(ic, 18), h("div", {}, h("span", {}, lab), h("b", {}, val)));
 const duoMer = (carta, ...der) => h("div", { class: "duo-mer" }, carta, h("div", { class: "duo-der" }, ...der));
 
+/* ---------- Informe del analista: extra de pago por jornada (supabase/fr_10_informe.sql) ----------
+   Chollos del mercado y consejos para la alineación. Todo se calcula aquí, con resultados y calendario que ya son públicos; el servidor solo cobra. */
+let informes = new Set(), fChollo = false;
+async function cargarInformes() { const x = await sb.from("informes").select("jornada").eq("user_id", sesion.user.id); if (!x.error) informes = new Set(x.data.map(y => y.jornada)); }
+const hayInforme = () => DINERO() && conAbre() && D.aj.informe_precio != null && !!perfil && !!perfil.sala_id && !perfil.es_admin;
+const jInforme = () => jornadasJuego().find(editable) || null;
+const informeMio = () => { const j = hayInforme() && jInforme(); return !!j && informes.has(j.n); };
+/* Puntos que cabe esperar de un jugador en una jornada: lo que gana, cuántos individuales suele jugar por partido de su equipo y cuántos partidos tiene. */
+function pctGana(pid) { const t = ptsTemporada(pid); return t.jug ? Math.round(100 * t.gan / t.jug) : 0; }
+function espera(pid, n) {
+  const p = pj.get(pid), t = ptsTemporada(pid); if (!p || !t.jug) return 0;
+  const hoy = new Date(Date.now()).toISOString().slice(0, 10), jugados = D.partidos.filter(m => m.fecha < hoy && (m.local === p.equipo_id || m.visitante === p.equipo_id)).length;
+  return (t.gan + 1.5) / (t.jug + 3) * Math.min(2, t.jug / Math.max(1, jugados)) * partidosDe(p.equipo_id, n).length * D.aj.puntos_victoria;
+}
+const juegaEn = id => { const js = proximasJ(4).filter(j => partidosDe(pj.get(id).equipo_id, j.n).length).map(j => wDe(j.n)); return js.length ? "Juega en la " + (js.length > 1 ? js.slice(0, -1).join(", ") + " y " : "") + js[js.length - 1] : ""; };
+function chollos() {
+  const js = proximasJ(4), PESO = [1, .7, .5, .35], out = [];
+  for (const p of D.jugadores) {
+    const t = ptsTemporada(p.id); if (plant.includes(p.id) || ocupados[p.id] || merc.ocultos.has(p.id) || enSubasta(p.id) || topeEquipo(p.id) || t.jug < 4 || t.gan / t.jug < .55) continue;
+    const e = js.reduce((a, j, i) => a + PESO[i] * espera(p.id, j.n), 0); if (e) out.push({ id: p.id, nota: e / Math.pow(precioJ(p.id) / 10000, .6) });
+  }
+  return out.sort((a, b) => b.nota - a.nota).slice(0, 5).map(x => x.id);
+}
+function consejos(n) {
+  const nomb = id => h("b", { class: "n" }, pj.get(id).nombre), veces = id => { const k = partidosDe(pj.get(id).equipo_id, n).length; return (k ? "juega " + (k > 1 ? k + " partidos" : "1 partido") : "descansa") + (ptsTemporada(id).jug ? " y gana el " + pctGana(id) + " %" : ""); };
+  const tit = (mis[n] || []).filter(x => x.rol === "titular").map(x => x.id), out = [], ideal = [];
+  for (const sx of ["M", "F"]) {
+    const xs = plant.filter(id => sexoDe(id) === sx).sort((a, b) => espera(b, n) - espera(a, n) || valDe(b) - valDe(a)), mejor = xs.slice(0, 2); ideal.push(...mejor);
+    const act = tit.filter(id => sexoDe(id) === sx), entran = mejor.filter(id => !act.includes(id) && espera(id, n) > 0), salen = act.filter(id => !mejor.includes(id)).sort((a, b) => espera(a, n) - espera(b, n));
+    let libres = 2 - act.length;
+    for (const id of entran) {
+      if (libres > 0) { libres--; out.push({ ic: "mas", t: ["Alinea a ", nomb(id)], d: "Tienes un hueco libre. " + mayus(veces(id)) + "." }); }
+      else { const x = salen.shift(); if (x && espera(id, n) > espera(x, n) * 1.15) out.push({ ic: "swap", t: ["Pon a ", nomb(id), " por ", nomb(x)], d: pj.get(id).nombre + " " + veces(id) + ". " + pj.get(x).nombre + " " + veces(x) + "." }); }
+    }
+    const juegan = xs.filter(id => espera(id, n) > 0).length;
+    if (juegan < 2) out.push({ ic: "tag", t: [sx === "F" ? "Ficha a una jugadora" : "Ficha a un jugador"], d: (juegan ? "Solo tienes " + (sx === "F" ? "una" : "uno") : "No tienes a " + (sx === "F" ? "ninguna" : "ninguno")) + " con partido en la " + wDe(n) + "." });
+  }
+  const cap = capitanDe(n), mejorCap = ideal.slice().sort((a, b) => espera(b, n) - espera(a, n))[0];
+  if (mejorCap && espera(mejorCap, n) > 0 && mejorCap !== cap && (!cap || espera(mejorCap, n) > espera(cap, n) * 1.15)) out.push({ ic: "crown", t: ["Nombra capitán a ", nomb(mejorCap)], d: mayus(veces(mejorCap)) + ". Sus puntos valen " + txtCap(n) + "." });
+  return out;
+}
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+function abrirInforme() {
+  const j = jInforme(); if (!j) return; const n = j.n, precio = D.aj.informe_precio, cuerpo = h("div", { class: "inf" }); let cerrar = null;
+  const cara = a => clasico ? null : mascota(a, "inf-m");
+  if (!informes.has(n)) {
+    const falta = dinero ? precio - dinero.saldo : 0;
+    cuerpo.append(...[h("div", { class: "inf-top" }, cara("piensa"), h("p", {}, "Estudio los resultados y el calendario, y te digo qué haría yo en la " + wDe(n) + ".")),
+      h("ul", { class: "inf-inc" }, h("li", {}, icoH("tag", 18), h("span", {}, h("b", {}, "Chollos del mercado"), "Los que más pueden darte para lo que cuestan.")),
+        h("li", {}, icoH("swap", 18), h("span", {}, h("b", {}, "Cambios en tu alineación"), "A quién poner y a quién quitar.")),
+        h("li", {}, icoH("crown", 18), h("span", {}, h("b", {}, "Tu mejor capitán"), "El que más puede aprovechar el doble de puntos."))),
+      h("p", { class: "muted" }, "Vale para toda la " + wDe(n) + " y se pone al día si cambias tu equipo o el mercado. El dinero no se recupera. Nadie sabrá que lo has comprado."),
+      h("button", { type: "button", class: "btn primary grande", disabled: busy || falta > 0, onclick: async () => {
+        if (!(await op(async () => (await sb.rpc("comprar_informe", { p_jornada: n })).error))) return;
+        informes.add(n); if (!clasico) marcaDin(); await cargarSaldo(); suena("moneda"); cerrar(); render(); abrirInforme(); } }, falta > 0 ? "Te faltan " + eur(falta) : "Comprar por " + eur(precio))].filter(Boolean));
+  } else {
+    const cs = consejos(n), ch = chollos();
+    cuerpo.append(h("h3", {}, "Tu equipo en la " + wDe(n)),
+      cs.length ? h("ul", { class: "inf-con" }, ...cs.map(c => h("li", {}, h("i", { class: "inf-ic" }, c.ic === "mas" ? "+" : icoH(c.ic, 17)), h("span", {}, h("strong", {}, ...c.t), h("small", {}, c.d)))))
+        : h("div", { class: "inf-top" }, cara("celebra"), h("p", {}, "Nada que tocar: con tu plantilla, es la mejor alineación que veo.")),
+      h("h3", {}, "Chollos a la venta"),
+      ch.length ? h("div", { class: "inf-ch" }, ...ch.map(id => { const p = pj.get(id), caro = dinero && precioJ(id) > dinero.saldo;
+        return h("button", { type: "button", class: "inf-fila", onclick: () => abrirFicha(id) }, tileJ(id), h("span", { class: "inf-tx" }, h("b", {}, p.nombre), h("small", {}, "Gana el " + pctGana(id) + " % · " + eq.get(p.equipo_id).corto), h("small", {}, juegaEn(id))), h("span", { class: "inf-pr" }, h("b", {}, eur(precioJ(id))), caro ? h("small", {}, "No te llega") : null)); }))
+        : h("p", { class: "muted" }, "Ahora mismo no veo ninguno que merezca la pena."),
+      ch.length && vista === "mer" ? h("button", { type: "button", class: "btn", onclick: () => { fChollo = true; cerrar(); render(); const v = document.querySelector(".sec-mer.directa"); if (v) v.scrollIntoView({ behavior: "smooth", block: "start" }); } }, "Verlos en el mercado") : "",
+      h("p", { class: "muted" }, "Son cálculos con sus resultados y el calendario: ayudan, pero no aseguran nada."));
+  }
+  cerrar = abrirPanel("Informe del analista", cuerpo);
+}
+function bannerInforme() {
+  const j = hayInforme() && jInforme(); if (!j) return null; const mio = informes.has(j.n);
+  return h("button", { type: "button", class: "inf-ban" + (mio ? " mio" : ""), onclick: abrirInforme }, clasico ? h("i", { class: "inf-ic" }, icoH("info", 18)) : mascota("piensa", "inf-bm"),
+    h("span", { class: "inf-tx" }, h("b", {}, "Informe del analista"), h("small", {}, mio ? "Tus consejos y chollos de la " + wDe(j.n) : "Chollos y consejos para la " + wDe(j.n))), h("span", { class: "inf-pre" }, mio ? "Ver" : eur(D.aj.informe_precio)));
+}
 function vistaMer() {
   const gate = necesitaLogin(); if (gate) return gate;
   if (!perfil.sala_id) return panelSinSala();
@@ -3231,6 +3317,8 @@ function vistaMer() {
   const jProx = proximasJ(1)[0] || null, juegan = jProx ? new Set(D.partidos.filter(m => m.semana === jProx.n).flatMap(m => [m.local, m.visitante])) : null;
   const soloJ = () => fJuega && !!juegan;
   const bJue = jProx ? h("button", { type: "button", class: "btn-jue", "aria-pressed": String(fJuega), onclick: () => { fJuega = !fJuega; bJue.setAttribute("aria-pressed", String(fJuega)); mostrados = 60; fill(); } }, icoH("cal", 16), "Juegan en la " + wDe(jProx.n)) : null;
+  const mio = informeMio(), listaCh = mio ? new Set(chollos()) : new Set(), soloC = () => fChollo && mio;
+  const bCho = mio ? h("button", { type: "button", class: "btn-jue", "aria-pressed": String(fChollo), onclick: () => { fChollo = !fChollo; bCho.setAttribute("aria-pressed", String(fChollo)); mostrados = 60; fill(); } }, icoH("tag", 16), "Chollos") : null;
   const pintaBadge = () => { const k = nFiltros(), e = bFil.querySelector(".nf"); e.textContent = k ? String(k) : ""; e.hidden = !k; };
   const cartaVenta = (p, apagada) => {
     const tope = topeEquipo(p.id), precio = DINERO() ? precioJ(p.id) : 0, falta = DINERO() && dinero ? precio - dinero.saldo : 0, dueno = ocupados[p.id];
@@ -3242,16 +3330,16 @@ function vistaMer() {
       e.stopPropagation(); if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id); guardarFavs();
       if (fFav) { fill(); return; }
       const on = favs.has(p.id); fb.setAttribute("aria-pressed", String(on)); fb.setAttribute("aria-label", (on ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre); pintaFav(); } }, h("span", {}, icoH("heart", 16)));
-    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio", flechaPrecio(p.id)), h("b", {}, eur(precio))) : null,
+    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, chollo: listaCh.has(p.id), menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio", flechaPrecio(p.id)), h("b", {}, eur(precio))) : null,
       acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: bloq, onclick: () => negocia ? abrirNegociar(p.id) : fichar(p.id) }, negocia ? "Negociar · " + dueno : motivo || "Fichar")] });
   };
   const fill = () => {
     const nq = q.trim().toLowerCase();
     const rows = D.jugadores.filter(p => !plant.includes(p.id) && (!fEq || p.equipo_id === fEq) && (!fSx || ligaDe(p.equipo_id) === fSx) && (!fCat || catDe(p.equipo_id) === fCat) && (!fFav || favs.has(p.id)) && (!soloR() || enRacha(p.id)) && (verOcupados || fFav || !ocupados[p.id]) && !merc.ocultos.has(p.id) && !enSubasta(p.id)
-        && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id)) && (!soloJ() || juegan.has(p.equipo_id))
+        && (!fPuedo || !(DINERO() && dinero && precioJ(p.id) > dinero.saldo)) && (!fLibres || !topeEquipo(p.id)) && (!soloJ() || juegan.has(p.equipo_id)) && (!soloC() || listaCh.has(p.id))
         && (!nq || p.nombre.toLowerCase().includes(nq) || (eq.get(p.equipo_id) && eq.get(p.equipo_id).corto.toLowerCase().includes(nq))))
       .map(p => ({ p, v: valDe(p.id) })).sort((a, b) => b.v - a.v || a.p.nombre.localeCompare(b.p.nombre, "es"));
-    const sinFiltro = !nq && !nFiltros() && !fFav && !soloR() && !soloJ(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
+    const sinFiltro = !nq && !nFiltros() && !fFav && !soloR() && !soloJ() && !soloC(), nOc = [...merc.ocultos].filter(id => !plant.includes(id)).length, ocultas = sinFiltro ? nOc : 0;
     const todo = rows.concat(Array(ocultas).fill(null));
     lst.replaceChildren(...(todo.length ? todo.slice(0, mostrados).map(x => x ? cartaVenta(x.p) : cartaOculta()) : [h("div", { class: "empty", style: "grid-column:1/-1" }, fFav && !nq && !nFiltros() && !soloR() && !soloJ() ? "Aún no tienes favoritos. Toca el corazón de un jugador para guardarlo aquí." : soloR() && !nq && !nFiltros() && !fFav && !soloJ() ? "Ahora mismo no hay jugadores en racha a la venta." : "Ningún jugador coincide.")]));
     if (todo.length > mostrados) lst.append(h("button", { class: "mas", type: "button", style: "grid-column:1/-1;justify-self:center", onclick: () => { mostrados += 60; fill(); } }, "Mostrar más (" + (todo.length - mostrados) + " restantes)"));
@@ -3288,10 +3376,11 @@ function vistaMer() {
     h("div", { class: "mer-cab" }, h("h1", { class: "mer-tit" }, "Mercado"),
       h("div", { class: "mer-din" }, DINERO() && dinero ? h("strong", {}, eur(dinero.saldo)) : null, h("span", {}, "Plantilla " + plant.length + " de " + MAXP()))),
     lleno ? h("p", { class: "mer-aviso" }, "Tu plantilla está completa. Vende a alguien de tu banquillo para fichar a otro.") : null,
+    bannerInforme(),
     panelSobres(),
     panelSubastas(lleno), panelNegociaciones(), panelOfertas(lleno),
     seccionMer("directa", "tag", "Venta directa", { texto: "Fichas al instante pagando su valor de mercado." + (DINERO() ? " El precio depende de los puntos FFTT." : "") + " Máximo " + MAXEQ() + " del mismo equipo.", junto: bRac ? h("span", { style: "display:inline-flex;gap:8px" }, bFav, bRac) : bFav }, h("span", { class: "sm-chip" }, h("b", {}, cnt), " disponibles"),
-      info, h("div", { class: "mer-busca" }, inp, bFil), bJue, lst, nota,
+      info, h("div", { class: "mer-busca" }, inp, bFil), bJue || bCho ? h("div", { class: "fil-rap" }, bJue, bCho) : null, lst, nota,
       h("div", { class: "leyenda", title: "Valoración global de 0 a 100 según los resultados de toda la liga" }, h("span", {}, "Valoración:"),
         [["azul", "#56657a"], ["bronce", "#d8803f"], ["plata", "#aebdd2"], ["oro", "#f2b400"]].map(([k, c]) => h("span", {}, h("i", { style: "background:" + c }), !clasico && k === "oro" ? "Oro (75-89)" : NIVEL_TXT[k])),
         clasico ? null : h("span", {}, h("i", { style: "background:#8a2be2" }), "Estrella (90-100)"), clasico ? null : h("span", { class: "ley-ll" }, llama(), "En racha: 3 victorias seguidas"), clasico ? null : h("span", { class: "ley-ll" }, calavera(), "En mala racha: 3 derrotas seguidas")),

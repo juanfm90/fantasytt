@@ -21,7 +21,7 @@ const KEY = FRA ? "fantasy-demo-fr-v2" : "fantasy-demo-db-v12";
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, ofertas_max: 3, duelo_premio: 5000, duelo_empate: 2500, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
-if (FRA) Object.assign(AJ, { jornada_inicio: 1, porra_jornada_inicio: 2, coste_jornada_inicio: 4 });
+if (FRA) Object.assign(AJ, { jornada_inicio: 1, porra_jornada_inicio: 2, coste_jornada_inicio: 4, informe_precio: 2000 });
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -281,6 +281,12 @@ function rpcClausulas(fn, a) {
   }
   if (esAdmin()) return ER("La cuenta de administrador no hace traspasos");
   if (!miSala()) return ER("Únete a una sala con un enlace de invitación para jugar");
+  if (fn === "comprar_informe") {
+    if (!editable(a.p_jornada)) return ER("El informe solo se puede comprar con la jornada abierta");
+    db.inf = db.inf || []; if (db.inf.some(x => x.user_id === uid && x.jornada === a.p_jornada)) return OKv(null);
+    const disp = saldoDe(uid).saldo; if (AJ.informe_precio > disp) return ER("No tienes dinero suficiente: el informe cuesta " + AJ.informe_precio + " € y tienes " + disp + " €");
+    db.inf.push({ user_id: uid, jornada: a.p_jornada }); db.ventas.push({ user_id: uid, jugador_id: "informe-" + a.p_jornada, perdida: AJ.informe_precio }); guardar(); return OKv(null);
+  }
   if (fn === "blindar_jugador") {
     const f = db.plant.find(r => r.user_id === uid && r.jugador_id === a.p_jugador); if (!f) return ER("Ese jugador no está en tu plantilla");
     const imp = Math.round((a.p_importe || 0) / 100) * 100; if (imp < 1000) return ER("Blindar cuesta como mínimo 1.000 €");
@@ -551,7 +557,7 @@ function saldoDe(uid) {
 }
 function leer(t) {
   switch (t) {
-    case "equipos": return equipos; case "jugadores": return jugadores; case "precios": return preciosDemo(); case "jornadas": return jornadas;
+    case "equipos": return equipos; case "jugadores": return jugadores; case "precios": return preciosDemo(); case "informes": return (db.inf || []).filter(x => x.user_id === yoId()); case "jornadas": return jornadas;
     case "resultados": return resultados;
     case "partidos": return partidos;
     case "ajustes": return Object.entries(AJ).map(([clave, valor]) => ({ clave, valor }));
@@ -793,7 +799,7 @@ async function rpc(fn, a = {}) {
   }
   /* Cláusulas y ofertas de compra (supabase/31_clausulas.sql) */
   if (["asegurar_duelos", "resolver_duelos", "duelos_sala"].includes(fn)) return rpcDuelos(fn);
-  if (["clausulas_sala", "blindar_jugador", "pagar_clausula", "hacer_oferta", "retirar_oferta_compra", "resolver_ofertas_compra", "ventana_ofertas", "ofertas_compra_mias"].includes(fn)) return rpcClausulas(fn, a);
+  if (["comprar_informe", "clausulas_sala", "blindar_jugador", "pagar_clausula", "hacer_oferta", "retirar_oferta_compra", "resolver_ofertas_compra", "ventana_ofertas", "ofertas_compra_mias"].includes(fn)) return rpcClausulas(fn, a);
   if (fn === "poner_patrocinador") {
     if (!yoId()) return E("Inicia sesión"); if (esAdmin()) return E("La cuenta de administrador no elige patrocinador");
     const nuevo = a.p_patrocinador == null ? null : a.p_patrocinador;
