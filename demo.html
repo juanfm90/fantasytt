@@ -1165,7 +1165,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=23">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=24">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -4266,19 +4266,23 @@ const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "
 const nombreDia = f => { const d = new Date(f + "T12:00:00"); return DIAS[d.getDay()] + " " + d.getDate() + " " + d.toLocaleDateString("es-ES", { month: "short" }).replace(".", ""); };
 const partidosSemana = j => D.partidos.filter(m => conAbre() ? m.semana === j.n : m.fecha >= inicioDe(j) && m.fecha <= j.fin).sort((a, b) => a.fecha.localeCompare(b.fecha) || (catDe(a.local) === catDe(b.local) ? 0 : catDe(a.local) === "S" ? -1 : 1) || (a.local < b.local ? -1 : 1));
 let calSub = clasico ? "par" : "cam", camIr = true;   // camIr: al entrar, va hasta la jornada actual (solo una vez, no en cada redibujado)
-/* Camino de la temporada (solo con el aspecto nuevo): cada jornada es una parada sobre una mesa. Las jugadas enseñan tu resultado; las siguientes, quién juega. */
+/* Camino de la temporada (solo con el aspecto nuevo): cada jornada es una parada sobre una mesa. Las jugadas enseñan tu resultado; las siguientes, qué días está abierta la alineación (candado abierto) y qué días bloqueada (cerrado). */
+const candadoSvg = ab => { const e = h("i", { class: "cam-cand " + (ab ? "ab" : "ce"), "aria-hidden": "true" }); e.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + (ab ? "M7.500 11V7.500a4.500 4.500 0 0 1 8.700-1.600" : "M7.500 11V7.500a4.500 4.500 0 0 1 9 0V11") + '" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round"/><rect x="4.500" y="10.500" width="15" height="10.500" rx="3" fill="currentColor"/></svg>'; return e; };
 function vistaCamino() {
   const js = jornadasJuego().slice().sort((a, b) => a.n - b.n), uid = sesion && sesion.user.id, soyAdmin = !!(perfil && perfil.es_admin), ahora = Date.now(); if (!js.length) return h("div", { class: "empty" }, "Todavía no hay jornadas.");
-  const hecha = j => tieneRes(j.n) && ahora >= finTs(j), act = js.find(j => !hecha(j)) || null, ALTO = 124, xs = i => i % 2 ? 83 : 17, total = D.equipos.length;
+  const hecha = j => tieneRes(j.n) && ahora >= finTs(j), act = js.find(j => !hecha(j)) || null, ALTO = 142, xs = i => i % 2 ? 83 : 17, total = D.equipos.length;
   const corta = f => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" }).replace(".", "");
-  const fechas = j => { const ini = new Date(j.fecha + "T12:00:00"), fin = new Date((j.fin || j.fecha) + "T12:00:00"); return j.fin && j.fin !== j.fecha ? (ini.getMonth() === fin.getMonth() ? ini.getDate() : corta(j.fecha)) + " – " + corta(j.fin) : corta(j.fecha); };
+  const rango = (a, b) => { const x = new Date(a + "T12:00:00"), y = new Date(b + "T12:00:00"); return b !== a ? (x.getMonth() === y.getMonth() ? x.getDate() : corta(a)) + " – " + corta(b) : corta(a); };
+  const fechas = j => rango(j.fecha, j.fin || j.fecha), diaMadrid = t => new Date(t).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+  const abierta = j => rango(diaMadrid(abreTs(j)), diaMadrid(new Date(j.cierre).getTime() - 36e5));   // días enteros en los que se puede cambiar
+  const sigue = js.find(j => abreTs(j) > ahora) || null;
   const quienJuega = j => {
     const eqs = new Set(D.partidos.filter(m => m.semana === j.n).flatMap(m => [m.local, m.visitante])), por = new Map(); for (const id of eqs) por.set(catDe(id) + ligaDe(id), 1);
     const todas = new Set(D.equipos.map(e => catDe(e.id) + ligaDe(e.id))).size, sx = new Set([...por.keys()].map(k => k[1])), nom = [...por.keys()].sort((a, b) => b.localeCompare(a)).map(k => nomComp(k[0], k[1]));
     const txt = eqs.size === total ? "Juegan todos los equipos" : por.size === todas ? "Juegan las " + todas + " ligas" : por.size === 1 ? "Solo " + nom[0] : sx.size === 1 && por.size === todas / 2 ? (sx.has("F") ? "Solo ligas femeninas" : "Solo ligas masculinas") : por.size === todas - 1 ? "Todos menos " + D.equipos.map(e => [catDe(e.id) + ligaDe(e.id), nomComp(catDe(e.id), ligaDe(e.id))]).find(([k]) => !por.has(k))[1] : nom.join(" y ");
     return { eqs, txt, llena: eqs.size === total };
   };
-  const y = i => 90 + (i === js.length ? 0 : 4 + (js.length - i) * ALTO), H = y(0) + 74,   // de abajo arriba: la J1 al pie y la meta en lo más alto
+  const y = i => 90 + (i === js.length ? 0 : 4 + (js.length - i) * ALTO), H = y(0) + 88,   // de abajo arriba: la J1 al pie y la meta en lo más alto
      ruta = [...js.map((j, i) => [xs(i), y(i)]), [50, y(js.length)]];
   const tramo = i => { const [x1, y1] = ruta[i], [x2, y2] = ruta[i + 1], m = (y1 + y2) / 2; return "M" + x1 + " " + y1 + "C" + x1 + " " + m + " " + x2 + " " + m + " " + x2 + " " + y2; };
   const svg = h("div", { class: "cam-ruta", "aria-hidden": "true" }), todo = js.map((j, i) => tramo(i)).join("");
@@ -4289,17 +4293,20 @@ function vistaCamino() {
     const mios = plant.filter(id => pj.get(id) && q.eqs.has(pj.get(id).equipo_id)).length;
     const sub = h1 ? (soyAdmin ? "Jornada terminada" : jugue ? (pts > 0 ? "+" : "") + pn(fP(pts)) + (Math.abs(pts) === 1 ? " punto" : " puntos") : "No alineaste") : q.txt;
     const extra = h1 ? (d ? h("em", { class: "cam-du " + res }, res === "g" ? "Duelo ganado" : res === "t" ? "Duelo en tablas" : "Duelo perdido") : null)
-      : es ? h("em", { class: "cam-du ab" }, cerrada(j) ? "En juego" : ahora >= abreTs(j) ? "Se cierra en " + quedan(j.cierre).split(" y ")[0] : "Se abre pronto") : null;
-    const nodo = h("span", { class: "cam-nodo" }, es && !soyAdmin && uid ? h("i", { class: "cam-yo", "aria-hidden": "true" }, avaP("fr-av", uid, perfil.nombre)) : null, h("b", {}, wDe(n)), h1 && !soyAdmin && jugue ? h("i", { class: "cam-sello " + (res || (pts > 0 ? "g" : "n")), "aria-hidden": "true" }, res === "p" ? "✕" : res === "t" ? "=" : pts > 0 || res === "g" ? "★" : "·") : null);
-    return h("button", { type: "button", class: "cam-par " + (i % 2 ? "der" : "izq") + (h1 ? " hecha" : es ? " act" : " fut") + (q.llena ? " llena" : ""), style: "top:" + (y(i) - 50) + "px", "aria-label": wDe(n) + ", " + fechas(j) + ". " + sub + (h1 ? ". Ver el resumen" : ". Ver los partidos"),
+      : es && cerrada(j) ? h("em", { class: "cam-du p" }, "En juego") : es && ahora >= abreTs(j) ? h("em", { class: "cam-du ab" }, "Se cierra en " + quedan(j.cierre).split(" y ")[0])
+      : j === sigue && act && js.indexOf(j) <= js.indexOf(act) + 1 && (j === act || cerrada(act)) ? h("em", { class: "cam-du ab" }, "Se abre en " + quedan(abreTs(j)).split(" y ")[0]) : null;
+    const ya = ahora >= abreTs(j) && !cerrada(j), plazos = h("span", { class: "cam-pl" }, h("span", { class: "ab" + (es && !ya ? " no" : "") }, candadoSvg(true), abierta(j)), h("span", { class: "ce" + (es && ya ? " no" : "") }, candadoSvg(false), fechas(j)));
+    const nodo = h("span", { class: "cam-nodo" }, es && !soyAdmin && uid ? h("i", { class: "cam-yo", "aria-hidden": "true" }, avaP("fr-av", uid, perfil.nombre)) : null, h("b", {}, wDe(n)), es ? h("i", { class: "cam-sello cand " + (ya ? "g" : "p"), "aria-hidden": "true" }, candadoSvg(ya)) : null, h1 && !soyAdmin && jugue ? h("i", { class: "cam-sello " + (res || (pts > 0 ? "g" : "n")), "aria-hidden": "true" }, res === "p" ? "✕" : res === "t" ? "=" : pts > 0 || res === "g" ? "★" : "·") : null);
+    return h("button", { type: "button", class: "cam-par " + (i % 2 ? "der" : "izq") + (h1 ? " hecha" : es ? " act" : " fut") + (es && ya ? " abto" : ""), style: "top:" + (y(i) - 50) + "px", "aria-label": wDe(n) + ". " + (h1 ? fechas(j) + ". " + sub : "Alineación abierta: " + abierta(j) + ". Bloqueada, con partidos: " + fechas(j)) + (h1 ? ". Ver el resumen" : ". Ver los partidos"),
       onclick: () => { if (h1) abrirResumen(n); else { jPar = n; calSub = "par"; render(); scrollTo({ top: 0 }); } } },
-      nodo, h("span", { class: "cam-tx" }, h("strong", {}, fechas(j)), h("span", {}, sub), extra, !h1 && !soyAdmin && plant.length ? h("small", { class: mios ? "" : "cero" }, mios ? "Juegan " + mios + " de tus " + plant.length : "No juega ninguno de los tuyos") : null));
+      nodo, h("span", { class: "cam-tx" }, ...(h1 ? [h("strong", {}, fechas(j)), h("span", {}, sub)] : [plazos]), extra, !h1 && !soyAdmin && plant.length ? h("small", { class: mios ? "" : "cero" }, mios ? "Juegan " + mios + " de tus " + plant.length : "No juega ninguno de los tuyos") : null));
   };
   const lider = !act ? tablaPos("tot")[0] : null;
   const meta = h("div", { class: "cam-meta" + (act ? "" : " ya"), style: "top:" + (y(js.length) - 68) + "px" }, h("b", {}, lider && lider.tot > 0 ? "¡" + (lider.id === uid ? "Campeón: tú" : "Campeón: " + lider.nombre) + "!" : "Final de temporada"), icoH("trophy", 40));
   const mapa = h("div", { class: "cam", style: "height:" + H + "px" }, svg, meta, ...js.map(parada).reverse());
   if (camIr && cargado) { camIr = false; if (act && js.indexOf(act) < js.length - 2) setTimeout(() => { const e = mapa.querySelector(".act"); if (e && e.isConnected) e.scrollIntoView({ block: "center" }); }, 60); }
-  return h("section", { "aria-label": "Camino de la temporada" }, mapa);
+  return h("section", { "aria-label": "Camino de la temporada" },
+    h("div", { class: "cam-ley" }, h("span", { class: "ab" }, candadoSvg(true), "Alineación abierta"), h("span", { class: "ce" }, candadoSvg(false), "Bloqueada")), mapa);
 }
 function vistaCal() {
   const seg = h("div", { class: "segs cal-segs", role: "group", "aria-label": "Calendario" },

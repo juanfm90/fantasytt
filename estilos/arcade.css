@@ -256,7 +256,7 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .cam-nodo{position:relative;flex:none;display:grid;place-items:center;width:76px;height:76px;border:4px solid var(--tinta);border-radius:50%;background:linear-gradient(#a9b6c2,#6b7986);box-shadow:inset 0 4px 0 rgba(255,255,255,.55),inset 0 -7px 0 rgba(0,0,0,.24),0 6px 0 rgba(0,20,40,.45)}
 .cam-par.izq .cam-nodo{margin-left:calc(17% - 48px)}.cam-par.der .cam-nodo{margin-right:calc(17% - 48px)}
 .cam-nodo b{font:400 1.75rem/1 var(--gorda);text-shadow:var(--contorno)}
-.cam-par.hecha .cam-nodo{background:linear-gradient(#ffd84a,#f08a08)}.cam-par.fut.llena .cam-nodo{background:linear-gradient(#5ee0ae,#148a63)}
+.cam-par.hecha .cam-nodo{background:linear-gradient(#ffd84a,#f08a08)}
 .cam-par.act .cam-nodo{width:88px;height:88px;margin-top:6px;background:linear-gradient(#ff8b6b,#d9322f)}
 .cam-par.act .cam-nodo::before{content:"";position:absolute;inset:-12px;border:4px solid #ffe25a;border-radius:50%;animation:camOnda 1.8s ease-out infinite}
 @keyframes camOnda{0%{transform:scale(.86);opacity:1}100%{transform:scale(1.22);opacity:0}}
@@ -267,7 +267,7 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 .cam-tx strong{font:400 1.12rem/1.1 var(--gorda);text-shadow:0 1.5px 0 var(--tinta),1px 1px 0 var(--tinta),-1px 1px 0 var(--tinta),1px -1px 0 var(--tinta),-1px -1px 0 var(--tinta)}
 .cam-tx small{font:600 .74rem/1.25 var(--font);color:#8dffb8}.cam-tx small.cero{color:#ffc4bc}
 .cam-par.hecha .cam-tx{background:linear-gradient(#a8620c,#5c2f06)}.cam-par.hecha .cam-tx>span{font:400 1.12rem/1.15 var(--gorda);color:#ffe25a}
-.cam-par.fut:not(.llena) .cam-tx{background:linear-gradient(#3d5871,#24384c)}
+.cam-par.fut .cam-tx{background:linear-gradient(#3d5871,#24384c)}
 .cam-du{justify-self:start;margin-top:2px;padding:2px 9px;border:2px solid var(--tinta);border-radius:999px;font:800 .7rem/1.35 var(--font);font-style:normal;background:#4a6b8c}.cam-du.g{background:#12924f}.cam-du.p{background:#c93a3a}.cam-du.ab{background:#ffd23c;color:#3a1d00}
 .cam-meta{position:absolute;left:0;right:0;display:grid;justify-items:center;gap:4px;color:#fff;text-align:center}
 .cam-meta .ic-s{display:grid;place-items:center;width:84px;height:84px;border:4px solid var(--tinta);border-radius:26px;background:linear-gradient(#ffd84a,#f08a08);color:#5c2f06;box-shadow:inset 0 4px 0 rgba(255,255,255,.6),inset 0 -7px 0 rgba(0,0,0,.2),0 6px 0 rgba(0,20,40,.45)}
@@ -485,3 +485,11 @@ nav+.wrap{overflow-x:clip}
 .inf-pre{padding:8px 12px;border:2.5px solid var(--tinta);border-radius:12px;background:linear-gradient(#ffd23c,#f58a07);font-size:1rem;box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
 .inf-inc li,.inf-con li,.inf-fila{border:2.5px solid var(--tinta);background:#0c4438}.inf-ic{border:2.5px solid var(--tinta);background:linear-gradient(#ffd23c,#f58a07);color:#2b1400}.inf-pr b{font-family:var(--gorda);font-weight:400;font-size:1.05rem;color:#ffe04a}
 .chollo{left:8px;top:-15px;border:2.5px solid var(--tinta);background:linear-gradient(#ff5a4d,#c9182f);font-size:.78rem;transform:rotate(-4deg)}
+/* Camino: plazos de la alineación */
+.cam-cand{display:inline-grid;flex:none;width:19px;height:19px}.cam-cand svg{width:100%;height:100%}
+.cam-pl{display:grid;gap:5px;justify-items:start}.cam-pl>span,.cam-ley>span{display:inline-flex;align-items:center;gap:6px;color:#fff}.cam-pl>span{border:2.5px solid var(--tinta);border-radius:10px}
+.cam-pl>span{padding:2px 9px 2px 6px;font:400 1.06rem/1.3 var(--gorda);white-space:nowrap;text-shadow:0 1.5px 0 rgba(0,25,18,.8)}
+.cam-pl .ab{background:linear-gradient(#2fc487,#12804f)}.cam-pl .ce{background:linear-gradient(#f06458,#b82531)}.cam-pl .no{opacity:.55}
+.cam-ley{position:sticky;top:70px;z-index:5;display:flex;justify-content:center;gap:14px;width:max-content;max-width:100%;margin:0 auto 12px;padding:6px 14px;border:2.5px solid var(--tinta);border-radius:999px;background:#08372c;box-shadow:0 4px 0 rgba(0,25,18,.45)}.cam-ley>span{font:700 .82rem/1.2 var(--font);white-space:nowrap}.cam-ley .ab .cam-cand{color:#4be38f}.cam-ley .ce .cam-cand{color:#ff7d72}
+.cam-par.act.abto .cam-nodo{background:linear-gradient(#5ee0ae,#148a63)}.cam-sello.cand .cam-cand{width:18px;height:18px}
+@media (max-width:359px){.cam-pl>span{font-size:.92rem;padding-right:7px}.cam-cand{width:16px;height:16px}}
