@@ -1,13 +1,24 @@
 -- Jornadas simples: si hay partidos, cerrado; si no, abierto. Ejecuta DESPUÉS de fr_10_informe.sql y del fr_2_calendario.sql nuevo (10 jornadas). Se puede repetir.
 -- La regla está en datos/generar_francia.py: una jornada es una racha de días de partido, y un solo día de descanso no la corta.
--- Aquí se ajusta lo que iba contado por número de jornada, para que siga cayendo en las mismas fechas:
---   · costes desde la J3 (22 ene; antes era la J4) y quiniela y apuesta desde la J1 (antes la J2, cuyos partidos están ahora en la J1).
---   · tandas de jugadores: la 2 sale el 31 dic 2026 y la 10 el 15 abr 2027 (con el número de antes se retrasarían, la última hasta el 25 may).
+-- Todo lleva el mismo reloj que la jornada:
+--   · Se ABRE con ella: alineación, quiniela, apuesta, la tanda nueva de jugadores (tanda k = jornada k) y sus subastas.
+--   · Se CIERRA al bloquearse: alineación, quiniela, apuesta y subastas; en ese momento se cobra el coste de alinear.
+--   · Todo desde la J1.
 -- Además arregla el aviso de resultados: salía al bloquearse la jornada, con 0 puntos, y ya no se corregía.
 begin;
-update public.ajustes set valor = 3 where clave = 'coste_jornada_inicio';
-update public.ajustes set valor = 1 where clave = 'porra_jornada_inicio';
-update public.ajustes set valor = 0 where clave = 'liberacion_inicio';   -- la tanda k cierra dos días después de terminar la jornada k - 1
+update public.ajustes set valor = 1 where clave in ('coste_jornada_inicio', 'porra_jornada_inicio', 'liberacion_inicio');
+
+create or replace function public.tanda_abre(k integer) returns timestamp with time zone
+language sql stable set search_path to 'public' as $$
+  select case when k <= 1 then '-infinity'::timestamptz
+              else (select abre from jornadas where n = (select valor from ajustes where clave = 'liberacion_inicio') + k - 1) end
+$$;
+create or replace function public.tanda_cierra(k integer) returns timestamp with time zone
+language sql stable set search_path to 'public' as $$
+  select cierre from jornadas where n = (select valor from ajustes where clave = 'liberacion_inicio') + k - 1
+$$;
+-- Las subastas que siguen abiertas pasan al cierre nuevo. Las pujas no se tocan.
+update public.subastas set cierra = public.tanda_cierra(tanda) where cierra > now() and public.tanda_cierra(tanda) > now();
 
 create or replace function public.sincronizar_avisos() RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
