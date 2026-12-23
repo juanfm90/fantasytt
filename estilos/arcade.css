@@ -157,7 +157,6 @@ td.tot,.tbl-liga td.pt{font-family:var(--gorda);font-weight:400}
 @media (prefers-reduced-motion:reduce){.btn:active,.tab:active,.fichar:active{transform:none}}
 /* Ajustes finos */
 .sup-box .carta .nom .n{font-size:.86rem!important;line-height:1.05}
-.sup-box .carta .nom .n,.duo-mer .carta .nom .n{overflow-wrap:anywhere}
 .resumen{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,.75fr)}.resumen strong{font-size:1.06rem}
 .sec-mer .sm-cab{flex-wrap:wrap;row-gap:6px}.sec-mer .sm-cab .sm-tit{flex:1 0 auto}
 .carta .coste .pr b{white-space:nowrap}.duo-mer .carta .coste .pr b{font-size:1rem}
