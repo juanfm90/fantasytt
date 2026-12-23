@@ -462,3 +462,19 @@ nav+.wrap{overflow-x:clip}
 .cap-cara.fr{overflow:visible}
 /* Evolución del precio */
 .ev-pr{border:2.5px solid var(--tinta);background:#08372c;box-shadow:inset 0 3px 0 rgba(0,0,0,.3)}.ev-cab b{font-family:var(--gorda);font-weight:400;font-size:1.5rem;color:#ffe04a}.ev-pr .pr-dif{font-family:var(--gorda);font-weight:400;letter-spacing:.02em}.ev-li{stroke-width:3.500}
+
+/* Alineación sobre la mesa de ping-pong */
+.mesa-z{max-width:500px;margin:0 auto}
+.mesa-cab{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin:4px 0 8px}.mesa-cab h3{margin:0;font-family:var(--gorda);font-weight:400;font-size:1.05rem;color:#fff;text-shadow:0 1.5px 0 var(--tinta),1px 1px 0 var(--tinta),-1px 1px 0 var(--tinta),1px -1px 0 var(--tinta),-1px -1px 0 var(--tinta)}
+.mesa-tab{position:relative;z-index:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;padding:26px 11px 20px;border:3px solid var(--tinta);border-radius:10px;background:linear-gradient(#fff,#fff) 50% 0/3px 100% no-repeat,linear-gradient(118deg,rgba(255,255,255,.16) 0 18%,transparent 18% 26%,rgba(255,255,255,.1) 26% 32%,transparent 32%),linear-gradient(#2f86e6,#1a58b0);box-shadow:inset 0 0 0 4px #fff,0 9px 0 #0d3470,0 12px 0 var(--tinta),0 24px 18px rgba(0,25,18,.45)}
+.mesa-cel{min-width:0}.mesa-cel>.carta.estrella:not(.fichada){margin:0 auto;width:100%;box-shadow:0 0 0 2px #ffd23c,0 0 16px 3px rgba(255,205,70,.55),0 6px 0 rgba(0,20,15,.45)}
+.mesa-cel .libre{background:rgba(6,34,84,.45)!important;border-color:rgba(255,255,255,.75)!important;color:#e6f1ff}
+.mesa-red{grid-column:1/-1;position:relative;height:24px;margin:16px -20px 22px;border:2.5px solid var(--tinta);border-top:0;border-radius:0 0 3px 3px;background:linear-gradient(#fff,#fff) 0 0/100% 5px no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,.38) 0 1px,transparent 1px 6px),repeating-linear-gradient(180deg,transparent 0 5px,rgba(255,255,255,.38) 5px 6px),rgba(5,28,60,.85);box-shadow:0 -2.5px 0 var(--tinta),0 7px 8px rgba(0,15,45,.4)}
+.mesa-red::before,.mesa-red::after{content:"";position:absolute;top:-7px;bottom:-6px;width:9px;border:2.5px solid var(--tinta);border-radius:5px;background:linear-gradient(#ffd23c,#f07f05)}.mesa-red::before{left:-7px}.mesa-red::after{right:-7px}
+.mesa-bola{position:absolute;left:50%;top:-14px;width:17px;height:17px;margin-left:-8.5px;box-sizing:border-box;border:2px solid var(--tinta);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe0bd 0 16%,#ff9a3d 42%,#ea6a0c);animation:mesaBola 7s ease-in-out infinite}
+@keyframes mesaBola{0%,70%,100%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}76%{transform:translateY(-20px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}82%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}86%{transform:translateY(-8px);animation-timing-function:cubic-bezier(.6,0,.8,.3)}90%{transform:none}}
+.mesa-pie{display:flex;justify-content:space-between;padding:0 34px;height:34px}.mesa-pie i{width:18px;border:3px solid var(--tinta);border-top:0;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#8fa3b8,#54677d)}
+.mesa-ban{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px;padding:0 6px}
+.mesa-ban .sup-box{margin:0;padding:14px 8px 10px;background:linear-gradient(#17755f,#0e4b3e);border-style:solid;border-color:var(--tinta);box-shadow:var(--relieve)}.mesa-ban .sup-leg{border:2px solid var(--tinta);padding:2px 8px;top:-13px}
+@media (max-width:359px){.mesa-tab{column-gap:14px;padding-left:9px;padding-right:9px}.mesa-red{margin-left:-17px;margin-right:-17px}.mesa-cel .capfoot{font-size:.74rem!important}.mesa-ban{gap:8px;padding:0}.mesa-ban .sup-box{padding-left:5px;padding-right:5px}}
+@media (prefers-reduced-motion:reduce){.mesa-bola{animation:none}}
