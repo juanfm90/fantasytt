@@ -1082,7 +1082,7 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .du-hist{margin:0;font:500 .88rem var(--font);color:var(--muted)}.du-hist b{color:inherit}
 .du-reto{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;text-align:center}.du-reto.r-libre:not(:has(p)){padding:0;border:0}
 .du-reto strong{font:800 1.05rem/1.2 var(--font)}.du-reto p,.reto-nota{margin:0;font:500 .88rem/1.4 var(--font);color:var(--muted);text-align:center}
-.du-reto .reto-ojo{color:#ffd24a;font-weight:700}.reto-bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.du-reto .btn{width:100%;min-height:46px}
+.du-reto .reto-ojo{color:#ffd24a;font-weight:700}.reto-falta{font:600 .84rem/1.35 var(--font);color:var(--muted)}.reto-bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.du-reto .btn{width:100%;min-height:46px}
 .du-reto.r-pedido,.du-reto.r-aceptado{border-color:var(--accent)}
 .du-barra.reta em,.du-barra.reta b{color:var(--accent)}
 /* Resumen semanal */
@@ -1172,7 +1172,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=26">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=27">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1807,15 +1807,15 @@ function bloqueReto(x, rv, cierra) {
   if (x.estado === "resuelto") return r.est === "aceptado" ? h("p", { class: "reto-nota" }, "Se jugó a doble o nada: " + E + " cada uno.") : null;
   if (!r.est) {
     if (!r.abierta) return null;
-    const inicio = () => caja.replaceChildren(boton("reto-b", "Retar a doble o nada", segura));
+    const inicio = () => caja.replaceChildren(...[boton("reto-b", "Retar a doble o nada", segura, falta > 0), falta > 0 ? h("small", { class: "reto-falta" }, "Necesitas " + E + " para retar: te faltan " + eur(falta) + ". Si los consigues antes de que se bloquee la jornada, podrás hacerlo.") : null].filter(Boolean));
     const segura = () => { caja.replaceChildren(h("strong", {}, "¿Doble o nada?"), h("p", {}, regla), h("p", {}, "Tus " + E + " quedan reservados hasta que " + rv.nombre + " conteste o se bloquee la jornada. No podrás echarte atrás."), ...[ojo()].filter(Boolean),
-      h("div", { class: "reto-bs" }, boton("", "Mejor no", inicio), boton("primary", falta > 0 ? "Te faltan " + eur(falta) : "Lanzar el reto", () => hazlo("retar_duelo", { p_duelo: x.id }, { son: "golpe", txt: "Reto lanzado. Ahora le toca a " + rv.nombre + "." }), falta > 0))); caja.lastChild.lastChild.focus(); };
+      h("div", { class: "reto-bs" }, boton("", "Mejor no", inicio), boton("primary", "Lanzar el reto", () => hazlo("retar_duelo", { p_duelo: x.id }, { son: "golpe", txt: "Reto lanzado. Ahora le toca a " + rv.nombre + "." })))); caja.lastChild.lastChild.focus(); };
     inicio();
   } else if (r.est === "pedido" && !r.abierta) caja.append(h("p", {}, r.mio ? rv.nombre + " no contestó a tu doble o nada. Tus " + E + " vuelven a estar libres." : "No contestaste al doble o nada de " + rv.nombre + "."));
   else if (r.est === "pedido" && r.mio) caja.append(h("strong", {}, "Reto lanzado"), h("p", {}, "Falta que " + rv.nombre + " se atreva. Tus " + E + " están reservados hasta que conteste o se bloquee la jornada."));
-  else if (r.est === "pedido") caja.append(h("strong", {}, "¡" + rv.nombre + " te reta a doble o nada!"), h("p", {}, regla), ...[ojo()].filter(Boolean),
+  else if (r.est === "pedido") caja.append(h("strong", {}, "¡" + rv.nombre + " te reta a doble o nada!"), h("p", {}, regla), ...[ojo(), falta > 0 ? h("p", { class: "reto-ojo" }, "Ahora no te llega: te faltan " + eur(falta) + ". Tienes hasta que se bloquee la jornada para conseguirlos, por ejemplo vendiendo a un jugador, y aceptar.") : null].filter(Boolean),
     h("div", { class: "reto-bs" }, boton("", "Paso", () => hazlo("responder_reto", { p_duelo: x.id, p_acepta: false }, { son: "pop", txt: "No has aceptado el doble o nada." })),
-      boton("primary", falta > 0 ? "Te faltan " + eur(falta) : "Acepto", () => hazlo("responder_reto", { p_duelo: x.id, p_acepta: true }, { son: "golpe", txt: "¡Doble o nada! Que gane el mejor." }), falta > 0)));
+      boton("primary", "Acepto", () => hazlo("responder_reto", { p_duelo: x.id, p_acepta: true }, { son: "golpe", txt: "¡Doble o nada! Que gane el mejor." }), falta > 0)));
   else if (r.est === "rechazado") caja.append(h("p", {}, r.mio ? rv.nombre + " se ha achantado: no quiere el doble o nada." : "No aceptaste el doble o nada de " + rv.nombre + "."));
   else caja.append(...[clasico ? h("strong", {}, "Doble o nada: " + B + " en juego") : null, h("p", {}, regla)].filter(Boolean));
   return caja;

@@ -334,6 +334,7 @@ class Bot:
         if not d or imp is None or "reto" not in d: return
         s.refresca(); antes = s.saldo; rv = d["b_nombre"] if d["a"] == s.c.uid else d["a_nombre"]
         if d["reto"] == "pedido" and d["reto_por"] != s.c.uid:
+            if s.saldo <= d["reto_importe"] + 2000 and s.L.quedan >= 30: return      # ahora no le llega: espera por si consigue el dinero
             si = s.saldo > d["reto_importe"] + 2000 and s.d.random() < .5 + osado; gasto = d["reto_importe"] if si else 0
             ok = s.haz(f"{'acepta' if si else 'no acepta'} el doble o nada de {rv}", lambda: s.c.rpc("responder_reto", p_duelo=d["id"], p_acepta=si))
         elif d["reto"] is None and s.saldo > imp + 2000 and s.d.random() < (.8 if s.L.quedan < 30 else .15 + osado): gasto = imp; ok = s.haz(f"reta a doble o nada a {rv}", lambda: s.c.rpc("retar_duelo", p_duelo=d["id"]))

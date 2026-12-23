@@ -553,8 +553,8 @@ nav+.wrap{overflow-x:clip}
 .du-reto{border:2.5px solid var(--tinta)!important;border-radius:15px;background:rgba(0,0,0,.2)}.du-reto.r-libre:not(:has(p)){border:0!important;background:none}
 .du-reto strong{font:400 1.25rem/1.15 var(--gorda);color:#fff;text-shadow:var(--contorno)}.du-reto p{color:#d5ebe3}
 .du-reto.r-pedido{background:linear-gradient(#c4462c,#7d1a10);box-shadow:var(--relieve)}.du-reto.r-pedido p{color:#ffe3da}
-.btn.reto-b{--a:#ff7d5c!important;--b:#c9301c!important;color:#fff;font-size:1.1rem}
+.btn.reto-b{color:#fff;font-size:1.1rem}.btn.reto-b:not([disabled]){--a:#ff7d5c!important;--b:#c9301c!important}
 .rvd-c.doble .rvd-arena{border-color:#ffcb2e;box-shadow:0 0 0 3px var(--tinta),0 0 22px rgba(255,150,30,.6)}
 .rvd-c.doble .rvd-bote b{font-size:2.5rem}
 .du-barra.reta em,.du-barra.reta b{color:#ffd23c}
-@media (prefers-reduced-motion:no-preference){.btn.reto-b{animation:retoB 3.5s 1.4s infinite}@keyframes retoB{0%,12%,100%{transform:none}3%{transform:rotate(-1.6deg) scale(1.03)}6%{transform:rotate(1.6deg) scale(1.03)}9%{transform:rotate(-1deg)}}}
+@media (prefers-reduced-motion:no-preference){.btn.reto-b:not([disabled]){animation:retoB 3.5s 1.4s infinite}@keyframes retoB{0%,12%,100%{transform:none}3%{transform:rotate(-1.6deg) scale(1.03)}6%{transform:rotate(1.6deg) scale(1.03)}9%{transform:rotate(-1deg)}}}
