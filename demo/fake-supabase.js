@@ -353,7 +353,8 @@ const sesionObj = id => { const email = Object.keys(db.usuarios).find(e => db.us
   return { access_token: "demo." + id, refresh_token: "r", expires_in: 3600, token_type: "bearer", user: { id, email, user_metadata: (db.usuarios[email] || {}).meta || {} } }; };
 const emitir = (ev, s) => listeners.forEach(f => { try { f(ev, s); } catch (e) {} });
 const auth = {
-  async getSession() { return { data: { session: db.sesion ? sesionObj(db.sesion) : null }, error: null }; },
+  async getSession() { if (/type=recovery/.test(location.hash) && db.usuarios["pedro@demo.es"]) { db.sesion = db.usuarios["pedro@demo.es"].id; guardar(); history.replaceState(null, "", location.href.split("#")[0]); }   // demo: #access_token=x&type=recovery hace de enlace del correo
+    return { data: { session: db.sesion ? sesionObj(db.sesion) : null }, error: null }; },
   onAuthStateChange(f) { listeners.push(f); return { data: { subscription: { unsubscribe() {} } } }; },
   async signUp({ email, password, options }) {
     if (db.usuarios[email]) return { data: { session: null, user: null }, error: { message: "User already registered" } };
@@ -365,6 +366,9 @@ const auth = {
     if (!u || u.pw !== password) return { data: { session: null }, error: { message: "Invalid login credentials" } };
     db.sesion = u.id; guardar(); const s = sesionObj(u.id); emitir("SIGNED_IN", s); return { data: { session: s }, error: null };
   },
+  async resetPasswordForEmail(email) { console.log("demo: correo de recuperación para " + email); return { data: {}, error: /error/.test(email) ? { message: "Error sending recovery email" } : null }; },
+  async updateUser({ password }) { const e = Object.keys(db.usuarios).find(x => db.usuarios[x].id === db.sesion); if (!e) return { data: {}, error: { message: "Auth session missing!" } };
+    if (db.usuarios[e].pw === password) return { data: {}, error: { message: "New password should be different from the old password.", code: "same_password" } }; db.usuarios[e].pw = password; guardar(); return { data: { user: sesionObj(db.sesion).user }, error: null }; },
   async signOut() { db.sesion = null; guardar(); emitir("SIGNED_OUT", null); return { error: null }; }
 };
 

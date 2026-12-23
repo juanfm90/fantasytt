@@ -53,6 +53,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Mesa** (solo aspecto nuevo): `mesaAli()` pone a los titulares sobre una mesa de ping-pong vista desde arriba (`.mesa-tab`, `.mesa-red`) y a los suplentes debajo (`.mesa-ban`). En Modo clásico, los dos paneles de siempre (`panelSx`).
 - **Evolución del precio**: tabla `precios` (SQL `fr_9_precios.sql`; un disparador apunta cada cambio, desde el día en que se ejecuta). En la ficha, `evolucionPrecio()`; en el Mercado, `flechaPrecio()` si cambió en los últimos 14 días. Sin la tabla no se enseña nada. En la demo el historial es simulado.
 - **Informe del analista**: extra de pago por jornada (`ajustes.informe_precio`, tabla `informes`, RPC `comprar_informe`, SQL `fr_10_informe.sql`). El contenido (chollos y consejos) lo calcula la web: `espera()`, `chollos()`, `consejos()`. Sin el ajuste no aparece. No confundir con el entrenador «El Ojeador».
+- **Contraseña olvidada**: `panelOlvido()` pide el enlace (`resetPasswordForEmail`) y `panelClave()` pone la nueva al volver por él (`vueltaCorreo`, mirado antes de crear el cliente; el arranque espera a que termine). Envía Supabase por el SMTP de Gmail `ttfantasy.app@gmail.com` (contraseña de aplicación, solo en el panel de Supabase). Plantilla del correo: `supabase/correo_recuperacion.html`. En la demo, el enlace es `demo.html#access_token=x&type=recovery`.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego
