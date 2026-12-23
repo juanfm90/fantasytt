@@ -429,7 +429,7 @@
    "fecha": "2027-01-08",
    "local": "fam-chartres",
    "visitante": "fam-hennebont",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -437,7 +437,7 @@
    "fecha": "2027-01-08",
    "local": "fam-romagne",
    "visitante": "fam-bruille",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -445,7 +445,7 @@
    "fecha": "2027-01-08",
    "local": "fam-angers",
    "visitante": "fam-nimes",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -453,7 +453,7 @@
    "fecha": "2027-01-08",
    "local": "fam-thorigne",
    "visitante": "fam-roanne",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -461,7 +461,7 @@
    "fecha": "2027-01-10",
    "local": "fam-stdenis",
    "visitante": "fam-rouen",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -469,7 +469,7 @@
    "fecha": "2027-01-10",
    "local": "fam-hennebont",
    "visitante": "fam-romagne",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -477,7 +477,7 @@
    "fecha": "2027-01-10",
    "local": "fam-nimes",
    "visitante": "fam-thorigne",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -485,7 +485,7 @@
    "fecha": "2027-01-12",
    "local": "fam-rouen",
    "visitante": "fam-chartres",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -493,7 +493,7 @@
    "fecha": "2027-01-12",
    "local": "fam-bruille",
    "visitante": "fam-angers",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -501,7 +501,7 @@
    "fecha": "2027-01-12",
    "local": "fam-roanne",
    "visitante": "fam-stdenis",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proam",
@@ -509,7 +509,7 @@
    "fecha": "2027-01-22",
    "local": "fam-romagne",
    "visitante": "fam-rouen",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proam",
@@ -517,7 +517,7 @@
    "fecha": "2027-01-26",
    "local": "fam-chartres",
    "visitante": "fam-stdenis",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proam",
@@ -525,7 +525,7 @@
    "fecha": "2027-01-26",
    "local": "fam-angers",
    "visitante": "fam-hennebont",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proam",
@@ -533,7 +533,7 @@
    "fecha": "2027-01-26",
    "local": "fam-thorigne",
    "visitante": "fam-bruille",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proam",
@@ -541,7 +541,7 @@
    "fecha": "2027-01-26",
    "local": "fam-roanne",
    "visitante": "fam-nimes",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proam",
@@ -549,7 +549,7 @@
    "fecha": "2027-02-08",
    "local": "fam-stdenis",
    "visitante": "fam-nimes",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proam",
@@ -557,7 +557,7 @@
    "fecha": "2027-02-08",
    "local": "fam-chartres",
    "visitante": "fam-romagne",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proam",
@@ -565,7 +565,7 @@
    "fecha": "2027-02-09",
    "local": "fam-rouen",
    "visitante": "fam-angers",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proam",
@@ -573,7 +573,7 @@
    "fecha": "2027-02-09",
    "local": "fam-hennebont",
    "visitante": "fam-thorigne",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proam",
@@ -581,7 +581,7 @@
    "fecha": "2027-02-09",
    "local": "fam-bruille",
    "visitante": "fam-roanne",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proam",
@@ -589,7 +589,7 @@
    "fecha": "2027-03-02",
    "local": "fam-thorigne",
    "visitante": "fam-rouen",
-   "semana": 6
+   "semana": 5
   },
   {
    "div": "proam",
@@ -597,7 +597,7 @@
    "fecha": "2027-03-02",
    "local": "fam-roanne",
    "visitante": "fam-hennebont",
-   "semana": 6
+   "semana": 5
   },
   {
    "div": "proam",
@@ -605,7 +605,7 @@
    "fecha": "2027-03-02",
    "local": "fam-nimes",
    "visitante": "fam-bruille",
-   "semana": 6
+   "semana": 5
   },
   {
    "div": "proam",
@@ -613,7 +613,7 @@
    "fecha": "2027-03-02",
    "local": "fam-angers",
    "visitante": "fam-chartres",
-   "semana": 6
+   "semana": 5
   },
   {
    "div": "proam",
@@ -621,7 +621,7 @@
    "fecha": "2027-03-02",
    "local": "fam-romagne",
    "visitante": "fam-stdenis",
-   "semana": 6
+   "semana": 5
   },
   {
    "div": "proam",
@@ -629,7 +629,7 @@
    "fecha": "2027-03-16",
    "local": "fam-stdenis",
    "visitante": "fam-bruille",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proam",
@@ -637,7 +637,7 @@
    "fecha": "2027-03-16",
    "local": "fam-chartres",
    "visitante": "fam-thorigne",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proam",
@@ -645,7 +645,7 @@
    "fecha": "2027-03-16",
    "local": "fam-rouen",
    "visitante": "fam-roanne",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proam",
@@ -653,7 +653,7 @@
    "fecha": "2027-03-16",
    "local": "fam-hennebont",
    "visitante": "fam-nimes",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proam",
@@ -661,7 +661,7 @@
    "fecha": "2027-03-16",
    "local": "fam-romagne",
    "visitante": "fam-angers",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proam",
@@ -669,7 +669,7 @@
    "fecha": "2027-04-06",
    "local": "fam-nimes",
    "visitante": "fam-rouen",
-   "semana": 8
+   "semana": 7
   },
   {
    "div": "proam",
@@ -677,7 +677,7 @@
    "fecha": "2027-04-06",
    "local": "fam-bruille",
    "visitante": "fam-hennebont",
-   "semana": 8
+   "semana": 7
   },
   {
    "div": "proam",
@@ -685,7 +685,7 @@
    "fecha": "2027-04-06",
    "local": "fam-roanne",
    "visitante": "fam-chartres",
-   "semana": 8
+   "semana": 7
   },
   {
    "div": "proam",
@@ -693,7 +693,7 @@
    "fecha": "2027-04-06",
    "local": "fam-thorigne",
    "visitante": "fam-romagne",
-   "semana": 8
+   "semana": 7
   },
   {
    "div": "proam",
@@ -701,7 +701,7 @@
    "fecha": "2027-04-06",
    "local": "fam-angers",
    "visitante": "fam-stdenis",
-   "semana": 8
+   "semana": 7
   },
   {
    "div": "proam",
@@ -709,7 +709,7 @@
    "fecha": "2027-04-09",
    "local": "fam-romagne",
    "visitante": "fam-roanne",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -717,7 +717,7 @@
    "fecha": "2027-04-09",
    "local": "fam-angers",
    "visitante": "fam-thorigne",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -725,7 +725,7 @@
    "fecha": "2027-04-11",
    "local": "fam-rouen",
    "visitante": "fam-bruille",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -733,7 +733,7 @@
    "fecha": "2027-04-11",
    "local": "fam-stdenis",
    "visitante": "fam-hennebont",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -741,7 +741,7 @@
    "fecha": "2027-04-11",
    "local": "fam-chartres",
    "visitante": "fam-nimes",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -749,7 +749,7 @@
    "fecha": "2027-04-13",
    "local": "fam-hennebont",
    "visitante": "fam-rouen",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -757,7 +757,7 @@
    "fecha": "2027-04-13",
    "local": "fam-bruille",
    "visitante": "fam-chartres",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -765,7 +765,7 @@
    "fecha": "2027-04-13",
    "local": "fam-nimes",
    "visitante": "fam-romagne",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -773,7 +773,7 @@
    "fecha": "2027-04-13",
    "local": "fam-roanne",
    "visitante": "fam-angers",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proam",
@@ -781,7 +781,7 @@
    "fecha": "2027-04-13",
    "local": "fam-thorigne",
    "visitante": "fam-stdenis",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "proad",
@@ -789,7 +789,7 @@
    "fecha": "2027-01-07",
    "local": "faf-metz",
    "visitante": "faf-poitiers",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "proad",
@@ -797,7 +797,7 @@
    "fecha": "2027-01-22",
    "local": "faf-etival",
    "visitante": "faf-nimes",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -805,7 +805,7 @@
    "fecha": "2027-01-22",
    "local": "faf-stquentin",
    "visitante": "faf-stdenis",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -813,7 +813,7 @@
    "fecha": "2027-01-22",
    "local": "faf-joue",
    "visitante": "faf-quevilly",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -821,7 +821,7 @@
    "fecha": "2027-01-22",
    "local": "faf-lille",
    "visitante": "faf-stpierre",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -829,7 +829,7 @@
    "fecha": "2027-01-24",
    "local": "faf-quimper",
    "visitante": "faf-lemans",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -837,7 +837,7 @@
    "fecha": "2027-01-19",
    "local": "faf-lemans",
    "visitante": "faf-stpierre",
-   "semana": 3
+   "semana": 2
   },
   {
    "div": "proad",
@@ -845,7 +845,7 @@
    "fecha": "2027-01-24",
    "local": "faf-stdenis",
    "visitante": "faf-etival",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -853,7 +853,7 @@
    "fecha": "2027-01-24",
    "local": "faf-poitiers",
    "visitante": "faf-joue",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -861,7 +861,7 @@
    "fecha": "2027-01-26",
    "local": "faf-nimes",
    "visitante": "faf-metz",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -869,7 +869,7 @@
    "fecha": "2027-01-26",
    "local": "faf-stquentin",
    "visitante": "faf-lille",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -877,7 +877,7 @@
    "fecha": "2027-01-26",
    "local": "faf-quevilly",
    "visitante": "faf-quimper",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "proad",
@@ -885,7 +885,7 @@
    "fecha": "2027-02-08",
    "local": "faf-stpierre",
    "visitante": "faf-quevilly",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -893,7 +893,7 @@
    "fecha": "2027-02-09",
    "local": "faf-lille",
    "visitante": "faf-lemans",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -901,7 +901,7 @@
    "fecha": "2027-02-09",
    "local": "faf-metz",
    "visitante": "faf-stdenis",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -909,7 +909,7 @@
    "fecha": "2027-02-09",
    "local": "faf-etival",
    "visitante": "faf-stquentin",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -917,7 +917,7 @@
    "fecha": "2027-02-09",
    "local": "faf-quimper",
    "visitante": "faf-poitiers",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -925,7 +925,7 @@
    "fecha": "2027-02-09",
    "local": "faf-joue",
    "visitante": "faf-nimes",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "proad",
@@ -933,7 +933,7 @@
    "fecha": "2027-03-12",
    "local": "faf-stquentin",
    "visitante": "faf-metz",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -941,7 +941,7 @@
    "fecha": "2027-03-14",
    "local": "faf-stdenis",
    "visitante": "faf-joue",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -949,7 +949,7 @@
    "fecha": "2027-03-14",
    "local": "faf-etival",
    "visitante": "faf-lille",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -957,7 +957,7 @@
    "fecha": "2027-03-14",
    "local": "faf-quevilly",
    "visitante": "faf-lemans",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -965,7 +965,7 @@
    "fecha": "2027-03-14",
    "local": "faf-poitiers",
    "visitante": "faf-stpierre",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -973,7 +973,7 @@
    "fecha": "2027-03-16",
    "local": "faf-stpierre",
    "visitante": "faf-nimes",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -981,7 +981,7 @@
    "fecha": "2027-03-16",
    "local": "faf-lille",
    "visitante": "faf-quevilly",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -989,7 +989,7 @@
    "fecha": "2027-03-16",
    "local": "faf-metz",
    "visitante": "faf-etival",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -997,7 +997,7 @@
    "fecha": "2027-03-16",
    "local": "faf-joue",
    "visitante": "faf-stquentin",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -1005,7 +1005,7 @@
    "fecha": "2027-03-16",
    "local": "faf-quimper",
    "visitante": "faf-stdenis",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "proad",
@@ -1013,7 +1013,7 @@
    "fecha": "2027-03-16",
    "local": "faf-lemans",
    "visitante": "faf-poitiers",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1021,7 +1021,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-miramas",
    "visitante": "fbm-nantes",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1029,7 +1029,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-amiens",
    "visitante": "fbm-frejus",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1037,7 +1037,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-lille",
    "visitante": "fbm-compiegne",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1045,7 +1045,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-caen",
    "visitante": "fbm-lehavre",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1053,7 +1053,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-pontoise",
    "visitante": "fbm-courbevoie",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1061,7 +1061,7 @@
    "fecha": "2027-01-08",
    "local": "fbm-proville",
    "visitante": "fbm-boulogne",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1069,7 +1069,7 @@
    "fecha": "2027-01-10",
    "local": "fbm-amiens",
    "visitante": "fbm-miramas",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1077,7 +1077,7 @@
    "fecha": "2027-01-10",
    "local": "fbm-boulogne",
    "visitante": "fbm-lille",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1085,7 +1085,7 @@
    "fecha": "2027-01-10",
    "local": "fbm-compiegne",
    "visitante": "fbm-nantes",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1093,7 +1093,7 @@
    "fecha": "2027-01-12",
    "local": "fbm-lehavre",
    "visitante": "fbm-proville",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1101,7 +1101,7 @@
    "fecha": "2027-01-12",
    "local": "fbm-courbevoie",
    "visitante": "fbm-caen",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1109,7 +1109,7 @@
    "fecha": "2027-01-12",
    "local": "fbm-frejus",
    "visitante": "fbm-pontoise",
-   "semana": 2
+   "semana": 1
   },
   {
    "div": "probm",
@@ -1117,7 +1117,7 @@
    "fecha": "2027-01-22",
    "local": "fbm-nantes",
    "visitante": "fbm-boulogne",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1125,7 +1125,7 @@
    "fecha": "2027-01-22",
    "local": "fbm-proville",
    "visitante": "fbm-courbevoie",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1133,7 +1133,7 @@
    "fecha": "2027-01-25",
    "local": "fbm-pontoise",
    "visitante": "fbm-amiens",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1141,7 +1141,7 @@
    "fecha": "2027-01-26",
    "local": "fbm-miramas",
    "visitante": "fbm-compiegne",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1149,7 +1149,7 @@
    "fecha": "2027-01-26",
    "local": "fbm-lille",
    "visitante": "fbm-lehavre",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1157,7 +1157,7 @@
    "fecha": "2027-01-26",
    "local": "fbm-caen",
    "visitante": "fbm-frejus",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probm",
@@ -1165,7 +1165,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-amiens",
    "visitante": "fbm-caen",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1173,7 +1173,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-lehavre",
    "visitante": "fbm-nantes",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1181,7 +1181,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-pontoise",
    "visitante": "fbm-miramas",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1189,7 +1189,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-frejus",
    "visitante": "fbm-proville",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1197,7 +1197,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-courbevoie",
    "visitante": "fbm-lille",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1205,7 +1205,7 @@
    "fecha": "2027-02-09",
    "local": "fbm-boulogne",
    "visitante": "fbm-compiegne",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probm",
@@ -1213,7 +1213,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-nantes",
    "visitante": "fbm-courbevoie",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1221,7 +1221,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-compiegne",
    "visitante": "fbm-lehavre",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1229,7 +1229,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-lille",
    "visitante": "fbm-frejus",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1237,7 +1237,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-miramas",
    "visitante": "fbm-boulogne",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1245,7 +1245,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-caen",
    "visitante": "fbm-pontoise",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probm",
@@ -1253,7 +1253,7 @@
    "fecha": "2027-03-14",
    "local": "fbm-proville",
    "visitante": "fbm-amiens",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probd",
@@ -1261,7 +1261,7 @@
    "fecha": "2027-01-15",
    "local": "fbf-leers",
    "visitante": "fbf-issy",
-   "semana": 3
+   "semana": 2
   },
   {
    "div": "probd",
@@ -1269,7 +1269,7 @@
    "fecha": "2027-01-16",
    "local": "fbf-lemans2",
    "visitante": "fbf-schiltigheim",
-   "semana": 3
+   "semana": 2
   },
   {
    "div": "probd",
@@ -1277,7 +1277,7 @@
    "fecha": "2027-01-16",
    "local": "fbf-stpierre2",
    "visitante": "fbf-paris13",
-   "semana": 3
+   "semana": 2
   },
   {
    "div": "probd",
@@ -1285,7 +1285,7 @@
    "fecha": "2027-01-17",
    "local": "fbf-courbevoie",
    "visitante": "fbf-argentan",
-   "semana": 3
+   "semana": 2
   },
   {
    "div": "probd",
@@ -1293,7 +1293,7 @@
    "fecha": "2027-01-23",
    "local": "fbf-schiltigheim",
    "visitante": "fbf-leers",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probd",
@@ -1301,7 +1301,7 @@
    "fecha": "2027-01-23",
    "local": "fbf-issy",
    "visitante": "fbf-stpierre2",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probd",
@@ -1309,7 +1309,7 @@
    "fecha": "2027-01-24",
    "local": "fbf-paris13",
    "visitante": "fbf-courbevoie",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probd",
@@ -1317,7 +1317,7 @@
    "fecha": "2027-01-24",
    "local": "fbf-argentan",
    "visitante": "fbf-lemans2",
-   "semana": 4
+   "semana": 3
   },
   {
    "div": "probd",
@@ -1325,7 +1325,7 @@
    "fecha": "2027-02-05",
    "local": "fbf-leers",
    "visitante": "fbf-argentan",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probd",
@@ -1333,7 +1333,7 @@
    "fecha": "2027-02-06",
    "local": "fbf-stpierre2",
    "visitante": "fbf-schiltigheim",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probd",
@@ -1341,7 +1341,7 @@
    "fecha": "2027-02-06",
    "local": "fbf-lemans2",
    "visitante": "fbf-courbevoie",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probd",
@@ -1349,7 +1349,7 @@
    "fecha": "2027-02-07",
    "local": "fbf-paris13",
    "visitante": "fbf-issy",
-   "semana": 5
+   "semana": 4
   },
   {
    "div": "probd",
@@ -1357,7 +1357,7 @@
    "fecha": "2027-03-13",
    "local": "fbf-schiltigheim",
    "visitante": "fbf-paris13",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probd",
@@ -1365,7 +1365,7 @@
    "fecha": "2027-03-13",
    "local": "fbf-lemans2",
    "visitante": "fbf-leers",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probd",
@@ -1373,7 +1373,7 @@
    "fecha": "2027-03-14",
    "local": "fbf-courbevoie",
    "visitante": "fbf-issy",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probd",
@@ -1381,7 +1381,7 @@
    "fecha": "2027-03-14",
    "local": "fbf-argentan",
    "visitante": "fbf-stpierre2",
-   "semana": 7
+   "semana": 6
   },
   {
    "div": "probd",
@@ -1389,7 +1389,7 @@
    "fecha": "2027-04-09",
    "local": "fbf-leers",
    "visitante": "fbf-courbevoie",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "probd",
@@ -1397,7 +1397,7 @@
    "fecha": "2027-04-10",
    "local": "fbf-stpierre2",
    "visitante": "fbf-lemans2",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "probd",
@@ -1405,7 +1405,7 @@
    "fecha": "2027-04-11",
    "local": "fbf-paris13",
    "visitante": "fbf-argentan",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "probd",
@@ -1413,7 +1413,7 @@
    "fecha": "2027-04-11",
    "local": "fbf-issy",
    "visitante": "fbf-schiltigheim",
-   "semana": 9
+   "semana": 8
   },
   {
    "div": "probd",
@@ -1421,7 +1421,7 @@
    "fecha": "2027-05-21",
    "local": "fbf-leers",
    "visitante": "fbf-stpierre2",
-   "semana": 10
+   "semana": 9
   },
   {
    "div": "probd",
@@ -1429,7 +1429,7 @@
    "fecha": "2027-05-22",
    "local": "fbf-lemans2",
    "visitante": "fbf-paris13",
-   "semana": 10
+   "semana": 9
   },
   {
    "div": "probd",
@@ -1437,7 +1437,7 @@
    "fecha": "2027-05-23",
    "local": "fbf-courbevoie",
    "visitante": "fbf-schiltigheim",
-   "semana": 10
+   "semana": 9
   },
   {
    "div": "probd",
@@ -1445,7 +1445,7 @@
    "fecha": "2027-05-23",
    "local": "fbf-argentan",
    "visitante": "fbf-issy",
-   "semana": 10
+   "semana": 9
   },
   {
    "div": "probd",
@@ -1453,7 +1453,7 @@
    "fecha": "2027-05-29",
    "local": "fbf-schiltigheim",
    "visitante": "fbf-argentan",
-   "semana": 11
+   "semana": 10
   },
   {
    "div": "probd",
@@ -1461,7 +1461,7 @@
    "fecha": "2027-05-29",
    "local": "fbf-stpierre2",
    "visitante": "fbf-courbevoie",
-   "semana": 11
+   "semana": 10
   },
   {
    "div": "probd",
@@ -1469,7 +1469,7 @@
    "fecha": "2027-05-30",
    "local": "fbf-paris13",
    "visitante": "fbf-leers",
-   "semana": 11
+   "semana": 10
   },
   {
    "div": "probd",
@@ -1477,7 +1477,7 @@
    "fecha": "2027-05-30",
    "local": "fbf-issy",
    "visitante": "fbf-lemans2",
-   "semana": 11
+   "semana": 10
   }
  ],
  "jornadas": [
@@ -1485,67 +1485,61 @@
    "n": 1,
    "abre": "2026-12-22",
    "fecha": "2027-01-05",
-   "fin": "2027-01-05"
-  },
-  {
-   "n": 2,
-   "abre": "2027-01-06",
-   "fecha": "2027-01-07",
    "fin": "2027-01-12"
   },
   {
-   "n": 3,
+   "n": 2,
    "abre": "2027-01-13",
    "fecha": "2027-01-15",
    "fin": "2027-01-19"
   },
   {
-   "n": 4,
+   "n": 3,
    "abre": "2027-01-20",
    "fecha": "2027-01-22",
    "fin": "2027-01-26"
   },
   {
-   "n": 5,
+   "n": 4,
    "abre": "2027-01-27",
    "fecha": "2027-02-05",
    "fin": "2027-02-09"
   },
   {
-   "n": 6,
+   "n": 5,
    "abre": "2027-02-10",
    "fecha": "2027-03-02",
    "fin": "2027-03-02"
   },
   {
-   "n": 7,
+   "n": 6,
    "abre": "2027-03-03",
    "fecha": "2027-03-12",
    "fin": "2027-03-16"
   },
   {
-   "n": 8,
+   "n": 7,
    "abre": "2027-03-17",
    "fecha": "2027-04-06",
    "fin": "2027-04-06"
   },
   {
-   "n": 9,
+   "n": 8,
    "abre": "2027-04-07",
    "fecha": "2027-04-09",
    "fin": "2027-04-13"
   },
   {
-   "n": 10,
+   "n": 9,
    "abre": "2027-04-14",
    "fecha": "2027-05-21",
-   "fin": "2027-05-25"
+   "fin": "2027-05-23"
   },
   {
-   "n": 11,
-   "abre": "2027-05-26",
+   "n": 10,
+   "abre": "2027-05-24",
    "fecha": "2027-05-29",
-   "fin": "2027-06-01"
+   "fin": "2027-05-30"
   }
  ],
  "sin_fecha": [

@@ -138,14 +138,16 @@ def comprobar(ps):
 
 
 def jornadas(ps):
-    """Jornada del juego = semana de miércoles a martes con partidos. Se bloquea a las 00:00 del día del primer partido y
-    la siguiente se abre el miércoles, al día siguiente de terminar la anterior. La J1 se abre antes (ABRE_J1): no hay nada que esperar."""
-    sem = collections.defaultdict(set)
-    for p in ps:
-        d = F(p["fecha"]); sem[d + datetime.timedelta(days=(1 - d.weekday()) % 7)].add(d)   # martes en que termina
+    """Jornada del juego = racha de días de partido. Un solo día de descanso entre medias no la corta: hacen falta dos o más días libres.
+    Se bloquea a las 00:00 del día del primer partido y la siguiente se abre a las 00:00 del día después del último. La J1 se abre antes (ABRE_J1).
+    Ojo: con la liga en marcha, cambiar fechas puede juntar o partir jornadas y mover su número. Compara la lista antes de aplicar el SQL."""
+    rachas = []
+    for d in sorted({F(p["fecha"]) for p in ps}):
+        if rachas and (d - rachas[-1][-1]).days <= 2: rachas[-1].append(d)
+        else: rachas.append([d])
     out, abre = [], ABRE_J1
-    for n, (fin, dias) in enumerate(sorted(sem.items()), 1):
-        out.append({"n": n, "abre": abre, "fecha": min(dias), "fin": fin}); abre = fin + datetime.timedelta(days=1)
+    for n, ds in enumerate(rachas, 1):
+        out.append({"n": n, "abre": abre, "fecha": ds[0], "fin": ds[-1]}); abre = ds[-1] + datetime.timedelta(days=1)
     return out
 
 
@@ -178,6 +180,9 @@ on conflict (n) do update set fecha = excluded.fecha, cierre = excluded.cierre, 
 insert into public.partidos (jornada, fecha, local, visitante, semana) values
 """ + ",\n".join(f"  ({p['jornada']}, '{p['fecha']}', {q(p['local'])}, {q(p['visitante'])}, {p['semana']})" for p in ps) + """
 on conflict (jornada, local) do update set fecha = excluded.fecha, visitante = excluded.visitante, semana = excluded.semana;
+
+-- Si el calendario nuevo tiene menos jornadas, sobran las últimas (falla, sin cambiar nada, si alguna ya se ha usado).
+delete from public.jornadas where n > """ + str(len(js)) + """;
 commit;
 """
     open(os.path.join(RAIZ, "supabase", "fr_2_calendario.sql"), "w", encoding="utf-8").write(sql)
@@ -185,10 +190,6 @@ commit;
     for j in js:
         c = collections.Counter(p["div"] for p in ps if p["semana"] == j["n"])
         print(j["n"], "abre", j["abre"], "| bloquea", j["fecha"], "| fin", j["fin"], "| días para editar", (j["fecha"] - j["abre"]).days, dict(c))
-    print("Con semanas de lunes a domingo:")
-    s = collections.defaultdict(set)
-    for p in ps: d = F(p["fecha"]); s[d - datetime.timedelta(days=d.weekday())].add(d)
-    for l, d in sorted(s.items()): print("  lunes", l, "primer partido", min(d), "-> días para editar", (min(d) - l).days)
 
 
 if __name__ == "__main__": main()

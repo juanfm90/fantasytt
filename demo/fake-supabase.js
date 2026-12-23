@@ -15,13 +15,13 @@ const D = !FRA ? window.DATOS : (() => {
   }
   return { equipos: FRA.equipos, jugadores, resultados: { 0: previa }, partidos: FRA.partidos.map(p => [p.jornada, p.fecha, p.local, p.visitante, null, null]) };
 })();
-const KEY = FRA ? "fantasy-demo-fr-v2" : "fantasy-demo-db-v12";
+const KEY = FRA ? "fantasy-demo-fr-v3" : "fantasy-demo-db-v12";
 // Con ?ahora=... toda la demo (también el navegador) cree que es esa fecha: así se prueban jornadas cerradas.
 { const m = /ahora=([^&#]+)/.exec(location.search); const t = m ? Date.parse(decodeURIComponent(m[1])) : NaN; if (isFinite(t)) { const r0 = Date.now(), d0 = t - r0, n0 = Date.now.bind(Date); Date.now = () => n0() + d0; } }
 const uuid = () => "id-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const codigo = () => Math.random().toString(36).slice(2, 14).padEnd(12, "x");
 const AJ = { jornada_inicio: 8, puntos_victoria: 3, max_jugadores: 5, max_por_equipo: 2, max_plantilla: 10, dinero_inicial: 100000, euros_por_punto: 1000, precio_base: 8000, precio_pendiente: 27, honor_precio_pct: 50, honor_puntos_pct: 50, coste_semanal_pct: 1, coste_jornada_inicio: 11, quiniela_premio: 2000, tactica_of_vic: 40, tactica_of_der: 10, tactica_de_vic: 20, tactica_de_jug: 5, pat_banco: 4000, pat_sportline: 1500, pat_aegis: 1500, pat_alcor: 2000, pat_valdes: 20, clausula_pct: 150, clausula_max_pct: 300, clausula_proteccion_dias: 7, clausula_max_semana: 1, ofertas_max: 3, duelo_premio: 5000, duelo_empate: 2500, quiniela_partidos: 3, apuesta_minima: 1000, porra_jornada_inicio: 8 };
-if (FRA) Object.assign(AJ, { jornada_inicio: 1, porra_jornada_inicio: 2, coste_jornada_inicio: 4, informe_precio: 2000 });
+if (FRA) Object.assign(AJ, { jornada_inicio: 1, porra_jornada_inicio: 1, coste_jornada_inicio: 1, informe_precio: 2000 });
 const precioDe = v => Math.round(AJ.precio_base * Math.exp(AJ.precio_pendiente / 1000 * v) / 100) * 100;
 const valDe = pid => { const p = jugadores.find(x => x.id === pid); return p && p.valoracion != null ? p.valoracion : 0; };
 
@@ -494,8 +494,9 @@ function cerrarSemanas() {
 /* ---------- Liberación por tandas y subastas (supabase/16_liberacion_subastas.sql) ---------- */
 // Para probar el paso del tiempo: añade ?ahora=2027-01-08T10:00 al enlace de la demo (demo.html?ahora=...#sala=...).
 const ahora = () => Date.now();   // el reloj ya va movido por ?ahora (arriba) y sigue corriendo
-const tCierra = k => { const j = jornadas.find(x => x.n === AJ.jornada_inicio + k - 1); return j ? new Date(madrid(j.fin)).getTime() + 2 * 864e5 : null; };
-const tAbre = k => k <= 1 ? -Infinity : tCierra(k - 1);
+const jTanda = k => jornadas.find(x => x.n === AJ.jornada_inicio + k - 1);
+const tCierra = k => { const j = jTanda(k); return j && FRA ? new Date(j.cierre).getTime() : j ? new Date(madrid(j.fin)).getTime() + 2 * 864e5 : null; };
+const tAbre = k => k <= 1 ? -Infinity : FRA ? (jTanda(k) ? new Date(jTanda(k).abre).getTime() : null) : tCierra(k - 1);   // Francia: supabase/fr_11_jornadas.sql
 const h32 = str => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 /* Solo para probar la demo: ?semanas=1 inventa resultados y movimientos de mercado de las semanas ya terminadas (J8 en adelante). */
