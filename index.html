@@ -3830,7 +3830,8 @@ function comprobarResumen() {
 
 /* ---------- Ficha de jugador ---------- */
 /* Edad y mano, si la FFTT las publica: «25 años · Diestro». */
-const perfilDe = p => [p.edad ? p.edad + " años" : null, p.mano ? (p.mano === "zurdo" ? "Zurd" : "Diestr") + (sexoDe(p.id) === "F" ? "a" : "o") : null].filter(Boolean).join(" · ");
+const manoDe = p => (p.mano === "zurdo" ? "Zurd" : "Diestr") + (sexoDe(p.id) === "F" ? "a" : "o");
+const perfilDe = p => [p.edad ? p.edad + " años" : null, p.mano ? manoDe(p) : null].filter(Boolean).join(" · ");
 /* Carta en 3D de la ficha (solo con el aspecto nuevo): se inclina con el dedo o el ratón, el brillo la sigue y al tocarla gira. Detrás, su resumen. */
 function carta3d(pid) {
   const p = pj.get(pid), t = ptsTemporada(pid), pct = t.jug ? Math.round(100 * t.gan / t.jug) : 0, sx = sexoDe(pid), quieto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3840,7 +3841,7 @@ function carta3d(pid) {
   const anillo = h("div", { class: "c3-an" + (t.jug ? "" : " nada"), style: "--p:" + pct }, h("b", {}, t.jug ? pct + " %" : "–"), h("small", {}, "victorias"));
   const dorso = h("div", { class: "carta " + nivelDe(valDe(pid)) + (esEstrella(pid) ? " estrella" : "") + " c3-dorso" }, h("strong", {}, p.nombre), anillo,
     h("div", { class: "c3-dl" }, dl("Ranking", puesto + (sx === "F" ? "ª" : "º") + " de " + rivales.length), dl("Balance", t.jug ? t.gan + " – " + (t.jug - t.gan) : "Sin partidos"),
-      r4 ? h("div", {}, h("span", {}, "Últimos"), h("span", { class: "pts3" }, ...[...r4].map(c => h("i", { class: c === "G" ? "g" : "p" })))) : null, p.edad ? dl("Edad", p.edad + " años") : null, p.mano ? dl("Mano", p.mano === "zurdo" ? "Izquierda" : "Derecha") : null));
+      r4 ? h("div", {}, h("span", {}, "Últimos"), h("span", { class: "pts3" }, ...[...r4].map(c => h("i", { class: c === "G" ? "g" : "p" })))) : null, p.edad ? dl("Edad", p.edad + " años") : null, p.mano ? dl("Mano", manoDe(p)) : null));
   const gira = h("div", { class: "c3-gira" }, h("div", { class: "c3-cara" }, frente, h("i", { class: "c3-luz" })), h("div", { class: "c3-cara c3-atras" }, dorso, h("i", { class: "c3-luz" })));
   const caja = h("div", { class: "c3" + (esEstrella(pid) ? " estr" : ""), role: "button", tabindex: "0", "aria-label": "Carta de " + p.nombre + ". Girar", "aria-pressed": "false" }, h("i", { class: "c3-halo", "aria-hidden": "true" }), gira);
   let vuelta = 0, ini = null, movido = false;
