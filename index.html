@@ -971,6 +971,8 @@ ul.rules{margin:0;padding-left:20px;display:grid;gap:8px}
 .pat-barra{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 0;padding:10px 4px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;min-height:56px}
 .pat-barra:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:10px}
 .pat-tx{display:grid;min-width:0;flex:1}.pat-tx small{font:600 .68rem var(--font);color:var(--muted)}.pat-tx b{font:800 .92rem/1.25 var(--font)}.pat-tx em{font:500 .74rem/1.3 var(--font);font-style:normal;color:var(--muted)}
+.pat-barra.fija{cursor:default}.pat-barra.fija .pat-tx em,.ent-fila.fijo .ent-tx em{white-space:normal}
+.candado{flex:none;display:grid;justify-items:center;gap:3px;color:var(--muted)}.candado svg{width:16px;height:18px}.candado small{font:700 .68rem/1 var(--font)}
 .pat-chev{font:800 .78rem var(--font);color:var(--accent)}
 .pat-flecha{width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .2s}
 .pat-barra.abierta .pat-flecha{transform:rotate(-135deg);margin-bottom:-3px}
@@ -2875,12 +2877,19 @@ function entrenador() {
     patrocinio(soyAdmin), dueloBarra(soyAdmin));
 }
 /* Patrocinador de la semana: una barra bajo el resumen que se despliega para firmar con uno (gratis, un único cambio por semana). */
+/* Entrenador y patrocinador ya elegidos: no se despliegan; un candado dice hasta cuándo (la jornada siguiente). */
+function candado(n) {
+  const sig = jornadasJuego().find(x => x.n > n), e = h("span", { class: "candado" }), t = sig ? "Hasta la " + wDe(sig.n) : "Firmado";
+  e.innerHTML = '<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M5.500 10V6.500a4.500 4.500 0 0 1 9 0V10" fill="none" stroke="currentColor" stroke-width="2.400"/><rect x="3" y="9.500" width="14" height="10.500" rx="2.800" fill="currentColor"/></svg>';
+  e.append(h("small", {}, t)); e.title = sig ? "Podrás cambiarlo cuando se abra la " + wDe(sig.n) : ""; return e;
+}
 function patrocinio(soyAdmin) {
   const j = jActual();
   if (!patOk || !DINERO() || soyAdmin || !j) return null;
   const n = j.n, ed = editable(j), bloq = patCambiado(n), actual = patDe(n), e = patInfo(actual), sel = patSel === undefined ? actual : patSel;
   if (!ed && !e) return null;   // semana ya bloqueada y sin patrocinador: nada que enseñar
   const cambia = sel !== actual;
+  if (!ed || bloq) { presiAbierto = false; return h("div", { class: "pat-barra fija" }, logoPat(actual, 34), h("span", { class: "pat-tx" }, h("small", {}, "Patrocinador"), h("b", {}, e ? e.nombre : "Sin patrocinador"), h("em", {}, e ? e.corto() : "Esta jornada no cobras ingresos extra")), candado(n)); }
   const barra = h("button", { type: "button", class: "pat-barra" + (presiAbierto ? " abierta" : ""), "aria-expanded": String(presiAbierto), "aria-controls": "pat-cuerpo",
     onclick: () => { presiAbierto = !presiAbierto; patSel = undefined; render(); } },
     logoPat(actual, 34), h("span", { class: "pat-tx" }, h("small", {}, "Patrocinador"), h("b", {}, e ? e.nombre : "Sin patrocinador"), h("em", {}, e ? e.corto() : ed ? "Elige uno gratis: ingresos extra cada jornada" : "")),
@@ -3092,13 +3101,14 @@ function vistaAli() {
   const coachFila = () => {
     if (!entOk) return null;
     const id = entDe(n), e = entInfo(id), t = tacOk() ? tacDe(n) : null, ti = TACTICAS.find(x => x.id === t) || TACTICAS[0];
+    const fijo = cierr || entCambiado(n);
     if (cierr && !e && !t) return null;   // semana bloqueada y sin nada que enseñar
     const cuerpo = [insignia(id, 46),
-      h("span", { class: "ent-tx" }, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador"), h("em", {}, e ? e.corto : "Elige uno gratis: da un bonus a tu equipo")),
+      h("span", { class: "ent-tx" }, h("small", {}, "Entrenador"), h("b", {}, e ? e.nombre : "Sin entrenador"), h("em", {}, e ? e.corto : fijo ? "Esta jornada juegas sin bonus" : "Elige uno gratis: da un bonus a tu equipo")),
       tacOk() ? h("span", { class: "tac-chip", style: "--c:" + ti.color, title: "Táctica " + ti.nombre.toLowerCase() }, caraTac(t, 34), h("small", {}, ti.nombre)) : null,
-      cierr ? null : h("span", { class: "ent-cta" }, e || t ? "Cambiar" : "Elegir")];
+      fijo ? (actual ? candado(n) : null) : h("span", { class: "ent-cta" }, e || t ? "Cambiar" : "Elegir")];
     const estilo = e ? "--c:" + e.color : "";
-    return cierr ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador " + (e ? e.nombre : "ninguno") + " y táctica " + ti.nombre.toLowerCase() + ". Toca para cambiar", onclick: () => abrirEntrenadores(n) }, cuerpo);
+    return fijo ? h("div", { class: "ent-fila fijo" + (e ? " on" : ""), style: estilo }, cuerpo) : h("button", { type: "button", class: "ent-fila" + (e ? " on" : ""), style: estilo, disabled: busy, "aria-label": "Entrenador " + (e ? e.nombre : "ninguno") + " y táctica " + ti.nombre.toLowerCase() + ". Toca para cambiar", onclick: () => abrirEntrenadores(n) }, cuerpo);
   };
   const cancha = h("div", { class: "cancha" },
     h("div", { class: "reservas-cab", style: "margin:0 2px 10px" }, h("h3", {}, "Alineación titular"),
