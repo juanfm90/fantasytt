@@ -1153,7 +1153,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=21">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=22">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -3123,13 +3123,23 @@ function vistaAli() {
     ? h("div", { class: "libre" + (suplente ? " mini" : "") }, h("strong", {}, suplente ? "Suplente libre" : sx === "F" ? "Jugadora libre" : "Jugador libre"))
     : h("button", { type: "button", class: "libre act" + (suplente ? " mini" : ""), disabled: busy, onclick: () => elegirHueco(sx, suplente) },
       h("span", { class: "mas" }, "+"), h("strong", {}, suplente ? "Añadir suplente" : sx === "F" ? "Añadir jugadora" : "Añadir jugador"), h("small", {}, "Elige de tu banquillo"));
+  const celdas = sx => { const ids = tit.filter(x => sexoDe(x) === sx); return [0, 1].map(i => ids[i] ? tarjeta(ids[i], "campo") : libre(sx)); };
+  const cajaSup = sx => { const res = ef.resDe(sx); return h("div", { class: "sup-box" }, h("span", { class: "sup-leg" }, icoH("swap", 14), " Suplente"), res ? tarjeta(res, "silla") : libre(sx, true)); };
+  /* Aspecto nuevo: los titulares sobre una mesa de ping-pong vista desde arriba (chicos a un lado de la línea central, chicas al otro, la red en medio) y los suplentes en el banco. */
+  const mesaAli = () => {
+    const m = celdas("M"), f = celdas("F"), cel = c => h("div", { class: "mesa-cel" }, c);
+    return h("div", { class: "mesa-z" },
+      h("div", { class: "mesa-cab" }, h("h3", {}, "Jugadores"), h("h3", {}, "Jugadoras")),
+      h("div", { class: "mesa-tab" }, cel(m[0]), cel(f[0]), h("div", { class: "mesa-red", "aria-hidden": "true" }, h("i", { class: "mesa-bola" })), cel(m[1]), cel(f[1])),
+      h("div", { class: "mesa-pie", "aria-hidden": "true" }, h("i", {}), h("i", {})),
+      h("div", { class: "mesa-ban" }, cajaSup("M"), cajaSup("F")));
+  };
   const panelSx = sx => {
-    const ids = tit.filter(x => sexoDe(x) === sx), res = ef.resDe(sx), cel = [];
-    for (let i = 0; i < 2; i++) cel.push(ids[i] ? tarjeta(ids[i], "campo") : libre(sx));
+    const cel = celdas(sx);
     return h("section", { class: "pan-sx " + sx, "aria-label": sx === "F" ? "Jugadoras" : "Jugadores" },
       h("div", { class: "pan-cab" }, h("h3", {}, sx === "F" ? "Jugadoras" : "Jugadores"), h("span", {}, "2 + 1 suplente")),
       h("div", { class: "cards" }, cel),
-      h("div", { class: "sup-box" }, h("span", { class: "sup-leg" }, icoH("swap", 14), " Suplente"), res ? tarjeta(res, "silla") : libre(sx, true)));
+      cajaSup(sx));
   };
   /* Entrenador de la semana: una fila compacta (se edita poco); al tocarla se elige entre los seis. */
   const coachFila = () => {
@@ -3152,7 +3162,7 @@ function vistaAli() {
         !cierr ? "Puedes cambiarla hasta el " + fmtC(j.cierre) + " (hora de Madrid). Si no la cambias, se repite la jornada siguiente. Desliza hacia la derecha para ver jornadas anteriores." : actual ? "Ahora está bloqueada. Podrás cambiarla cuando se abra la siguiente jornada, al día siguiente de terminar esta." : "Esta jornada ya está cerrada: solo puedes consultarla. Desliza o usa las flechas para cambiar de jornada."]) }, "i"),
       null),
     coachFila(),
-    h("div", { class: "eq-sx" }, panelSx("M"), panelSx("F")));
+    clasico ? h("div", { class: "eq-sx" }, panelSx("M"), panelSx("F")) : mesaAli());
 
   /* Banquillo: los jugadores tuyos que no están en la alineación de esta semana. */
   const filaBanco = id => {
