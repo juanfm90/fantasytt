@@ -871,6 +871,8 @@ body.portada #main{min-height:100vh;min-height:100svh;display:flex;flex-directio
 .portada-in .auth .banner{margin:0 0 14px}
 .link-reglas{justify-self:center;background:none;border:0;color:var(--fg);opacity:.85;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 12px;cursor:pointer;border-radius:8px}
 .link-reglas:hover{opacity:1}
+.auth-tit{margin:0 0 8px}.olvido{display:block;margin:12px auto 0;background:none;border:0;color:var(--fg);font:600 .92rem var(--font);text-decoration:underline;text-underline-offset:3px;padding:8px 12px;cursor:pointer;border-radius:8px}
+.campo-clave{position:relative;display:block}.campo-clave input{padding-right:88px}.ver-clave{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--accent);font:700 .84rem var(--font);padding:9px 10px;cursor:pointer}
 .auth form{display:grid;gap:12px;margin-top:14px}
 .auth label{font-size:.85rem;font-weight:600;color:var(--muted);display:grid;gap:5px}
 .auth input{width:100%}
@@ -1432,6 +1434,9 @@ if (!window.supabase || !window.CONFIG) {
   $("#sub").textContent = "Sin conexión";
   return;
 }
+/* Vuelta del correo de recuperación: el enlace trae la sesión (type=recovery) o un error en la dirección. Se mira antes de crear el cliente, que la limpia. */
+const vueltaCorreo = { clave: /[#&]type=recovery\b/.test(location.hash) && /[#&]access_token=/.test(location.hash), error: /[#&]error(_code)?=/.test(location.hash) };
+if (vueltaCorreo.error) { try { history.replaceState(null, "", location.href.split("#")[0]); } catch (e) {} }
 const sb = window.supabase.createClient(window.CONFIG.SUPABASE_URL, window.CONFIG.SUPABASE_KEY);
 
 /* ---------- Estado ---------- */
@@ -2287,7 +2292,47 @@ const heroPortada = texto => h("div", { class: "hero-login" },
   h("div", { class: "mini-mesa", "aria-hidden": "true" }, clasico ? null : mascota("hola", "ms-portada"), h("div", { class: "carril" }, h("i", { class: "sombra" }), h("i", { class: "bola" }))),
   h("h2", {}, "Table Tennis Fantasy"),
   h("p", {}, texto));
+/* Contraseña olvidada. Primero se pide el correo con el enlace (panelOlvido); al volver por él se escribe la nueva (panelClave).
+   No se dice si el correo tiene cuenta o no, para que nadie pueda averiguar quién juega. */
+let claveNueva = null, olvidoEn = 0, olvidoMail = "";   // claveNueva: función que sigue con el arranque cuando la contraseña ya está cambiada
+function panelOlvido() {
+  const email = h("input", { id: "em", type: "email", autocomplete: "email", required: true, placeholder: "tu@correo.com", value: olvidoMail });
+  const err = h("p", { class: "err", role: "alert" }, errAuth), enviado = olvidoEn > 0;
+  const btn = h("button", { class: "btn primary", type: "submit" }, "Enviarme el enlace");
+  const cuenta = () => { if (!btn.isConnected && enviado && btn.dataset.ya) return; btn.dataset.ya = "1"; const s = Math.ceil((olvidoEn + 60000 - Date.now()) / 1000);
+    btn.disabled = s > 0; btn.textContent = s > 0 ? "Enviar otra vez en " + s + " s" : enviado ? "Enviar otra vez" : "Enviarme el enlace"; if (s > 0) setTimeout(cuenta, 1000); };
+  const form = h("form", { novalidate: true }, h("label", { for: "em" }, "Correo de tu cuenta", email), err, btn);
+  form.onsubmit = async ev => {
+    ev.preventDefault(); errAuth = ""; err.textContent = ""; olvidoMail = email.value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(olvidoMail)) { err.textContent = "Escribe un correo válido."; return; }
+    btn.disabled = true; let error = null;
+    try { ({ error } = await sb.auth.resetPasswordForEmail(olvidoMail, { redirectTo: location.origin + location.pathname })); } catch (e) { error = e; }
+    if (error) { const m = msg(error) + " " + (error.code || ""); btn.disabled = false;
+      err.textContent = /rate.?limit|security purposes|429/i.test(m) ? "Se han pedido demasiados correos. Espera un poco y vuelve a intentarlo." : /not authorized|sending|smtp/i.test(m) ? "Ahora mismo no podemos enviar el correo. Avisa a quien administra tu sala." : /fetch|network/i.test(m) ? "No hay conexión. Inténtalo de nuevo." : msg(error); return; }
+    olvidoEn = Date.now(); render();
+  };
+  if (enviado) setTimeout(cuenta, 0);
+  return h("div", { class: "portada-in" }, heroPortada("Te ayudamos a volver a tu equipo."),
+    h("div", { class: "panel auth" }, h("h2", { class: "auth-tit" }, "Recupera tu contraseña"),
+      enviado ? h("p", { class: "banner", role: "status" }, "Si " + olvidoMail + " tiene cuenta, en unos minutos recibirás un correo con un enlace para poner una contraseña nueva. Mira también en correo no deseado.")
+        : h("p", { class: "muted", style: "margin:0" }, "Escribe tu correo y te enviamos un enlace para poner una nueva."), form),
+    h("button", { class: "link-reglas", type: "button", onclick: () => { modoAuth = "entrar"; errAuth = ""; olvidoEn = 0; render(); } }, "Volver a entrar"));
+}
+function panelClave() {
+  const pass = h("input", { id: "pw", type: "password", autocomplete: "new-password", required: true, minlength: "6", placeholder: "Mínimo 6 caracteres" }), err = h("p", { class: "err", role: "alert" });
+  const ver = h("button", { type: "button", class: "ver-clave", "aria-pressed": "false", onclick: () => { const on = pass.type === "password"; pass.type = on ? "text" : "password"; ver.textContent = on ? "Ocultar" : "Mostrar"; ver.setAttribute("aria-pressed", String(on)); pass.focus(); } }, "Mostrar");
+  const btn = h("button", { class: "btn primary", type: "submit" }, "Guardar y entrar"), form = h("form", { novalidate: true }, h("label", { for: "pw" }, "Contraseña nueva", h("span", { class: "campo-clave" }, pass, ver)), err, btn);
+  form.onsubmit = async ev => {
+    ev.preventDefault(); err.textContent = ""; if (pass.value.length < 6) { err.textContent = "La contraseña necesita al menos 6 caracteres."; return; }
+    btn.disabled = true; let error = null; try { ({ error } = await sb.auth.updateUser({ password: pass.value })); } catch (e) { error = e; }
+    if (error) { const m = msg(error) + " " + (error.code || ""); btn.disabled = false;
+      err.textContent = /same_password|different from the old/i.test(m) ? "Esa es la contraseña que ya tenías. Escribe otra." : /weak/i.test(m) ? "Es demasiado fácil de adivinar. Prueba con una más larga." : /session|jwt|expired/i.test(m) ? "El enlace ha caducado. Vuelve a la entrada y pide otro." : msg(error); return; }
+    toast("Contraseña cambiada. ¡Ya estás dentro!"); const sigue = claveNueva; claveNueva = null; if (sigue) sigue();
+  };
+  return h("div", { class: "portada-in" }, heroPortada("Ya casi estás."), h("div", { class: "panel auth" }, h("h2", { class: "auth-tit" }, "Pon una contraseña nueva"), form));
+}
 function panelAuth() {
+  if (modoAuth === "olvido") return panelOlvido();
   const email = h("input", { id: "em", type: "email", autocomplete: "email", required: true, placeholder: "tu@correo.com" });
   const pass = h("input", { id: "pw", type: "password", autocomplete: modoAuth === "entrar" ? "current-password" : "new-password", required: true, minlength: "6", placeholder: "Mínimo 6 caracteres" });
   const nom = h("input", { id: "nm", type: "text", maxlength: "24", minlength: "2", autocomplete: "nickname", placeholder: "Como te verán los demás" });
@@ -2328,7 +2373,8 @@ function panelAuth() {
   return h("div", { class: "portada-in" },
     heroPortada("Ficha a los jugadores reales del tenis de mesa francés y compite con tu sala."),
     h("div", { class: "panel auth" },
-      salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form),
+      salaInvitada ? h("p", { class: "banner" }, "Te han invitado a la sala «" + salaInvitada + "». Entra o crea tu cuenta para unirte.") : null, seg, form,
+      modoAuth === "entrar" ? h("button", { class: "olvido", type: "button", onclick: () => { olvidoMail = email.value.trim(); olvidoEn = 0; errAuth = ""; modoAuth = "olvido"; render(); } }, "He olvidado mi contraseña") : null),
     h("button", { class: "link-reglas", type: "button", onclick: () => irA("reg") }, "Ver las reglas del juego"));
 }
 function panelPerfil() {
@@ -4560,6 +4606,7 @@ function vistaReg() {
 function render() {
   renderHead();
   const main = $("#main");
+  if (claveNueva) { document.body.classList.add("sinnav", "portada"); if (!main.querySelector(".campo-clave")) main.replaceChildren(panelClave()); return; }
   const espera = !errCarga && (!cargado || (!!sesion && !perfilCargado));   // nada a medias: o la pantalla de carga o todo
   document.body.classList.toggle("sinnav", !sesion || espera);   // sin sesión (o cargando) no hay barra inferior
   const eraPortada = document.body.classList.contains("portada");
@@ -4627,10 +4674,12 @@ async function alCambiarSesion(s) {
 let arrancando = true;
 aplicaNavidad();
 (async () => {
-  const foto = !getPend() && ponFoto();
+  const foto = !getPend() && !vueltaCorreo.clave && !vueltaCorreo.error && ponFoto();
   render();
   publico = cargarPublico(); publico.catch(() => {});
   const { data } = await sb.auth.getSession();   // a la vez que los datos públicos
+  if (vueltaCorreo.clave && data.session) { await new Promise(r => { claveNueva = r; render(); }); render(); }
+  else if ((vueltaCorreo.clave || vueltaCorreo.error) && !data.session) { modoAuth = "olvido"; errAuth = "El enlace ha caducado o ya se ha usado. Pide otro y ábrelo cuanto antes."; }
   if (!foto || !data.session) {
     if (!data.session || getPend()) { try { await publico; } catch (e) { errCarga = msg(e); cargado = true; render(); return; } }
     cargado = true;
