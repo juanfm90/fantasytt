@@ -478,3 +478,4 @@ nav+.wrap{overflow-x:clip}
 .mesa-ban .sup-box{margin:0;padding:14px 8px 10px;background:linear-gradient(#17755f,#0e4b3e);border-style:solid;border-color:var(--tinta);box-shadow:var(--relieve)}.mesa-ban .sup-leg{border:2px solid var(--tinta);padding:2px 8px;top:-13px}
 @media (max-width:359px){.mesa-tab{column-gap:14px;padding-left:9px;padding-right:9px}.mesa-red{margin-left:-17px;margin-right:-17px}.mesa-cel .capfoot{font-size:.74rem!important}.mesa-ban{gap:8px;padding:0}.mesa-ban .sup-box{padding-left:5px;padding-right:5px}}
 @media (prefers-reduced-motion:reduce){.mesa-bola{animation:none}}
+.mesa-ban .sup-box:last-child .sup-leg{left:auto;right:10px}
