@@ -39,6 +39,18 @@ const madrid = f => f + (f >= "2027-03-28" && f < "2027-10-31" ? "T00:00:00+02:0
 
 const equipos = D.equipos.map(e => ({ id: e.id, corto: e.corto, nombre: e.nombre, liga: e.liga || "M", categoria: e.categoria || "S", grupo: null, ...(FRA ? { competicion: "FR" } : {}) }));
 const jugadores = D.jugadores.map(p => ({ id: p.id, nombre: p.nombre, equipo_id: p.equipo, valoracion: p.valoracion, puntos_fftt: p.puntos_fftt, fftt_provisional: !!p.fftt_provisional, edad: p.edad || null, mano: p.mano || null }));
+/* Historial de precios SIMULADO (tabla precios, supabase/fr_9_precios.sql): un cambio al mes como mucho y el último coincide con el precio actual. */
+const preciosDemo = () => {
+  if (!FRA) return [];
+  const hoy = new Date(Date.now()).toISOString().slice(0, 10), dias = ["2026-10-08", "2026-11-09", "2026-12-08", "2027-01-11", "2027-02-09", "2027-03-09", "2027-04-12"].filter(d => d <= hoy), out = [];
+  for (const p of jugadores) {
+    const e = equipos.find(x => x.id === p.equipo_id), [lo, hi] = e.liga === "F" ? [1900, 2950] : [2400, 4500]; let s = 7; for (const c of p.id) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+    const azar = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296, dePts = q => { const b = precioDe(Math.max(0, Math.min(100, Math.round(100 * (q - lo) / (hi - lo))))); return e.categoria === "H" ? Math.round(b * AJ.honor_precio_pct / 100 / 100) * 100 : b; };
+    let q = p.puntos_fftt; const xs = dias.map(() => 0); for (let i = dias.length - 1; i >= 0; i--) { xs[i] = dePts(q); if (azar() > .3) q -= Math.round((azar() - .42) * (hi - lo) * .11); }
+    xs.forEach((v, i) => { if (!i || v !== xs[i - 1]) out.push({ jugador_id: p.id, desde: dias[i], precio: v, puntos: null }); });
+  }
+  return out;
+};
 const jornadas = FRA ? [{ n: 0, abre: "2026-09-22", fecha: "2026-09-22", fin: "2026-12-29" }, ...FRA.jornadas].map(j => ({ n: j.n, fecha: j.fecha, fin: j.fin, cierre: new Date(madrid(j.fecha)).toISOString(), abre: new Date(madrid(j.abre)).toISOString() })) : FIN.map(([n, fin]) => {
   const fecha = n >= 8 ? sumaDias(fin, -2) : D.jornadas.find(x => x.n === n).fecha;
   return { n, fecha, fin, cierre: new Date(madrid(fecha)).toISOString() };
@@ -539,7 +551,7 @@ function saldoDe(uid) {
 }
 function leer(t) {
   switch (t) {
-    case "equipos": return equipos; case "jugadores": return jugadores; case "jornadas": return jornadas;
+    case "equipos": return equipos; case "jugadores": return jugadores; case "precios": return preciosDemo(); case "jornadas": return jornadas;
     case "resultados": return resultados;
     case "partidos": return partidos;
     case "ajustes": return Object.entries(AJ).map(([clave, valor]) => ({ clave, valor }));
