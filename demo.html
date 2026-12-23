@@ -463,6 +463,15 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .carta .prox sup{font-size:.54rem;line-height:0;vertical-align:3px;margin-left:1px}
 .btn-jue{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;margin:0 0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:700 .85rem var(--font);cursor:pointer}
 .btn-jue[aria-pressed=true]{background:#fff;border-color:#fff;color:#07633f}
+.pr-fl{font-style:normal;font-size:.72rem;margin-left:4px;text-shadow:0 0 2px rgba(0,0,0,.75),0 1px 1px rgba(0,0,0,.6)}.pr-fl.sube{color:#4be38f}.pr-fl.baja{color:#ff8d80}
+.pr-dif{font:800 .86rem var(--font);font-style:normal;white-space:nowrap;color:var(--muted)}.pr-dif.sube{color:#5fe09a}.pr-dif.baja{color:#ff9c90}
+.ev-pr{padding:12px;border-radius:14px;background:var(--soft);border:1px solid var(--line)}.ev-pr h3{margin:0 0 8px;font:800 .95rem var(--font)}.ev-pr p{margin:8px 0 0;font-size:.78rem}
+.ev-cab{display:flex;justify-content:space-between;align-items:end;gap:10px}.ev-cab>div{display:grid;gap:1px}.ev-cab>div+div{text-align:right}.ev-cab small{font:600 .74rem var(--font);color:var(--muted)}.ev-cab b{font:900 1.35rem/1.15 var(--font)}.ev-cab .pr-dif{font-size:1rem}
+.ev-gr{margin-top:8px;touch-action:pan-y;cursor:crosshair}.ev-gr svg{display:block;width:100%;height:auto;overflow:visible}.ev-gr text{font:600 11px var(--font);fill:var(--muted)}
+.ev-guia path{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4;fill:none}.ev-li{fill:none;stroke:#ffc62e;stroke-width:2.500;stroke-linejoin:round;stroke-linecap:round}.ev-cur{stroke:var(--fg);stroke-width:1.500;opacity:.6}
+.ev-gr circle{fill:#ffc62e;stroke:#0d3a30;stroke-width:2}.ev-gr circle.on{fill:#fff}.ev-gr .ev-hoy{fill:#ff8a2b}
+.ev-li-c{list-style:none;margin:8px 0 0;padding:0}.ev-li-c li{display:grid;grid-template-columns:52px 1fr auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font:600 .84rem var(--font)}.ev-li-c span{color:var(--muted)}.ev-pr b{white-space:nowrap}
+.ev-pr .ev-tuyo{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-top:8px;border-top:1px solid var(--line);font-size:.86rem}
 .prox-f h3{margin:0 0 6px;font:800 .95rem var(--font)}
 .prox-f ul{list-style:none;margin:0;padding:0}
 .prox-f li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -1144,7 +1153,7 @@ button.rs-fila{cursor:pointer}.rs-fila.me{border-color:var(--accent);background:
 </style>
 <!-- Aspecto de juego de móvil ("arcade"). ESTILO_BASE decide el de quien no haya elegido: "arcade" o "clasico" (cambiar esa palabra = volver atrás para todos).
      Cada persona puede activar el Modo clásico en el menú de ajustes; se guarda en su dispositivo. -->
-<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=20">
+<link rel="stylesheet" id="css-arcade" href="estilos/arcade.css?v=21">
 <script>
 const ESTILO_BASE = "arcade", ESTILO_K = "fantasyfr-estilo";
 function aplicaEstilo(clasico) { document.getElementById("css-arcade").disabled = clasico; document.documentElement.classList.toggle("arcade", !clasico); }
@@ -1632,13 +1641,14 @@ async function leerTodo(tabla, cols, orden) {
   return { data: todo, error: null };
 }
 async function cargarPublico() {
-  let [a, b, c, d, e, f] = await Promise.all([
+  let [a, b, c, d, e, f, pr] = await Promise.all([
     sb.from("equipos").select("*"),
     leerTodo("jugadores", "id,nombre,equipo_id,valoracion,puntos_fftt,fftt_provisional,edad,mano", ["nombre", "id"]),
     sb.from("jornadas").select("*").order("n"),
     leerTodo("resultados", "jornada,jugador_id,jugados,ganados,racha,jug_ap,gan_ap", ["jornada", "jugador_id"]),
     sb.from("ajustes").select("clave,valor"),
-    leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante,semana", ["jornada", "local"])
+    leerTodo("partidos", "jornada,fecha,local,visitante,goles_local,goles_visitante,semana", ["jornada", "local"]),
+    leerTodo("precios", "jugador_id,desde,precio", ["jugador_id", "desde"])
   ]);
   // Si aún no se ha ejecutado supabase/14_division_honor.sql, las columnas nuevas no existen: se piden las de siempre.
   if (a.error) a = await sb.from("equipos").select("id,corto,nombre,liga");
@@ -1648,6 +1658,8 @@ async function cargarPublico() {
   for (const r of [a, b, c, d, e, f]) if (r.error) throw r.error;
   D.partidos = f.data;
   D.equipos = a.data; D.jugadores = b.data; D.jornadas = c.data;
+  D.precios = {};   // historial de precios (supabase/fr_9_precios.sql); si aún no existe la tabla, no se enseña nada
+  if (!pr.error) for (const r of pr.data) (D.precios[r.jugador_id] = D.precios[r.jugador_id] || []).push([r.desde, r.precio]);
   D.res = {};
   for (const r of d.data) (D.res[r.jornada] = D.res[r.jornada] || {})[r.jugador_id] = [r.jugados, r.ganados, r.racha || "", r.jug_ap || 0, r.gan_ap || 0];
   for (const r of e.data) D.aj[r.clave] = r.valor;
@@ -3219,7 +3231,7 @@ function vistaMer() {
       e.stopPropagation(); if (favs.has(p.id)) favs.delete(p.id); else favs.add(p.id); guardarFavs();
       if (fFav) { fill(); return; }
       const on = favs.has(p.id); fb.setAttribute("aria-pressed", String(on)); fb.setAttribute("aria-label", (on ? "Quitar de favoritos a " : "Marcar como favorito a ") + p.nombre); pintaFav(); } }, h("span", {}, icoH("heart", 16)));
-    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio"), h("b", {}, eur(precio))) : null,
+    return carta(p.id, { mini: true, sinest: true, fichada: !!dueno, menu: fb, coste: DINERO() ? h("span", { class: "pr" }, h("small", {}, "Precio", flechaPrecio(p.id)), h("b", {}, eur(precio))) : null,
       acc: [h("button", { class: "fichar" + (motivo ? " vetado" : ""), type: "button", disabled: bloq, onclick: () => negocia ? abrirNegociar(p.id) : fichar(p.id) }, negocia ? "Negociar · " + dueno : motivo || "Fichar")] });
   };
   const fill = () => {
@@ -3888,6 +3900,40 @@ function carta3d(pid) {
   caja.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); girar(); } };
   return h("div", { class: "c3-zona" }, caja, h("small", {}, "Muévela con el dedo · toca para girarla"));
 }
+/* Evolución del precio: cada apunte vale hasta el siguiente. El precio solo se mueve cuando la FFTT actualiza los puntos del jugador. */
+const diaTxt = f => { const d = new Date(f + "T12:00:00"); return d.getDate() + " " + d.toLocaleDateString("es-ES", { month: "short" }).replace(".", ""); };
+const cambiosPrecio = pid => ((D.precios || {})[pid] || []).map((x, i, xs) => ({ dia: x[0], precio: x[1], dif: i ? x[1] - xs[i - 1][1] : 0 })).filter((x, i) => !i || x.dif);
+function flechaPrecio(pid) {   // en las tarjetas, solo si ha cambiado en las dos últimas semanas
+  const c = cambiosPrecio(pid).pop(); if (!c || !c.dif || Date.now() - Date.parse(c.dia + "T00:00:00") > 14 * 864e5) return null;
+  const t = (c.dif > 0 ? "Ha subido " : "Ha bajado ") + eur(Math.abs(c.dif)) + " el " + diaTxt(c.dia);
+  return h("i", { class: "pr-fl " + (c.dif > 0 ? "sube" : "baja"), role: "img", title: t, "aria-label": t }, c.dif > 0 ? "▲" : "▼");
+}
+const difPrecio = d => h("em", { class: "pr-dif " + (d > 0 ? "sube" : d < 0 ? "baja" : "") }, d ? (d > 0 ? "▲ +" : "▼ −") + eur(Math.abs(d)) : "Sin cambios");
+function evolucionPrecio(pid) {
+  if (!DINERO()) return null;
+  const cs = cambiosPrecio(pid); if (!cs.length) return null;
+  const hoy = new Date(Date.now()).toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }), act = precioJ(pid), ini = cs[0], pag = plant.includes(pid) ? pagado[pid] : 0;
+  const cab = h("div", { class: "ev-cab" }), pinta = c => cab.replaceChildren(h("div", {}, h("small", {}, c ? "Desde el " + diaTxt(c.dia) : "Precio de hoy"), h("b", {}, eur(c ? c.precio : act))),
+    cs.length > 1 ? h("div", {}, h("small", {}, c && c !== ini ? "Ese día" : c ? "Primer dato" : "Desde el " + diaTxt(ini.dia)), c === ini ? h("em", { class: "pr-dif" }, "–") : difPrecio(c ? c.dif : act - ini.precio)) : null);
+  pinta(null);
+  const caja = h("section", { class: "ev-pr", "aria-label": "Evolución del precio" }, h("h3", {}, "Evolución del precio"), cab);
+  if (cs.length > 1) {
+    const W = 320, H = 142, x0 = 8, x1 = 310, y0 = 22, y1 = 104, t = f => Date.parse(f + "T12:00:00"), ta = t(ini.dia), tb = Math.max(t(hoy), ta + 864e5);
+    const ps = cs.map(c => c.precio), mn = Math.min(...ps), mx = Math.max(...ps), X = f => x0 + (x1 - x0) * (t(f) - ta) / (tb - ta), Y = v => y1 - (y1 - y0) * (v - mn) / Math.max(1, mx - mn);
+    let d = "M" + X(ini.dia).toFixed(1) + " " + Y(ini.precio).toFixed(1); for (const c of cs.slice(1)) d += "H" + X(c.dia).toFixed(1) + "V" + Y(c.precio).toFixed(1); d += "H" + x1;
+    const g = h("div", { class: "ev-gr", role: "img", "aria-label": "Precio entre " + eur(mn) + " y " + eur(mx) + " desde el " + diaTxt(ini.dia) });
+    g.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '"><g class="ev-guia"><path d="M' + x0 + " " + y0 + "H" + x1 + "M" + x0 + " " + y1 + "H" + x1 + '"/></g><text x="' + x0 + '" y="' + (y0 - 7) + '">Máx. ' + eur(mx) + '</text><text x="' + x0 + '" y="' + (y1 + 13) + '">Mín. ' + eur(mn) + '</text><text x="' + x1 + '" y="' + (H - 1) + '" text-anchor="end">Hoy</text><text x="' + x0 + '" y="' + (H - 1) + '">' + diaTxt(ini.dia) + '</text><path class="ev-cur" d=""/><path class="ev-li" pathLength="1" d="' + d + '"/>'
+      + cs.map(c => '<circle cx="' + X(c.dia).toFixed(1) + '" cy="' + Y(c.precio).toFixed(1) + '" r="4.500"/>').join("") + '<circle class="ev-hoy" cx="' + x1 + '" cy="' + Y(cs[cs.length - 1].precio).toFixed(1) + '" r="6"/></svg>';
+    const cur = g.querySelector(".ev-cur"), pts = g.querySelectorAll("circle:not(.ev-hoy)");
+    const mira = e => { const q = g.getBoundingClientRect(), x = (e.clientX - q.left) / q.width * W; let k = -1; if (x < x1 - 8) cs.forEach((c, i) => { if (X(c.dia) <= x + 6) k = i; }); pinta(k < 0 ? null : cs[k]); pts.forEach((p, i) => p.classList.toggle("on", i === k)); cur.setAttribute("d", k < 0 ? "" : "M" + X(cs[k].dia).toFixed(1) + " " + y0 + "V" + y1); };
+    const deja = () => { pinta(null); pts.forEach(p => p.classList.remove("on")); cur.setAttribute("d", ""); };
+    g.onpointerdown = g.onpointermove = mira; g.onpointerleave = deja; g.onpointercancel = deja;
+    caja.append(g, h("ul", { class: "ev-li-c" }, ...cs.slice(1).reverse().slice(0, 4).map(c => h("li", {}, h("span", {}, diaTxt(c.dia)), h("b", {}, eur(c.precio)), difPrecio(c.dif)))));
+  } else caja.append(h("p", { class: "muted" }, "Sin cambios desde el " + diaTxt(ini.dia) + "."));
+  if (pag) caja.append(h("p", { class: "ev-tuyo" }, h("span", {}, "Te costó ", h("b", {}, eur(pag))), act === pag ? h("em", { class: "pr-dif" }, "Vale lo mismo") : difPrecio(act - pag)));
+  caja.append(h("p", { class: "muted" }, "Se mueve cuando la FFTT actualiza sus puntos."));
+  return caja;
+}
 function abrirFicha(pid) {
   const p = pj.get(pid); if (!p) return;
   const v = valDe(pid), t = ptsTemporada(pid), hon = catDe(p.equipo_id) === "H";
@@ -3903,6 +3949,7 @@ function abrirFicha(pid) {
     h("p", { class: "fdueno" }, dueno ? (dueno === "Tú" ? "Está en tu plantilla." : "Lo tiene " + dueno + " en tu sala." + (clOk && clausulas[pid] ? " Su cláusula es de " + eur(clausulas[pid].clausula) + "." : "")) : "Está libre en tu sala."),
     dueno && dueno !== "Tú" && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirNegociar(pid); } }, "Negociar por él") : null,
     dueno === "Tú" && DINERO() && clOk && clausulas[pid] && !(perfil && perfil.es_admin) ? h("button", { type: "button", class: "btn small", style: "margin:0 0 10px", onclick: () => { document.querySelectorAll(".modal-fondo").forEach(m => m.querySelector(".cerrar") && m.querySelector(".cerrar").click()); abrirBlindar(pid); } }, "Blindar · cláusula " + eur(clausulas[pid].clausula)) : null,
+    evolucionPrecio(pid),
     proxFicha(pid),
     filas.length ? h("div", { class: "tw" }, h("table", {},
       h("thead", {}, h("tr", {}, h("th", {}, "Jornada"), h("th", {}, "Jugados"), h("th", {}, "Ganados"), h("th", {}, "Puntos"))),

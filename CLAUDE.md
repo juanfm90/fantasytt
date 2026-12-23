@@ -24,7 +24,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - Tests SQL: PostgreSQL 16 local con el esquema real, auth simulada con `set_config('request.jwt.claim.sub', ...)`.
 
 ## Liga francesa en este repo (manda sobre lo que se dice de la española)
-- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`, `fr_6_fichados.sql`, `fr_7_escudos.sql`, `fr_8_patrocinador.sql`.
+- **Supabase propio**: proyecto `xkqaycbdpdodjwpohgoi` ("fantasytt"). El español (`imgdeyrqddvygtvqjjwv`) no se toca desde aquí. Orden del SQL: `instalar.sql` (sustituye a 1-33), `fr_1_reglas.sql`, `fr_2_calendario.sql`, `fr_3_puntos_fftt.sql`, `fr_4_jugadores.sql`, `fr_5_perfil.sql`, `fr_6_fichados.sql`, `fr_7_escudos.sql`, `fr_8_patrocinador.sql`, `fr_9_precios.sql`.
 - **Jornada**: de miércoles a martes, solo si hay partidos (J1 = 5 ene 2027). Se abre (`jornadas.abre`) al día siguiente de terminar la anterior (la J1, adelantada al 22 dic 2026: `ABRE_J1`) y se bloquea (`cierre`) a las 00:00 del día del primer partido. Puntúan todos los días. J0 = lo jugado antes de empezar (estadísticas y valoración; no puntúa).
 - **Divisiones**: `equipos.categoria` 'S' = Pro A, 'H' = Pro B (mitad de precio y dinero); `liga` = sexo; `competicion` = 'FR'. Todavía nada filtra por competición.
 - **Calendario**: se edita en `datos/generar_francia.py`, que genera `francia.json`, `francia.js` (demo) y `fr_2_calendario.sql`. Fuente: `fftt.com/pro/<proam|proad|probm|probd>/calendrier`.
@@ -49,6 +49,7 @@ Juego fantasy tipo Comunio con los jugadores reales del tenis de mesa español (
 - **Bots de prueba** (`pruebas/bots.py` + workflow `bots.yml`; no es parte de la web): presidentes automáticos de nivel medio, con nombres normales (la lista está en `BOTS`; se reconocen por su correo `bot-NN@example.com`), que juegan una vez al día como un usuario normal (mismos permisos y reglas). Acciones: `mirar`, `empezar` (los crea hasta 10 presidentes), `jugar`, `borrar`. Al terminar comprueban las reglas del juego; si algo falla, el workflow sale en rojo. Si se añade una acción nueva al juego, enseñársela también a los bots.
 - **Rachas** (solo aspecto nuevo): llama (`enRacha`, 3 victorias seguidas) y calavera (`enMala`, 3 derrotas seguidas) junto a la valoración.
 - **Capitán** (solo aspecto nuevo): `marcoCap()` pone marco dorado y corona (`.capi-marco`, `.capi-cor`) por fuera de la tarjeta, que no cambia de tamaño, y el nombre va sobre cinta roja. Sale en Equipo y en las alineaciones de los rivales.
+- **Evolución del precio**: tabla `precios` (SQL `fr_9_precios.sql`; un disparador apunta cada cambio, desde el día en que se ejecuta). En la ficha, `evolucionPrecio()`; en el Mercado, `flechaPrecio()` si cambió en los últimos 14 días. Sin la tabla no se enseña nada. En la demo el historial es simulado.
 - **Web publicada**: https://juanfm90.github.io/fantasytt/ (GitHub Pages, rama `main`).
 
 ## Mecánicas del juego

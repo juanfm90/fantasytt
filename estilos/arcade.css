@@ -460,3 +460,5 @@ nav+.wrap{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){.capi-marco,.capi-cor{animation:none}}
 .pan-sx{gap:21px}.pan-sx .cards{gap:18px 14px}.pan-sx .sup-box{margin-top:-6px}
 .cap-cara.fr{overflow:visible}
+/* Evolución del precio */
+.ev-pr{border:2.5px solid var(--tinta);background:#08372c;box-shadow:inset 0 3px 0 rgba(0,0,0,.3)}.ev-cab b{font-family:var(--gorda);font-weight:400;font-size:1.5rem;color:#ffe04a}.ev-pr .pr-dif{font-family:var(--gorda);font-weight:400;letter-spacing:.02em}.ev-li{stroke-width:3.500}
