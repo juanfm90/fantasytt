@@ -179,6 +179,8 @@ class Bot:
         s.sala = {r["jugador_id"]: r["entrenador"] for r in c.rpc("fichados_sala")}
         s.valor = {i: s.L.futuro(i) * max(.4, s.d.gauss(1, .22)) for i in s.L.jug}      # nivel medio: acierta a grandes rasgos, no siempre
         s.pujados = [x for x in s.subastas if x["mi_puja"]]
+        s.vendidos = {a["jugador_id"] for a in c.rpc("actividad_sala", p_limite=50) if a["tipo"] == "venta" and a["user_id"] == c.uid and s.L.ahora - fecha(a["creado"]) < timedelta(days=7)}      # no vuelve a por ellos en una semana
+        s.quiere = None      # a quién va a fichar con lo que saque de una venta
 
     def refresca(s):
         s.pl = {r["jugador_id"]: r["precio_pagado"] for r in s.c.sel("plantilla", "jugador_id,precio_pagado", user_id=s.c.uid)}
@@ -193,9 +195,9 @@ class Bot:
         return {a["jugador_id"] for a in s.c.sel("alineacion_efectiva", "jugador_id", user_id=s.c.uid, jornada=n)} if n else set()
 
     # -- mercado
-    def libres(s):
-        en = {x["jugador_id"] for x in s.subastas}
-        return [i for i in s.L.jug if i not in s.ocultos and i not in en and i not in s.sala and i not in s.pl and s.cabe(i)]
+    def libres(s, tambien=()):
+        en = {x["jugador_id"] for x in s.subastas}; no = s.vendidos - set(tambien)
+        return [i for i in s.L.jug if i not in no and i not in s.ocultos and i not in en and i not in s.sala and i not in s.pl and s.cabe(i)]
 
     def ficha(s, i):
         p = s.L.precio(i)
@@ -204,11 +206,12 @@ class Bot:
         s.sala[i] = "?"; return False                                                    # otro se ha adelantado: que no lo intente más hoy
 
     def fichajes(s):
+        if s.quiere and s.quiere in s.libres() and s.L.precio(s.quiere) <= s.saldo and s.ficha(s.quiere): s.nuevos += 1
         for vuelta in range(8):
             faltan = {sx: max(0, 2 - len(s.de(sx))) for sx in "MF"}; hueco = sum(faltan.values())
             if len(s.pl) >= s.f["tam"] and not hueco: return
             cand = [i for i in s.libres() if s.valor[i] > .3]
-            if hueco: cand = [i for i in cand if faltan[s.L.sexo(i)]]
+            if hueco: cand = [i for i in cand if faltan[s.L.sexo(i)]] or [i for i in s.libres(s.vendidos) if faltan[s.L.sexo(i)]]      # sin nadie más para completar el equipo, vale uno que vendió
             else:
                 pocos = min("MF", key=lambda sx: len(s.de(sx))); cand = [i for i in cand if s.L.sexo(i) == pocos or s.d.random() < .3]
                 if s.nuevos >= 2: return                                                 # una vez montado el equipo, como mucho dos al día
@@ -222,7 +225,7 @@ class Bot:
         if any(len(s.de(sx)) < 2 for sx in "MF"): return
         for x in sorted(s.subastas, key=lambda x: -s.nota(x["jugador_id"], x["minimo"])):
             i, mio = x["jugador_id"], x["mi_puja"]
-            if i in s.sala or i in s.pl or (not mio and (not s.cabe(i) or len(s.pujados) >= 2)): continue
+            if i in s.sala or i in s.pl or i in s.vendidos or (not mio and (not s.cabe(i) or len(s.pujados) >= 2)): continue
             if mio:
                 if s.d.random() > .12: continue
                 puja = mio * 1.05
@@ -240,7 +243,7 @@ class Bot:
         """Compra a otros presidentes lo que tengan en venta, si le compensa."""
         for o in s.c.rpc("ofertas_sala"):
             i = o["jugador_id"]
-            if o["vendedor_id"] == s.c.uid or i in s.pl or not s.cabe(i) or not s.pl: continue
+            if o["vendedor_id"] == s.c.uid or i in s.pl or i in s.vendidos or not s.cabe(i) or not s.pl: continue
             if o["precio"] > s.saldo - 4000 or o["precio"] > s.L.precio(i) * 1.15 or s.valor[i] < sorted(s.valor[k] for k in s.pl)[len(s.pl) // 2] or s.d.random() > .7: continue
             if s.haz(f"compra a {s.L.nom(i)} a {o['vendedor']} por {miles(o['precio'])}", lambda: s.c.rpc("comprar_jugador", p_oferta=o["id"])): s.refresca(); return
 
@@ -250,12 +253,12 @@ class Bot:
         vend = [i for i in s.pl if i not in quietos and (len(s.de(s.L.sexo(i))) > 2 or s.saldo < 0)]
         if not vend: return
         peor = min(vend, key=lambda i: s.valor[i]); cobro = s.pl[peor] * .5
-        mejor = max((i for i in s.L.jug if i not in s.ocultos and i not in s.sala and i not in s.pl and s.L.sexo(i) == s.L.sexo(peor) and i not in {x["jugador_id"] for x in s.subastas}
+        mejor = max((i for i in s.L.jug if i not in s.vendidos and i not in s.ocultos and i not in s.sala and i not in s.pl and s.L.sexo(i) == s.L.sexo(peor) and i not in {x["jugador_id"] for x in s.subastas}
                      and s.L.precio(i) <= s.saldo + cobro - 2000), key=lambda i: s.valor[i], default=None)
         mejora = mejor and s.valor[mejor] > 1.6 * s.valor[peor] + .5
         if s.saldo < 0 or (mejora and (s.d.random() < .35 or (peor in mias and s.L.ahora - fecha(mias[peor]["creada"]) > timedelta(days=2)))):
             if s.haz(f"vende a {s.L.nom(peor)} al banco por {miles(cobro)}", lambda: s.c.quita("plantilla", user_id=s.c.uid, jugador_id=peor)):
-                s.refresca(); s.sala.pop(peor, None); return
+                s.refresca(); s.sala.pop(peor, None); s.vendidos.add(peor); s.quiere = mejor if mejora else None; return
         if peor not in mias and (mejora or s.valor[peor] < .5 or len(s.pl) > s.f["tam"]) and s.d.random() < s.f["trato"]:
             pide = int(s.L.precio(peor) * s.d.uniform(.75, 1.15) // 100 * 100)
             s.haz(f"pone en venta a {s.L.nom(peor)} por {miles(pide)}", lambda: s.c.rpc("ofrecer_jugador", p_jugador=peor, p_precio=pide))
