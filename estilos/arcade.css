@@ -459,4 +459,4 @@ nav+.wrap{overflow-x:clip}
 .carta.capi .nom{background:linear-gradient(#ff5a4d,#c9182f)!important;border-color:#ffd23c!important;box-shadow:0 -2px 0 var(--tinta),0 2px 0 var(--tinta)}
 @media (prefers-reduced-motion:reduce){.capi-marco,.capi-cor{animation:none}}
 .pan-sx{gap:21px}.pan-sx .cards{gap:18px 14px}.pan-sx .sup-box{margin-top:-6px}
-.cap-cara.fr{overflow:visible}.cap-brillo{border-radius:17px}
+.cap-cara.fr{overflow:visible}

@@ -227,6 +227,7 @@ button{font-family:var(--font);color:var(--fg);cursor:pointer}
 .cap-cara{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cap-cara.fr>.carta{height:100%;margin:0}
 .cap-brillo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.75) 46%,rgba(255,236,170,.5) 54%,transparent 72%)}
+.cap-recorte{position:absolute;inset:0;border-radius:18px;overflow:hidden;pointer-events:none}
 .cap-dorso{transform:rotateY(180deg);display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#ffe08a,#f2b400 52%,#a86f00);border:3px solid #ffd45a;box-sizing:border-box}
 .cap-dorso::before{content:"";position:absolute;inset:7px;border:2px solid rgba(90,55,0,.55);border-radius:13px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.14) 0 6px,transparent 6px 12px)}
 .cap-dorso span{position:relative;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#072820;color:#ffd45a;font:800 clamp(1.6rem,6vw,2.4rem)/1 var(--font);border:3px solid #ffd45a;box-shadow:0 0 0 4px rgba(7,40,32,.25)}
@@ -2538,7 +2539,7 @@ function animarCapitan(pid) {
   const dx = r.left + w / 2 - cx, dy = r.top + hh / 2 - cy;
   const copia = real.cloneNode(true); copia.removeAttribute("data-pid"); copia.setAttribute("aria-hidden", "true"); copia.style.pointerEvents = "none";
   const brillo = h("i", { class: "cap-brillo" });
-  const frente = h("div", { class: "cap-cara fr" }, copia, brillo);
+  const frente = h("div", { class: "cap-cara fr" }, copia, h("i", { class: "cap-recorte" }, brillo));
   const dorso = h("div", { class: "cap-cara cap-dorso" }, h("span", {}, "C"));
   const flip = h("div", { class: "cap-flip" }, frente, dorso);
   const halo = h("i", { class: "cap-halo" });
