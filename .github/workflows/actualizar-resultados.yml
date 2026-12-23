@@ -1,7 +1,9 @@
 name: Actualizar resultados
-# Cada noche y cada mañana lee los partidos franceses recientes. También se puede lanzar a mano: Actions > Actualizar resultados > Run workflow.
+# Cada noche (varios intentos: GitHub suele retrasarse) y cada mañana lee los partidos franceses recientes. También se puede lanzar a mano: Actions > Actualizar resultados > Run workflow.
 on:
   schedule:
+    - cron: "52 20 * * *"
+    - cron: "37 21 * * *"
     - cron: "17 23 * * *"
     - cron: "23 6 * * *"
     - cron: "41 4 * * 1"   # lunes: edad y mano de los jugadores
